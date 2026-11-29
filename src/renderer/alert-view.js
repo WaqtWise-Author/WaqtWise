@@ -35,10 +35,19 @@
 
   // The picture behind the alert (1.4.0). bg: { url, blur, dim, panel, glassBlur, glassDim, position } (blur, dim, glassBlur, glassDim in %).
   // 100% blur = 40px at 1280 wide (the preview size), scaled up with the screen like the rest of the alert.
+  // The same picture element is used again when the alert is drawn again (the guard ends, the next task...): the picture, a data:
+  // address of up to a few MB, is not given to the page again, and the blurred picture is not made again (1.7.2).
+  let pictureNode = null;
+  let pictureUrl = null;
   function backdrop(frame, bg) {
     const blurPx = (bg.blur / 100) * 40;
-    const picture = h('div', { class: 'alert-picture', 'aria-hidden': 'true' });
-    picture.style.backgroundImage = `url("${bg.url.replace(/["\\]/g, '')}")`;
+    let picture = pictureNode && pictureUrl === bg.url ? pictureNode : null;
+    if (!picture) {
+      picture = h('div', { class: 'alert-picture', 'aria-hidden': 'true' });
+      picture.style.backgroundImage = `url("${bg.url.replace(/["\\]/g, '')}")`;
+      pictureNode = picture;
+      pictureUrl = bg.url;
+    }
     picture.style.setProperty('--a-blur', `calc(${blurPx} * 100cqw / 1280)`);
     const shade = h('div', { class: `alert-shade ${bg.position === 'bottom' ? 'bottom' : ''}`, 'aria-hidden': 'true' });
     shade.style.setProperty('--a-dim', String(bg.dim / 100));

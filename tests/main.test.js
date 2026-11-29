@@ -530,6 +530,48 @@ test('Missed lists waiting for a page that is not ready are kept once: only the 
   app.cleanup();
 });
 
+// ---- Alert windows made ready in advance (1.7.2) --------------------------------------------------------------
+
+test('Alert windows are made ready a while after the start; an alert then uses them, and is shown when its page says it is drawn', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const app = await launch({ displays: twoScreens });
+  assert.equal(app.alertWindows().length, 0, 'not at once: the PC is busy just after the start');
+  t.mock.timers.tick(20000);
+  const ready = app.alertWindows();
+  assert.equal(ready.length, 2, 'one hidden window for each screen');
+  assert.ok(ready.every((w) => w.visible === false));
+  ready.forEach((w) => app.ipcOn['alert-ready'](alertEvent(w))); // their pages have loaded
+  await app.svc('saveTask', { mode: 'create', form: alertForm() });
+  app.fire(11, 59, 50);
+  app.fire(12, 0, 0);
+  assert.equal(app.alertWindows().length, 2, 'no new window: the ready ones are used');
+  assert.deepEqual(app.alertWindows(), ready);
+  const renders = ready.map((w) => w.sent.filter(([c]) => c === 'alert-render'));
+  assert.ok(renders.every((r) => r.length === 1 && r[0][1].items[0].title === 'Alert task'), 'drawn at once, without waiting for the page to load');
+  assert.ok(ready.every((w) => w.visible === false), 'not shown while nothing is drawn');
+  app.ipcOn['alert-painted'](alertEvent(ready[0]));
+  assert.equal(ready[0].visible, true);
+  assert.equal(ready[1].visible, false);
+  assert.match(readLog(app), /Alert windows opened.*"prepared":2,"new":0/);
+  assert.match(readLog(app), /Alert window shown.*"how":"painted"/);
+  app.cleanup();
+});
+
+test('Only an alert page can say it is drawn', async () => {
+  const app = await launch();
+  app.win().emit('ready-to-show');
+  app.fire(11, 59, 50);
+  await app.svc('saveTask', { mode: 'create', form: alertForm() });
+  app.fire(12, 0, 0);
+  const alert = app.alertWindows()[0];
+  app.ipcOn['alert-painted']({ sender: app.win().webContents, senderFrame: { url: pathToFileURL(app.win().file).href, parent: null } }); // the main page
+  app.ipcOn['alert-painted']({ sender: {} });
+  assert.equal(alert.visible, false);
+  app.ipcOn['alert-painted'](alertEvent(alert));
+  assert.equal(alert.visible, true);
+  app.cleanup();
+});
+
 test('Exit asks for confirmation; Cancel keeps running; Exit really quits', async () => {
   const app = await launch();
   const win = app.win();
@@ -836,6 +878,9 @@ test('Full-screen alert: at the start time one borderless window covers each scr
     assert.ok(win.file.endsWith('alert.html') && fs.existsSync(win.file));
     assert.deepEqual(win.alwaysOnTop, [true, 'screen-saver']);
     win.emit('ready-to-show');
+    assert.equal(win.visible, false, 'an empty window is not shown');
+    app.ipcOn['alert-ready'](alertEvent(win));
+    app.ipcOn['alert-painted'](alertEvent(win)); // the page has drawn the alert
     assert.equal(win.visible, true);
   });
   assert.equal(app.alertWindows().length, 2);
@@ -1094,7 +1139,7 @@ test('The alert page preload exposes only what it needs', () => {
   };
   delete require.cache[require.resolve('../src/main/alert-preload.js')];
   require('../src/main/alert-preload.js');
-  assert.deepEqual(Object.keys(exposed.alertApi).sort(), ['action', 'getSound', 'onRender', 'ready']);
+  assert.deepEqual(Object.keys(exposed.alertApi).sort(), ['action', 'getSound', 'onRender', 'painted', 'ready']);
   exposed.alertApi.action('done', 'abc');
   assert.deepEqual(sent[0], ['alert-action', { type: 'done', itemId: 'abc' }]);
 });

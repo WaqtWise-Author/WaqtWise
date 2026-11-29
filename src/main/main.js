@@ -836,7 +836,11 @@ function startAlerts() {
       announceMissed(real.map((i) => ({ ...i, start: new Date(i.startMs), alreadyStarted: true })), { toast: false });
     },
     log,
+    info: (message, data) => diag.info(message, data), // timings only, never the text of a task
   });
+  // Windows made ready in advance, a while after the start (the PC is busy just after it starts), so an alert never waits for a
+  // window to load: on a slow or idle PC that took seconds (see the 1.7.2 notes).
+  alertManager.prepareLater(PREPARE_FIRST_MS);
 }
 
 // A button on the full-screen reminder was pressed.
@@ -875,6 +879,7 @@ function handleAlertAction(sender, { type, itemId, option }) {
 // There is one list: the one saved on the bell. New missed reminders are added to it, and what the person sees (the window,
 // or one Windows notification) is always that whole list, never only the newest part (1.7.1).
 
+const PREPARE_FIRST_MS = 20000; // the first alert windows are made ready this long after the start
 let missedToast = null; // the Windows notification of the missed list, replaced (not stacked) while the app runs
 
 // A window that is open, or is about to be shown, already shows the list: no Windows notification is made then.
@@ -1162,6 +1167,9 @@ function registerIpc() {
   ipcMain.on('alert-ready', (event) => {
     if (fromAlertWindow(event)) alertManager.sendTo(event.sender);
   });
+  ipcMain.on('alert-painted', (event) => {
+    if (fromAlertWindow(event)) alertManager.painted(event.sender);
+  });
   ipcMain.on('alert-action', (event, message) => {
     if (fromAlertWindow(event) && message && typeof message === 'object') handleAlertAction(event.sender, message);
   });
@@ -1292,7 +1300,7 @@ function start() {
     if (watchdog) clearInterval(watchdog);
     if (engine) engine.stop();
     if (routineEngine) routineEngine.stop();
-    if (alertManager) alertManager.closeAll();
+    if (alertManager) alertManager.dispose();
   });
   app.on('will-quit', () => {
     for (const p of Object.values(pauses)) if (p.timer) clearTimeout(p.timer);

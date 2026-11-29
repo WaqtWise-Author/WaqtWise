@@ -3,6 +3,17 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
+## 1.7.2
+
+Fixed
+- **No black screen before a full-screen alert, and no stuttering sound.** `waqtwise.log` showed that on a slow or idle PC a new window takes 1 to 8 seconds (sometimes more) to load its page. A full-screen alert opened a new window at the moment it was due, was shown while its page was still loading (an empty screen), and started its sound at the same time (so it stuttered). Now:
+  - The alert windows are made ready in advance, hidden, a little after the app starts (and again after each alert closes), so an alert does not wait for a window to load. This keeps one extra hidden window for each screen the alert covers (about the memory of one more small window).
+  - The window is shown only when the alert, picture included, has been drawn; if that takes more than 2.5 seconds it is shown anyway, so an alert is never lost.
+  - The sound starts when the alert is on screen (at the latest 2.5 seconds after it was due).
+  - A redraw of the alert (for example when the first pause for the buttons ends) keeps the same picture instead of building it again.
+- `waqtwise.log` now has timings for each full-screen alert (when its windows were opened, from ready windows or new ones, and when each was shown and how). It never has the text of a task.
+- Saved data: no format change.
+
 ## 1.7.1
 
 Fixed

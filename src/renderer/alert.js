@@ -15,11 +15,51 @@
   let languageShown = null; // the language the page is drawn in now
 
   let soundTimer = null; // stops a repeating sound after the minutes chosen in Settings (the alert stays)
+  // The sound starts when the alert is on screen (drawn, picture included), not while the page is still busy loading, which made it
+  // stutter (1.7.2). If that takes longer than SHOW_FALLBACK_MS after the arrival, it starts anyway.
+  const SHOW_FALLBACK_MS = 2500;
+  let pendingRing = null; // { sound } waiting for the first drawn picture
+  let ringTimer = null;
   function stopSound() {
     if (soundTimer) clearTimeout(soundTimer);
     soundTimer = null;
+    if (ringTimer) clearTimeout(ringTimer);
+    ringTimer = null;
+    pendingRing = null;
     if (ringing) ringing.stop();
     ringing = null;
+  }
+
+  function startSound(sound) {
+    ringing = WW.sounds.play(sound.id, sound.volume, { repeat: sound.repeat, fallback: sound.fallbackId });
+    const minutes = sound.stopAfterMinutes;
+    if (sound.repeat && Number.isInteger(minutes) && minutes > 0) soundTimer = setTimeout(stopSound, minutes * 60000);
+  }
+
+  function startPendingSound() {
+    if (ringTimer) clearTimeout(ringTimer);
+    ringTimer = null;
+    const sound = pendingRing;
+    pendingRing = null;
+    if (sound) startSound(sound);
+  }
+
+  // Tells the main process the alert is drawn (so it shows the window), and starts the sound that was waiting.
+  let decodedUrl = null;
+  async function reportPainted() {
+    const url = state && state.background && state.background.url;
+    if (url && url !== decodedUrl) {
+      try {
+        const image = new Image();
+        image.src = url;
+        await Promise.race([image.decode(), new Promise((resolve) => setTimeout(resolve, 2000))]);
+        decodedUrl = url;
+      } catch (error) { /* the picture could not be decoded: the alert is shown without waiting for it */ }
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (window.alertApi.painted) window.alertApi.painted();
+      startPendingSound();
+    }));
   }
 
   function current() {
@@ -66,9 +106,8 @@
       lastSoundSeq = next.soundSeq;
       stopSound();
       if (next.soundHere && next.sound && next.sound.id !== 'off') {
-        ringing = WW.sounds.play(next.sound.id, next.sound.volume, { repeat: next.sound.repeat, fallback: next.sound.fallbackId });
-        const minutes = next.sound.stopAfterMinutes;
-        if (next.sound.repeat && Number.isInteger(minutes) && minutes > 0) soundTimer = setTimeout(stopSound, minutes * 60000);
+        pendingRing = next.sound;
+        ringTimer = setTimeout(startPendingSound, Math.max(0, SHOW_FALLBACK_MS - (next.sinceArrivalMs || 0)));
       }
     }
     // A new task on screen (or the first one): ignore presses for a moment so nothing is dismissed by accident.
@@ -78,6 +117,7 @@
       if (WW.AlertView.closeSnoozeChoices) WW.AlertView.closeSnoozeChoices(); // the row of other snooze lengths starts closed for each alert
     }
     draw();
+    reportPainted();
   });
 
   // Keyboard, once the short pause is over: Escape = "Got It". Enter presses the button that has the focus

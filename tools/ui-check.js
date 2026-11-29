@@ -1330,18 +1330,45 @@ async function setTime(page, hour, minute, ampm) {
     });
     const render = (extra) => p.evaluate(([st]) => window.__render(st), [{ items: [item('a1'), item('a2')], appearance: base, snoozeMinutes: 5, guardMs: 0,
       sound: { id: 'alarm', volume: 80, repeat: true }, soundSeq: 1, soundHere: true, ...extra }]);
+    const rings = (n) => p.waitForFunction((count) => window.__rings.length === count, n);
+    const quiet = async (n) => { await p.waitForTimeout(250); assert.equal(await p.evaluate(() => window.__rings.length), n); };
     await render({});
+    await rings(1); // it rings when the alert has been drawn (the page tells the main process, which shows the window), not before
+    assert.ok(await p.evaluate(() => window.__painted >= 1), 'the page said the alert is drawn');
     assert.deepEqual(await p.evaluate(() => window.__rings), [{ id: 'alarm', volume: 80, repeat: true, stopped: false }]);
     await render({}); // same arrival drawn again: no second ring
-    assert.equal(await p.evaluate(() => window.__rings.length), 1);
+    await quiet(1);
     await p.click('button[data-action="dismiss"]');
     assert.equal(await p.evaluate(() => window.__rings[0].stopped), true, 'pressing a button stops the sound');
     await render({ soundSeq: 2 }); // more tasks arrived
-    assert.equal(await p.evaluate(() => window.__rings.length), 2);
+    await rings(2);
     await render({ soundSeq: 3, soundHere: false }); // another screen: silent
-    assert.equal(await p.evaluate(() => window.__rings.length), 2);
+    await quiet(2);
     await render({ soundSeq: 4, sound: { id: 'off', volume: 80, repeat: false } });
-    assert.equal(await p.evaluate(() => window.__rings.length), 2, '"Off" makes no sound');
+    await quiet(2); // "Off" makes no sound
+    // a page that is slow to draw: the sound still starts 2.5 seconds after the arrival at the latest
+    await p.evaluate(() => { window.__painted = 0; });
+    await render({ soundSeq: 5, sinceArrivalMs: 2500 });
+    await rings(3);
+    assert.deepEqual(realErrors(alert.errors), []);
+    await alert.browser.close();
+  });
+  await step('alert with a picture: the page says it is drawn only after the picture is decoded, and a redraw keeps the same picture element', async () => {
+    const alert = await openAlertPage({ playwright, executablePath });
+    const p = alert.page;
+    const base = require('../src/core').DEFAULT_ALERT_APPEARANCE;
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8Dwn4GBgQEAFQoCAbNNoTcAAAAASUVORK5CYII=';
+    const bg = { url: png, blur: 30, dim: 40, panel: false, glassBlur: 40, glassDim: 40, position: 'center' };
+    const state = { items: [{ id: 'p1', taskId: 't', dateKey: '2026-10-04', title: 'With picture', notes: '', startLabel: '12:00 PM', endLabel: '12:45 PM',
+      durationLabel: '45m', zoneName: 'Dhuhr → Asr', zoneIndex: 2, categoryName: '', categoryColor: '', priority: 'Low', snoozed: false }],
+    appearance: base, snoozeMinutes: 5, guardMs: 0, sound: { id: 'off', volume: 0, repeat: false }, soundSeq: 1, soundHere: false, background: bg };
+    await p.evaluate((st) => window.__render(st), state);
+    await p.waitForFunction(() => window.__painted >= 1);
+    await p.evaluate(() => { window.__pic = document.querySelector('.alert-picture'); });
+    assert.equal(await p.evaluate(() => Boolean(window.__pic)), true);
+    await p.evaluate((st) => window.__render(st), state); // drawn again (for example when the guard ends)
+    assert.equal(await p.evaluate(() => document.querySelector('.alert-picture') === window.__pic), true, 'the same element: the picture is not given to the page again');
+    assert.equal(await p.locator('.alert-picture').count(), 1);
     assert.deepEqual(realErrors(alert.errors), []);
     await alert.browser.close();
   });
