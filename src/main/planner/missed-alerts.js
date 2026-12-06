@@ -140,7 +140,7 @@ class MissedAlertMethods {
         categoryColor: category ? category.color : '',
         priority: i.priority,
         snoozed: Boolean(i.snoozed),
-        backgroundId: this.pickAlertImageFor(i.background), // the picture behind it ('' = the solid color)
+        backgroundId: this.takeAlertPicture(i), // the picture behind it ('' = the solid color), chosen a little before if it could be
         soundId: this.alertSoundFor(i.sound), // the sound it rings with: the task's own, or the one in Settings (1.7.0)
       };
     });

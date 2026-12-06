@@ -547,6 +547,33 @@ function alertPicture(imageId, thumb) {
   return url ? { ...look, url } : null;
 }
 
+// The picture for the alert on screen, without ever waiting for the disk: the one in memory, or null for now. When it is not in
+// memory it is read in the background, and the alert (already on screen, in its solid color) is told again when it is there, so
+// the picture follows. A slow disk used to freeze the whole app, tray and timers included, while the alert was being made.
+function alertPictureWithoutWaiting(imageId) {
+  if (!service || !backgrounds) return null;
+  const look = service.alertBackgroundLook(imageId);
+  if (!look) return null;
+  const url = backgrounds.cached(look.imageId);
+  if (url) return { ...look, url };
+  backgrounds.load(look.imageId).then((loaded) => {
+    if (loaded && alertManager) alertManager.refresh();
+  });
+  return null;
+}
+
+// A little before a full-screen alert (the engine tells us): its picture is chosen, read in the background and given to the
+// ready windows to decode, and the windows are woken, so nothing has to be waited for when the alert is due.
+async function warmAlert(targetMs, items) {
+  if (!alertManager || !service || !backgrounds) return;
+  const startedAt = Date.now();
+  alertManager.prepare(); // makes sure the windows are there
+  const ids = service.prepareAlertPictures(items);
+  const loaded = ids.length > 0 ? await backgrounds.load(ids[0]) : null; // the alert shows the picture of its first task
+  const windowsWoken = alertManager.warm(loaded ? { url: loaded } : {});
+  diag.info('Alert warmed', { items: items.length, picture: ids.length > 0, read: Boolean(loaded), windows: windowsWoken, readMs: Date.now() - startedAt });
+}
+
 // The pictures for the Settings screen, each with its small copy.
 function alertImageList() {
   const bg = service.getSettings().alertBackground;
@@ -829,7 +856,7 @@ function startAlerts() {
     preloadPath: path.join(__dirname, 'alert-preload.js'),
     pagePath: PAGES.alert,
     getConfig: () => service.getAlertConfig(),
-    getBackground: (item) => alertPicture(item.backgroundId, false),
+    getBackground: (item) => alertPictureWithoutWaiting(item.backgroundId),
     onAbandoned: (left) => {
       const real = left.filter((i) => i.taskId !== '__sample__' && i.kind !== 'routine' && i.kind !== 'pomodoro'); // a routine time (or a Pomodoro alert) that was not answered is just skipped
       if (real.length === 0) return;
@@ -907,6 +934,7 @@ function startEngine() {
     getSettings: () => engineSettings('reminders'),
     notify,
     onMissed: (items) => announceMissed(items),
+    onUpcomingAlert: (targetMs, items) => { warmAlert(targetMs, items).catch((error) => diag.error('Warming the alert failed', error)); },
     showAlert: (items) => alertManager.show(service.buildAlertItems(items)),
     updateTask: (task, dateKey) => service.updateTaskFromEngine(task, dateKey),
     initialState: service.getReminderState(),
@@ -945,6 +973,7 @@ function startSystemWatch() {
   // Wake and unlock refresh the data at once; the page itself is checked a few seconds later, once Windows has settled.
   const onWake = (name) => () => {
     diag.info('System event', name);
+    if (alertManager) alertManager.warm({}); // the ready alert windows are woken: after a long idle their memory is slow to come back
     recovery.systemEvent(name);
     scheduleTaskbarRefresh();
     onSystemChange();
@@ -1167,8 +1196,8 @@ function registerIpc() {
   ipcMain.on('alert-ready', (event) => {
     if (fromAlertWindow(event)) alertManager.sendTo(event.sender);
   });
-  ipcMain.on('alert-painted', (event) => {
-    if (fromAlertWindow(event)) alertManager.painted(event.sender);
+  ipcMain.on('alert-painted', (event, detail) => {
+    if (fromAlertWindow(event)) alertManager.painted(event.sender, detail);
   });
   ipcMain.on('alert-action', (event, message) => {
     if (fromAlertWindow(event) && message && typeof message === 'object') handleAlertAction(event.sender, message);
@@ -1313,6 +1342,7 @@ start();
 
 module.exports = {
   announceMissed, // for the tests
+  warmAlert, // for the tests
   handleAction, getEngine: () => engine, getRoutineEngine: () => routineEngine, getService: () => service, getRecovery: () => recovery,
   getTaskbarTheme: () => taskbarTheme, // for the tests: the reader of the taskbar's mode
 };

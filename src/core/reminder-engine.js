@@ -28,6 +28,7 @@ const { deriveZone } = require('./zones');
 const { snoozeUntil } = require('./snooze');
 
 const MS_PER_MINUTE = 60000;
+const WARM_LEAD_MS = 30000; // how long before a full-screen alert the app is told to get ready
 const DAY_MS = 24 * 60 * MS_PER_MINUTE;
 
 const DEFAULTS = {
@@ -155,6 +156,17 @@ class ReminderEngine {
       (this.deps.clearTimeout || clearTimeout)(this.alertTimer);
       this.alertTimer = null;
     }
+    if (this.warmTimer) {
+      (this.deps.clearTimeout || clearTimeout)(this.warmTimer);
+      this.warmTimer = null;
+    }
+  }
+
+  // The full-screen alerts that start exactly at this moment (what the alert will show), for getting ready in advance.
+  upcomingAlertItems(targetMs) {
+    const settings = this.settings();
+    if (!settings.fullScreenAlerts) return [];
+    return alertsInWindow(this.deps.getProvider(), this.deps.getTasks(), targetMs - 1, targetMs, settings);
   }
 
   // The next moment (within 24 hours) when a full-screen alert is due: a task start, or a snoozed alert.
@@ -182,6 +194,14 @@ class ReminderEngine {
       // Timers can fire a hair early; never act before the target moment itself.
       this.tick(new Date(Math.max(this.now().getTime(), target)));
     }, Math.max(0, target - nowMs));
+    // A little before the alert: tell the app, so the window and the picture are ready (WARM_LEAD_MS, 1.7.2).
+    if (this.deps.onUpcomingAlert && target - nowMs > 1000 && this.warmedFor !== target) { // once for each alert, however often this runs
+      this.warmTimer = set(() => {
+        this.warmTimer = null;
+        this.warmedFor = target;
+        this.deps.onUpcomingAlert(target, this.upcomingAlertItems(target));
+      }, Math.max(0, target - nowMs - WARM_LEAD_MS));
+    }
   }
 
   process(nowDate, result) {

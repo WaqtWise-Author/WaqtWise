@@ -59,6 +59,9 @@
 
 /* A picture behind the alert (1.4.0): blurred and darkened as chosen; the text either on it or on a glass panel. */
 .alert-frame.with-picture { position: relative; overflow: hidden; }
+.alert-picture { transition: opacity .4s ease; }
+.alert-picture.entering { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .alert-picture { transition: none; } }
 .alert-picture { position: absolute; inset: calc(var(--a-blur, 0px) * -2); background-size: cover; background-position: center; filter: blur(var(--a-blur, 0px)); }
 .alert-shade { position: absolute; inset: 0; background: rgb(0 0 0 / var(--a-dim, 0.3)); }
 .alert-shade.bottom { background: linear-gradient(to top, rgb(0 0 0 / calc(var(--a-dim, 0.3) + 0.45)) 0%, rgb(0 0 0 / var(--a-dim, 0.3)) 55%, rgb(0 0 0 / calc(var(--a-dim, 0.3) * 0.4)) 100%); }

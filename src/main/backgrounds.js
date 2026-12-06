@@ -15,11 +15,21 @@ const { IMAGE_ID } = require('../core/alert-background');
 const MAX_SOURCE_BYTES = 40 * 1024 * 1024; // bigger files are skipped
 const FULL_SIZE = { width: 2560, height: 1600 };
 const THUMB_WIDTH = 320;
+const CACHE_MAX = 3; // full pictures kept in memory (newest last)
 const EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 
 function createBackgrounds({ dir, fs, nativeImage, newId = () => crypto.randomBytes(12).toString('hex'), log = () => {} }) {
   const fileOf = (id, thumb) => path.join(dir, `${id}${thumb ? '-thumb' : ''}.jpg`);
-  let cache = { id: '', url: '' }; // the last full picture read (the alert redraws often with the same one)
+  // The last few full pictures read, as data: addresses (the alert redraws often with the same one, and a picture read from a slow
+  // disk should not have to be read again). load() reads without blocking the app; dataUrl() is the blocking read (Settings, tests).
+  const cache = new Map();
+  const loading = new Map();
+  function remember(id, url) {
+    cache.delete(id);
+    cache.set(id, url);
+    while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  }
+  const toUrl = (bytes) => `data:image/jpeg;base64,${bytes.toString('base64')}`;
 
   function smaller(image, max) {
     const { width, height } = image.getSize();
@@ -54,13 +64,44 @@ function createBackgrounds({ dir, fs, nativeImage, newId = () => crypto.randomBy
       return { images, skipped };
     },
 
-    // A picture as a data: address for the page (null when the id is not valid or the file is gone).
+    // The full picture if it is already in memory (null otherwise), without reading anything.
+    cached(id) {
+      const url = typeof id === 'string' ? cache.get(id) : undefined;
+      if (!url) return null;
+      remember(id, url);
+      return url;
+    },
+
+    // Reads a full picture without blocking the app (the alert must not freeze the app's timers and tray while a slow disk
+    // answers). Resolves with the data: address, or null (not valid, or the file is gone). Several callers share one read.
+    load(id) {
+      if (typeof id !== 'string' || !IMAGE_ID.test(id)) return Promise.resolve(null);
+      const have = this.cached(id);
+      if (have) return Promise.resolve(have);
+      if (!loading.has(id)) {
+        const read = fs.promises.readFile(fileOf(id, false))
+          .then((bytes) => {
+            const url = toUrl(bytes);
+            remember(id, url);
+            return url;
+          })
+          .catch(() => null)
+          .finally(() => loading.delete(id));
+        loading.set(id, read);
+      }
+      return loading.get(id);
+    },
+
+    // A picture as a data: address for the page (null when the id is not valid or the file is gone). This read blocks.
     dataUrl(id, thumb = false) {
       if (typeof id !== 'string' || !IMAGE_ID.test(id)) return null;
-      if (!thumb && cache.id === id) return cache.url;
+      if (!thumb) {
+        const have = this.cached(id);
+        if (have) return have;
+      }
       try {
-        const url = `data:image/jpeg;base64,${fs.readFileSync(fileOf(id, thumb)).toString('base64')}`;
-        if (!thumb) cache = { id, url };
+        const url = toUrl(fs.readFileSync(fileOf(id, thumb)));
+        if (!thumb) remember(id, url);
         return url;
       } catch (error) {
         return null;
@@ -69,7 +110,7 @@ function createBackgrounds({ dir, fs, nativeImage, newId = () => crypto.randomBy
 
     remove(id) {
       if (typeof id !== 'string' || !IMAGE_ID.test(id)) return;
-      if (cache.id === id) cache = { id: '', url: '' };
+      cache.delete(id);
       for (const thumb of [false, true]) {
         try { fs.unlinkSync(fileOf(id, thumb)); } catch (error) { /* already gone */ }
       }

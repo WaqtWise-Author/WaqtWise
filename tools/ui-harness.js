@@ -122,7 +122,8 @@ async function openAlertPage({ playwright, executablePath, width = 1920, height 
     window.alertApi = {
       onRender: (cb) => { window.__render = cb; },
       ready: () => { window.__ready = true; },
-      painted: () => { window.__painted = (window.__painted || 0) + 1; },
+      painted: (detail) => { window.__painted = (window.__painted || 0) + 1; window.__paintedDetail = detail; },
+      onWarm: (cb) => { window.__warm = cb; },
       action: (type, itemId) => window.__actions.push([type, itemId]),
     };
   });

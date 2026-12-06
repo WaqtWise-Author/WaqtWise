@@ -16,6 +16,35 @@ class AlertBackgroundMethods {
     return id;
   }
 
+  // The picture of each alert that starts soon is chosen in advance (so the picture can be read and decoded before the alert),
+  // and that choice is the one the alert uses when it appears, also with "random". Returns the ids of the pictures, in the
+  // order of the items. A choice that was not used within ten minutes is forgotten.
+  prepareAlertPictures(items) {
+    if (!this.preparedPictures) this.preparedPictures = new Map();
+    const now = Date.now();
+    for (const [key, value] of this.preparedPictures) if (now - value.at > 10 * 60 * 1000) this.preparedPictures.delete(key);
+    const ids = [];
+    for (const item of Array.isArray(items) ? items : []) {
+      let entry = this.preparedPictures.get(item.id);
+      if (!entry) {
+        entry = { id: this.pickAlertImageFor(item.background), at: now };
+        this.preparedPictures.set(item.id, entry);
+      }
+      if (entry.id) ids.push(entry.id);
+    }
+    return ids;
+  }
+
+  // The picture for an alert item: the one chosen in advance, if there is one, else a new choice.
+  takeAlertPicture(item) {
+    const entry = this.preparedPictures && this.preparedPictures.get(item.id);
+    if (entry) {
+      this.preparedPictures.delete(item.id);
+      return entry.id;
+    }
+    return this.pickAlertImageFor(item.background);
+  }
+
   // What the alert page needs to draw the picture (null: the solid color).
   alertBackgroundLook(imageId) {
     const bg = this.settings.alertBackground;

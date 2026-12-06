@@ -151,7 +151,7 @@ function createAlertManager({ BrowserWindow, screen, preloadPath, pagePath, getC
     m.shown = true;
     win.show();
     if (m.primary) win.focus();
-    info('Alert window shown', { how, afterMs: Math.max(0, Date.now() - arrivedAt) });
+    info('Alert window shown', { how, afterMs: Math.max(0, Date.now() - arrivedAt), picture: m.picture || '' });
   }
 
   function openWindows() {
@@ -236,10 +236,32 @@ function createAlertManager({ BrowserWindow, screen, preloadPath, pagePath, getC
       }
     },
 
-    // The page says it has drawn the alert (the picture decoded): the window can be shown.
-    painted(webContents) {
+    // The page says it has drawn the alert: the window can be shown. detail: how the picture stood at that moment ("with": drawn,
+    // "later": it follows when decoded, "none": solid color); it is only written to the log.
+    painted(webContents, detail) {
       const win = windows.find((w) => alive(w) && w.webContents === webContents);
-      if (win) showWin(win, 'painted');
+      if (!win) return;
+      const m = meta.get(win);
+      if (m && ['with', 'later', 'none'].includes(detail)) m.picture = detail;
+      showWin(win, 'painted');
+    },
+
+    // A little before an alert is due: the ready windows are woken (their memory may have been moved to disk while they sat
+    // idle, which is slow to bring back) and, with message.url, they decode the picture of the coming alert.
+    warm(message) {
+      if (disposed || windows.length > 0) return 0;
+      let sent = 0;
+      for (const entry of pool) {
+        if (!alive(entry.win) || !readyWins.has(entry.win)) continue;
+        entry.win.webContents.send('alert-warm', message && typeof message.url === 'string' ? { url: message.url } : {});
+        sent += 1;
+      }
+      return sent;
+    },
+
+    // The content of the alert on screen changed (for example the picture was read): the pages are told again.
+    refresh() {
+      if (windows.length > 0) broadcast();
     },
 
     // Makes the windows ready in advance (see the top of this file).

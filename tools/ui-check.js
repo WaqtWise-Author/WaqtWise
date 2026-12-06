@@ -1353,7 +1353,7 @@ async function setTime(page, hour, minute, ampm) {
     assert.deepEqual(realErrors(alert.errors), []);
     await alert.browser.close();
   });
-  await step('alert with a picture: the page says it is drawn only after the picture is decoded, and a redraw keeps the same picture element', async () => {
+  await step('alert with a picture: the alert is drawn and reported at once, the picture follows and fades in; a picture decoded in advance is there from the first frame', async () => {
     const alert = await openAlertPage({ playwright, executablePath });
     const p = alert.page;
     const base = require('../src/core').DEFAULT_ALERT_APPEARANCE;
@@ -1364,13 +1364,27 @@ async function setTime(page, hour, minute, ampm) {
     appearance: base, snoozeMinutes: 5, guardMs: 0, sound: { id: 'off', volume: 0, repeat: false }, soundSeq: 1, soundHere: false, background: bg };
     await p.evaluate((st) => window.__render(st), state);
     await p.waitForFunction(() => window.__painted >= 1);
+    assert.equal(await p.evaluate(() => window.__paintedDetail), 'later', 'reported before the picture is decoded');
+    assert.equal(await p.locator('.alert-stage').count(), 1, 'the alert itself is there');
+    await p.waitForSelector('.alert-picture'); // decoded, then drawn
+    await p.waitForFunction(() => !document.querySelector('.alert-picture').classList.contains('entering'));
     await p.evaluate(() => { window.__pic = document.querySelector('.alert-picture'); });
-    assert.equal(await p.evaluate(() => Boolean(window.__pic)), true);
     await p.evaluate((st) => window.__render(st), state); // drawn again (for example when the guard ends)
     assert.equal(await p.evaluate(() => document.querySelector('.alert-picture') === window.__pic), true, 'the same element: the picture is not given to the page again');
     assert.equal(await p.locator('.alert-picture').count(), 1);
     assert.deepEqual(realErrors(alert.errors), []);
     await alert.browser.close();
+    // decoded in advance (the page is warned a little before the alert): in the first drawing, no fade
+    const warm = await openAlertPage({ playwright, executablePath });
+    const q = warm.page;
+    await q.evaluate((url) => window.__warm({ url }), png);
+    await q.waitForTimeout(150);
+    await q.evaluate((st) => window.__render(st), { ...state, items: [{ ...state.items[0], id: 'p2' }] });
+    await q.waitForSelector('.alert-picture');
+    assert.equal(await q.evaluate(() => window.__paintedDetail), 'with');
+    assert.equal(await q.evaluate(() => document.querySelector('.alert-picture').classList.contains('entering')), false);
+    assert.deepEqual(realErrors(warm.errors), []);
+    await warm.browser.close();
   });
   await step('a very long title at the biggest size wraps and shrinks to fit: no scroll bar, and the buttons stay on the screen', async () => {
     const alert = await openAlertPage({ playwright, executablePath, width: 1366, height: 768 });

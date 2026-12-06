@@ -557,6 +557,37 @@ test('Alert windows are made ready a while after the start; an alert then uses t
   app.cleanup();
 });
 
+test('A little before an alert: the picture is read and given to the ready windows; the alert then has its picture in its first drawing', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const app = await launch();
+  const win = app.win();
+  win.emit('ready-to-show');
+  app.ipcOn['renderer-ready']();
+  const ev = { sender: win.webContents, senderFrame: { url: pathToFileURL(win.file).href, parent: null } };
+  const src = fs.mkdtempSync(path.join(os.tmpdir(), 'pictures-'));
+  fs.writeFileSync(path.join(src, 'Sunset.jpg'), 'IMG a');
+  app.dialogs.openFrom = [path.join(src, 'Sunset.jpg')];
+  const added = await app.ipc['add-alert-images'](ev);
+  await app.svc('saveSettings', { alertBackground: { ...(await app.svc('getSettings')).alertBackground, mode: 'images', pick: 'fixed', fixedId: added.images[0].id } });
+  t.mock.timers.tick(20000); // the windows are made ready
+  const ready = app.alertWindows();
+  assert.equal(ready.length, 1);
+  ready.forEach((w) => app.ipcOn['alert-ready'](alertEvent(w)));
+  const item = { id: 'alert:x@1', taskId: 'x', dateKey: '2026-10-04', title: 'x', background: 'default' };
+  await app.main.warmAlert(Date.now() + 30000, [item]);
+  const warm = ready[0].sent.filter(([c]) => c === 'alert-warm');
+  assert.equal(warm.length, 1, 'the ready window is woken');
+  assert.match(warm[0][1].url, /^data:image\/jpeg;base64,/, 'and given the picture to decode');
+  assert.match(readLog(app), /Alert warmed.*"picture":true,"read":true,"windows":1/);
+  // the alert comes: its first drawing has the picture (it is in memory), nothing is read then
+  await app.svc('saveTask', { mode: 'create', form: alertForm() });
+  app.fire(11, 59, 50);
+  app.fire(12, 0, 0);
+  const first = ready[0].sent.filter(([c]) => c === 'alert-render')[0][1];
+  assert.match(first.background.url, /^data:image\/jpeg;base64,/);
+  app.cleanup();
+});
+
 test('Only an alert page can say it is drawn', async () => {
   const app = await launch();
   app.win().emit('ready-to-show');
@@ -1139,7 +1170,7 @@ test('The alert page preload exposes only what it needs', () => {
   };
   delete require.cache[require.resolve('../src/main/alert-preload.js')];
   require('../src/main/alert-preload.js');
-  assert.deepEqual(Object.keys(exposed.alertApi).sort(), ['action', 'getSound', 'onRender', 'painted', 'ready']);
+  assert.deepEqual(Object.keys(exposed.alertApi).sort(), ['action', 'getSound', 'onRender', 'onWarm', 'painted', 'ready']);
   exposed.alertApi.action('done', 'abc');
   assert.deepEqual(sent[0], ['alert-action', { type: 'done', itemId: 'abc' }]);
 });
@@ -1453,7 +1484,11 @@ test('Alert pictures: add from the disk (copied, made smaller), shown behind the
   app.ipc['preview-alert'](ev);
   const win = app.alertWindows()[0];
   app.ipcOn['alert-ready'](alertEvent(win));
-  const render = win.sent.find(([c]) => c === 'alert-render')[1];
+  const renders = () => win.sent.filter(([c]) => c === 'alert-render').map(([, p]) => p);
+  assert.equal(renders()[0].background, null, 'the alert is drawn at once, in its solid color: the picture is not in memory yet and is read without waiting');
+  await new Promise((resolve) => setTimeout(resolve, 150)); // the picture is read in the background
+  const render = renders()[renders().length - 1];
+  assert.ok(renders().length >= 2, 'the page is told again when the picture is there');
   assert.equal(render.background.imageId, result.images[1].id);
   assert.equal(render.background.blur, 50);
   assert.equal(render.background.position, 'bottom');

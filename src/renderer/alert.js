@@ -44,23 +44,48 @@
     if (sound) startSound(sound);
   }
 
+  // The alert (its text and buttons) is shown at once, in its solid color; the picture is decoded afterwards and fades in when it is
+  // ready (1.7.2). A picture that was decoded in advance (the page is warned a little before the alert) is there from the first frame.
+  let decodedUrl = null; // the picture that is decoded (the page keeps it, so drawing it is quick)
+  let keepDecoded = null; // holds the decoded picture
+  let fadePicture = false; // the next picture drawn fades in
+  const pictureReady = () => Boolean(state && state.background && state.background.url === decodedUrl);
+
+  function decodePicture(url) {
+    if (url === decodedUrl) return Promise.resolve(true);
+    const image = new Image();
+    image.src = url;
+    return Promise.race([image.decode().then(() => true), new Promise((resolve) => setTimeout(() => resolve(false), 4000))])
+      .then((ok) => {
+        if (ok) { decodedUrl = url; keepDecoded = image; }
+        return ok;
+      })
+      .catch(() => false);
+  }
+
   // Tells the main process the alert is drawn (so it shows the window), and starts the sound that was waiting.
-  let decodedUrl = null;
-  async function reportPainted() {
-    const url = state && state.background && state.background.url;
-    if (url && url !== decodedUrl) {
-      try {
-        const image = new Image();
-        image.src = url;
-        await Promise.race([image.decode(), new Promise((resolve) => setTimeout(resolve, 2000))]);
-        decodedUrl = url;
-      } catch (error) { /* the picture could not be decoded: the alert is shown without waiting for it */ }
-    }
+  function reportPainted() {
+    const detail = !state || !state.background ? 'none' : pictureReady() ? 'with' : 'later';
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (window.alertApi.painted) window.alertApi.painted();
+      if (window.alertApi.painted) window.alertApi.painted(detail);
       startPendingSound();
     }));
   }
+
+  // A picture that is not decoded yet: decode it, then draw the alert again with it (it fades in).
+  function pictureFollows() {
+    const url = state && state.background && state.background.url;
+    if (!url || url === decodedUrl) return;
+    fadePicture = true;
+    decodePicture(url).then(() => {
+      if (state && state.background && state.background.url === url && url === decodedUrl) draw();
+    });
+  }
+
+  window.alertApi.onWarm((message) => {
+    document.body.getBoundingClientRect(); // touches the page: its memory comes back now, not when the alert is due
+    if (message && typeof message.url === 'string') decodePicture(message.url);
+  });
 
   function current() {
     return state && state.items.length > 0 ? state.items[0] : null;
@@ -76,7 +101,8 @@
       appearance: state.appearance,
       snoozeMinutes: state.snoozeMinutes,
       guardActive,
-      background: state.background || null,
+      background: pictureReady() ? state.background : null,
+      fadePicture,
     }, {
       dismiss: () => { stopSound(); window.alertApi.action('dismiss', item.id); },
       snooze: (option) => { stopSound(); window.alertApi.action('snooze', item.id, option); },
@@ -118,6 +144,7 @@
     }
     draw();
     reportPainted();
+    pictureFollows();
   });
 
   // Keyboard, once the short pause is over: Escape = "Got It". Enter presses the button that has the focus

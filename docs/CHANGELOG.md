@@ -8,10 +8,13 @@ Before a release: raise the number, add a section here, then build ("Build Windo
 Fixed
 - **No black screen before a full-screen alert, and no stuttering sound.** `waqtwise.log` showed that on a slow or idle PC a new window takes 1 to 8 seconds (sometimes more) to load its page. A full-screen alert opened a new window at the moment it was due, was shown while its page was still loading (an empty screen), and started its sound at the same time (so it stuttered). Now:
   - The alert windows are made ready in advance, hidden, a little after the app starts (and again after each alert closes), so an alert does not wait for a window to load. This keeps one extra hidden window for each screen the alert covers (about the memory of one more small window).
-  - The window is shown only when the alert, picture included, has been drawn; if that takes more than 2.5 seconds it is shown anyway, so an alert is never lost.
+  - The window is shown when the alert (its text and buttons) has been drawn, not when the picture is ready; if that takes more than 2.5 seconds it is shown anyway, so an alert is never lost.
+  - The picture follows: it is decoded after the alert is on screen and fades in. Nothing waits for it, so there is no empty screen even when the PC is slow.
+  - **A little before the alert (30 seconds) the app gets ready:** the picture of the coming alert is chosen (the alert then uses this choice, also with "random"), read from disk without freezing the app, and handed to the ready window, which wakes up and decodes it; the same wake-up happens after the PC wakes from sleep or is unlocked. `waqtwise.log` showed that the alerts that were slow came first after a long idle time or after sleep (2.6 to 9.4 seconds), when the idle window's memory and the picture file had to come back from a slow disk, and that the app itself froze for 1 to 3 seconds while the picture was read.
+  - The app no longer freezes while the picture is read (the tray, timers and reminders keep running); up to three pictures are kept in memory.
   - The sound starts when the alert is on screen (at the latest 2.5 seconds after it was due).
   - A redraw of the alert (for example when the first pause for the buttons ends) keeps the same picture instead of building it again.
-- `waqtwise.log` now has timings for each full-screen alert (when its windows were opened, from ready windows or new ones, and when each was shown and how). It never has the text of a task.
+- `waqtwise.log` now has timings for each full-screen alert ("Alert warmed" 30 seconds before, then when its windows were opened, from ready windows or new ones, and when each was shown, how, and whether the picture was already there). It never has the text of a task.
 - Saved data: no format change.
 
 ## 1.7.1

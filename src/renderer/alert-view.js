@@ -39,7 +39,7 @@
   // address of up to a few MB, is not given to the page again, and the blurred picture is not made again (1.7.2).
   let pictureNode = null;
   let pictureUrl = null;
-  function backdrop(frame, bg) {
+  function backdrop(frame, bg, fade) {
     const blurPx = (bg.blur / 100) * 40;
     let picture = pictureNode && pictureUrl === bg.url ? pictureNode : null;
     if (!picture) {
@@ -47,6 +47,10 @@
       picture.style.backgroundImage = `url("${bg.url.replace(/["\\]/g, '')}")`;
       pictureNode = picture;
       pictureUrl = bg.url;
+      if (fade) { // a picture that arrives after the alert fades in
+        picture.classList.add('entering');
+        requestAnimationFrame(() => requestAnimationFrame(() => picture.classList.remove('entering')));
+      }
     }
     picture.style.setProperty('--a-blur', `calc(${blurPx} * 100cqw / 1280)`);
     const shade = h('div', { class: `alert-shade ${bg.position === 'bottom' ? 'bottom' : ''}`, 'aria-hidden': 'true' });
@@ -66,7 +70,7 @@
     const { item, appearance: a } = state;
     const frame = h('div', { class: 'alert-frame' });
     const bg = state.background && state.background.url ? state.background : null;
-    if (bg) backdrop(frame, bg);
+    if (bg) backdrop(frame, bg, Boolean(state.fadePicture));
     const stage = h('div', { class: 'alert-stage', role: 'alertdialog', 'aria-modal': handlers ? 'true' : undefined, // the preview in Settings is not modal
       'aria-label': T('Reminder: {title}', { title: item.title }) });
     applyAppearance(stage, a);
