@@ -17,7 +17,7 @@
     "adhan": "^4.4.3"
   },
   "devDependencies": {
-    "@fontsource/plus-jakarta-sans": "^5.2.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "electron": "^45.6.0",
     "electron-builder": "^26.18.0"
   },
