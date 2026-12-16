@@ -1,5 +1,22 @@
 # WaqtWise — Project Context
 
+## Desktop performance review on top of Calendar
+
+See docs/Windows-Performance.ar.md for the measured scope, Windows checks and UI proposal. Run node tools/desktop-benchmark.js with an optional source directory for the previous version. No version or data schema bump. The proposed Daily View is a separate prototype.
+
+## Local update to 1.7.2 — Prayer Times & Zones
+
+The menu opens a separate bilingual calendar page. Its year, month, week and custom ranges use getPrayerTrends independently of task history. Free Time requests task layouts on demand. The Statistics renderer passes includePrayerTrends=false while the service retains its original response for existing callers. Each page manages its own subset of statsCharts. Existing settings and stored data remain compatible. The historical notes below describe the previous snapshot.
+
+### مراجعة التعديل
+
+- تفتح صفحة مواقيت الصلاة والفترات السنة كاملة. تتبع المدينة وطريقة الحساب والتعديلات المحددة في الإعدادات. تستخدم المدن المدمجة ساعة الجهاز كما في العرض اليومي، أما المدينة المخصصة فتستخدم منطقتها الزمنية.
+- كانت شاشة الإحصائيات تحسب جداول المهام لكل يوم مرة أخرى حتى لعرض وقت الصلاة. تطلب الشاشة الجديدة هذه الحسابات فقط عند اختيار الوقت الفارغ. يجمع التطبيق مهام كل فترة مرة واحدة لاستخدامها في رسوم الإنجاز والتأخير. حُددت ذاكرة التخزين المؤقت لمواقيت الصلاة بـ ١٦٠٠ يوم، وتُعاد حسابات الأيام الأقدم عند الحاجة.
+- يعرض المنحنى آخر تاريخ على المحور، ويراعي متوسط العشاء عبور منتصف الليل. في العرض السنوي يمثل آخر جزء يومًا أو يومين فقط. للاطلاع على التوقيت اليومي اختر الشهر أو الأسبوع.
+- حافظت الواجهة على الألوان ونمط البطاقات والاتجاه العربي. تعرض الصفحة المدينة بجوار الفترة، ولها زر إدارة مستقل. إذا كانت البطاقات مخفية في الإعدادات السابقة، يمكن إظهارها من زر الإدارة. أقترح لاحقًا إضافة مؤشر مشترك للرسمين لقراءة وقت الصلاة وطول الفترة في التاريخ نفسه، بعد مراجعة نموذج بصري.
+- في تجربة محلية بتاريخ افتراضي ١٦ ديسمبر ٢٠٢٦ وخمس مهام يومية، انخفض وسيط زمن حساب إحصائيات السنة من ٨٠٫٨ إلى ١٢٫٣ مللي ثانية على ١١ تكرارًا بعد التهيئة. تطابقت بقية بيانات الإحصائيات. القياس خاص بالخدمة ولا يشمل الرسم أو تشغيل البرنامج.
+- تم اختبار الخدمة في Node والواجهة في Chromium. لم تُختبر نسخة Windows المثبتة على جهاز فعلي. يظل حساب الوقت الفارغ لفترات طويلة مع عدد كبير من المهام المتكررة مرشحًا لقياس إضافي.
+
 Source snapshot **WaqtWise 1.7.2** (`package.json`), prepared as the changed-files package `WaqtWise-1.7.2-changed-files.zip` (28 files, on top of the 1.7.1 package `WaqtWise-1.7.1-changed-files.zip` (24 files), itself on top of the 1.7.0 package `WaqtWise-1.7.0-changed-files.zip`, 45 files, itself made from the supplied 1.6.2 archive `WaqtWise.zip`, root `WaqtWise-main/`, no `.git`). Section 12 describes 1.7.0, section 13 describes 1.7.1 and section 14 describes 1.7.2; the sections before it describe the 1.6.2 baseline plus the small notes added here. The application is GPL-3.0-or-later. Paths are relative to the archive root directory. The implementation below is based on code and checked-in configuration. The complete archive path inventory is at the end.
 
 ## 1. Project overview

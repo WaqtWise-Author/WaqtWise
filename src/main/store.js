@@ -156,7 +156,8 @@ class FileStore {
 
   save(data) {
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-    const text = JSON.stringify(data, null, 2);
+    // Compact the internal file and its backups. User exports keep their own formatting.
+    const text = JSON.stringify(data);
 
     writeFlushed(this.tempPath, text);
 

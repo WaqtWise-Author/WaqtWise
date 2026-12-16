@@ -303,6 +303,7 @@ async function setTime(page, hour, minute, ampm) {
     assert.match(text, /Please enter a title/);
     assert.match(text, /Duration/);
     assert.equal(await page.getAttribute('.errors', 'role'), 'alert', 'a screen reader reads the problems out');
+    await page.waitForTimeout(220); // a pending debounced preview must not clear the save error
     assert.equal(await page.getAttribute('#f-title', 'aria-invalid'), 'true', 'the empty title is marked');
     assert.equal(await page.getAttribute('#f-title', 'aria-describedby'), await page.getAttribute('.errors', 'id'));
     assert.equal(await page.evaluate(() => document.activeElement.id), 'f-title', 'the keyboard is put on the field to fix');
@@ -668,10 +669,10 @@ async function setTime(page, hour, minute, ampm) {
     await page.waitForTimeout(150);
     assert.equal(await page.getAttribute('#theme-btn', 'aria-label'), before);
   });
-  await step('side menu: Daily View, Free To-Do List, Routines, Statistics, Settings (the data buttons are in Settings); Esc closes it', async () => {
+  await step('side menu: Daily View, Free To-Do List, Routines, Pomodoro, Statistics, Prayer Times & Zones, Settings (the data buttons are in Settings); Esc closes it', async () => {
     await page.click('#menu-btn');
     const items = await page.$$eval('#drawer .drawer-item', (els) => els.map((e) => e.textContent.trim()));
-    assert.deepEqual(items, ['Daily View', 'Free To-Do List', 'Routines', 'Pomodoro', 'Statistics', 'Settings']);
+    assert.deepEqual(items, ['Daily View', 'Free To-Do List', 'Routines', 'Pomodoro', 'Statistics', 'Prayer Times & Zones', 'Settings']);
     await shot(page, 'drawer');
     assert.equal(await page.getAttribute('#menu-btn', 'aria-controls'), 'drawer');
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains('drawer-item')), true, 'the focus moves into the menu');
@@ -1579,14 +1580,16 @@ async function setTime(page, hour, minute, ampm) {
     await p.click('#menu-btn');
     await p.click('.drawer-item:has-text("Statistics")');
     await p.waitForSelector('.stats-grid');
-    // Day range: one point cannot make a line
-    await p.click('.stats-seg button[data-range="day"]');
-    await p.waitForSelector('#prayertimes-none');
-    assert.ok(await p.$('#zonelength-none'));
+    assert.equal(await p.$('.prayertimes-card, .zonelength-card'), null);
+    await p.click('#menu-btn');
+    await p.click('.drawer-item:has-text("Prayer Times & Zones")');
+    await p.waitForSelector('#prayertimes-chart');
+    assert.equal((await p.$$('#prayertimes-chart .lc-hit')).length, 53);
     await p.click('.stats-seg button[data-range="month"]');
+    await p.waitForSelector('.stats-seg button.on[data-range="month"]');
     await p.waitForSelector('#prayertimes-chart');
     assert.equal((await p.$$('#prayertimes-chart .lc-line')).length, 1);
-    assert.equal((await p.$$('#prayertimes-chart .lc-hit')).length, 10, 'a point for each day so far');
+    assert.equal((await p.$$('#prayertimes-chart .lc-hit')).length, 31, 'all of October');
     assert.equal(await p.$eval('.prayertimes-card .trend-chip.on', (b) => b.textContent), 'Fajr');
     const firstLine = () => p.$eval('#prayertimes-chart .lc-line', (l) => l.getAttribute('points'));
     const before = await firstLine();
@@ -1606,6 +1609,17 @@ async function setTime(page, hour, minute, ampm) {
     await p.waitForFunction(() => document.querySelector('.zonelength-card .trend-chip.on[data-id="2"]'));
     assert.match(await p.textContent('.zonelength-card .trend-note'), /Free Time is the length/);
     await shot(p, 'stats-trends');
+    await p.click('button[aria-label="Next Period"]');
+    await p.waitForFunction(() => document.querySelector('#stats-range-label').textContent.includes('November 2026'));
+    assert.equal((await p.$$('#prayertimes-chart .lc-hit')).length, 30);
+    await p.click('#stats-manage');
+    await p.waitForSelector('.manage-row');
+    assert.equal((await p.$$('.manage-row')).length, 2);
+    await p.click('button[aria-label="Remove Prayer Time Over Time"]');
+    await p.waitForSelector('.prayertimes-card', {state: 'detached'});
+    assert.ok(svc.getSettings().statsCharts.includes('bars'));
+    await p.click('#manage-reset');
+    await p.waitForSelector('.prayertimes-card');
     assert.deepEqual(realErrors(lc.errors), []);
     assert.ok(before.length > 10);
     await lc.browser.close();
@@ -1621,17 +1635,17 @@ async function setTime(page, hour, minute, ampm) {
     await mp.click('#menu-btn');
     await mp.click('.drawer-item:has-text("Statistics")');
     await mp.waitForSelector('.stats-grid');
-    assert.equal((await sections()).length, 13);
+    assert.equal((await sections()).length, 11);
     assert.equal((await mp.$$('.stats-card.kpi')).length, 5);
 
     await mp.click('#stats-manage');
     await mp.waitForSelector('.manage-row');
-    assert.equal((await mp.$$('.manage-row')).length, 18);
+    assert.equal((await mp.$$('.manage-row')).length, 16);
     await mp.click('button[aria-label="Remove Needs attention"]');
     await mp.click('button[aria-label="Remove By Zone"]');
     await mp.click('button[aria-label="Remove Current Streak"]');
     await mp.waitForFunction(() => document.querySelectorAll('.stats-card.kpi').length === 4);
-    assert.deepEqual(svc.getSettings().statsCharts, ['kpi-rate', 'kpi-done', 'kpi-time', 'kpi-ontime', 'bars', 'heat', 'trend', 'categories', 'lateness', 'lateby', 'latetrend', 'prayertimes', 'zonelength', 'routines', 'pomodoro']);
+    assert.deepEqual(svc.getSettings().statsCharts, ['kpi-rate', 'kpi-done', 'kpi-time', 'kpi-ontime', 'bars', 'heat', 'trend', 'categories', 'lateness', 'lateby', 'latetrend', 'routines', 'pomodoro', 'prayertimes', 'zonelength']);
     assert.equal((await sections()).includes('Needs attention'), false);
     assert.equal((await sections()).includes('By Zone'), false);
     assert.match(await mp.textContent('.manage-title >> nth=1'), /Available to add \(3\)/);
@@ -1639,8 +1653,8 @@ async function setTime(page, hour, minute, ampm) {
 
     await mp.click('button[aria-label="Move Completion Trend up"]');
     await mp.waitForFunction(() => document.querySelector('.stats-grid > section:nth-child(2)').getAttribute('aria-label') === 'Completion Trend');
-    assert.deepEqual(await sections(), ['Done Versus Planned', 'Completion Trend', 'Calendar Heat Map', 'By Category', 'Most Late Tasks', 'Lateness by Zone and Category', 'Lateness Over Time', 'Prayer Time Over Time', 'Zone Length Over Time', 'Routines', 'Pomodoro']);
-    assert.deepEqual(svc.getSettings().statsCharts.slice(4), ['bars', 'trend', 'heat', 'categories', 'lateness', 'lateby', 'latetrend', 'prayertimes', 'zonelength', 'routines', 'pomodoro']);
+    assert.deepEqual(await sections(), ['Done Versus Planned', 'Completion Trend', 'Calendar Heat Map', 'By Category', 'Most Late Tasks', 'Lateness by Zone and Category', 'Lateness Over Time', 'Routines', 'Pomodoro']);
+    assert.deepEqual(svc.getSettings().statsCharts.slice(4), ['bars', 'trend', 'heat', 'categories', 'lateness', 'lateby', 'latetrend', 'routines', 'pomodoro', 'prayertimes', 'zonelength']);
     await mp.click('button[aria-label="Add By Zone"]');
     await mp.waitForFunction(() => document.querySelector('.stats-grid > section:last-child').getAttribute('aria-label') === 'By Zone');
 
@@ -1657,13 +1671,13 @@ async function setTime(page, hour, minute, ampm) {
 
     // Removing everything leaves a hint, and the reset button brings it all back.
     await mp.click('#stats-manage');
-    for (const id of ['Done vs Planned', 'Completion Rate', 'Tasks Done', 'Planned Time', 'Calendar Heat Map', 'Completion Trend', 'By Category', 'By Zone', 'Done on Time', 'Most Late Tasks', 'Lateness by Zone and Category', 'Lateness Over Time', 'Prayer Time Over Time', 'Zone Length Over Time', 'Routines', 'Pomodoro']) {
+    for (const id of ['Done vs Planned', 'Completion Rate', 'Tasks Done', 'Planned Time', 'Calendar Heat Map', 'Completion Trend', 'By Category', 'By Zone', 'Done on Time', 'Most Late Tasks', 'Lateness by Zone and Category', 'Lateness Over Time', 'Routines', 'Pomodoro']) {
       await mp.click(`button[aria-label="Remove ${id}"]`);
     }
     await mp.waitForSelector('#stats-nothing');
     await mp.click('#manage-reset');
     await mp.waitForSelector('.stats-grid');
-    assert.equal((await sections()).length, 13);
+    assert.equal((await sections()).length, 11);
     assert.equal((await mp.$$('.stats-card.kpi')).length, 5);
     assert.deepEqual(realErrors(m.errors), []);
     await m.browser.close();

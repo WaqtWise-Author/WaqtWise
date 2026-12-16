@@ -8,7 +8,7 @@
 // A range of up to 62 days has a point for each day; a longer one is averaged by week (up to 400 days) or by month.
 
 const { addDaysToKey, keyToDayNumber, weekdayOfKey, splitKey, formatKeyShort, formatDuration, formatTime12 } = require('./time');
-const { ZONE_NAMES } = require('./zones');
+const { ZONE_NAMES, getZones, getBoundaries } = require('./zones');
 const { t: tr, weekdayShort, monthLong, monthShort } = require('./i18n');
 
 const PRAYER_IDS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -99,20 +99,30 @@ function computePrayerTrends({ provider, fromKey, toKey, minutesOfDay, layoutFor
   const times = new Map();
   const layouts = new Map();
   const timesOn = (k) => { if (!times.has(k)) times.set(k, provider(k)); return times.get(k); };
-  const layoutOn = (k) => { if (!layouts.has(k)) layouts.set(k, layoutFor(k)); return layouts.get(k); };
+  const layoutOn = (k) => {
+    if (!layouts.has(k)) {
+      const zones = layoutFor ? layoutFor(k).zones : getZones(getBoundaries(timesOn, k));
+      layouts.set(k, zones.map(({ totalMinutes, freeMinutes }) => ({ totalMinutes, freeMinutes })));
+    }
+    return layouts.get(k);
+  };
   const mean = (b, valueOf) => avg(b.keys.map(valueOf));
 
   const prayers = PRAYER_IDS.map((id, i) => ({
     id,
     name: tr(PRAYER_NAMES[i]),
-    ...summarize(list, list.map((b) => mean(b, (k) => minutesOfDay(timesOn(k)[id]))), (v) => clock(v)),
+    ...summarize(list, list.map((b) => mean(b, (k) => {
+      const minute = minutesOfDay(timesOn(k)[id]);
+      // Keep late-night Isha continuous across midnight when averaging.
+      return id === 'isha' && minute < 720 ? minute + 1440 : minute;
+    })), (v) => clock(v)),
   }));
 
   const zones = PRAYER_IDS.map((id, i) => ({
     index: i + 1,
     name: tr(ZONE_NAMES[i]),
-    total: summarize(list, list.map((b) => mean(b, (k) => layoutOn(k).zones[i].totalMinutes)), (v) => formatDuration(Math.max(0, v))),
-    free: summarize(list, list.map((b) => mean(b, (k) => layoutOn(k).zones[i].freeMinutes)), (v) => formatDuration(Math.max(0, v))),
+    total: summarize(list, list.map((b) => mean(b, (k) => layoutOn(k)[i].totalMinutes)), (v) => formatDuration(Math.max(0, v))),
+    free: !layoutFor ? undefined : summarize(list, list.map((b) => mean(b, (k) => layoutOn(k)[i].freeMinutes)), (v) => formatDuration(Math.max(0, v))),
   }));
 
   return { bucket: kind, count: list.length, single: list.length < 2, fromKey: from, toKey, prayers, zones };

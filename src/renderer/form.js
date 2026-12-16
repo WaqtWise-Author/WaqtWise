@@ -100,8 +100,9 @@
     let previewSeq = 0;
 
     // ---- preview ----
-    const refreshPreview = WW.debounce(async () => {
-      const seq = ++previewSeq;
+    const refreshPreview = () => requestPreview(++previewSeq);
+    const requestPreview = WW.debounce(async (seq) => {
+      if (seq !== previewSeq || !titleInput.isConnected) return;
       let p;
       try {
         p = await WW.call('previewForm', f, { taskId: options.taskId || null });
@@ -549,6 +550,8 @@
     dlg.footer.append(h('button', { class: 'btn', text: T('Cancel'), onclick: () => dlg.close() }), saveBtn);
 
     async function onSave() {
+      // Invalidate both queued and in-flight previews before reporting save errors.
+      previewSeq++;
       f.title = titleInput.value;
       let p;
       try {

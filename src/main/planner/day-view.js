@@ -146,7 +146,8 @@ class DayViewMethods {
     const provider = this.provider();
     const nowDate = this.now();
     const nowMs = nowDate.getTime();
-    const occurrences = occurrencesForPlanningDay(provider, this.data.tasks, planningKey, this.recurrenceOptions());
+    const forDay = core.planningDayBatch(provider, this.data.tasks, addDaysToKey(planningKey, -3), addDaysToKey(planningKey, 3), this.recurrenceOptions());
+    const occurrences = forDay(planningKey);
     const layout = computeDayLayout(provider, planningKey, occurrences);
     const currentKey = currentPlanningDayKey(provider, nowDate);
     const endKey = addDaysToKey(planningKey, 1);
@@ -158,7 +159,9 @@ class DayViewMethods {
       for (let j = i + 1; j < occurrences.length; j++) {
         const a = occurrences[i];
         const b = occurrences[j];
-        if (!(a.start < b.end && b.start < a.end)) continue;
+        // Already ordered by start, so no later task can overlap a once b starts at its end.
+        if (b.start >= a.end) break;
+        if (a.start >= b.end) continue;
         for (const [x, y] of [[a, b], [b, a]]) {
           if (!conflictTitles.has(x.id)) conflictTitles.set(x.id, []);
           if (!conflictTitles.get(x.id).includes(y.title)) conflictTitles.get(x.id).push(y.title);
@@ -253,23 +256,21 @@ class DayViewMethods {
       }),
       hijri: this.hijriLabel(planningKey),
       planningLine: t('Planning Day: {from} → {to}', { from: formatKeyShort(planningKey), to: formatKeyShort(endKey) }),
-      week: this.weekStrip(planningKey, currentKey),
+      week: this.weekStrip(planningKey, currentKey, forDay, occurrences),
       zones,
     };
   }
 
   // Seven days with the chosen planning day in the middle (three before it, three after it), for the strip at the top of the Daily View.
   // The strip does not depend on the first day of the week: stepping a day moves all the cards and the chosen one stays in the middle.
-  weekStrip(planningKey, currentKey) {
-    const provider = this.provider();
-    const options = this.recurrenceOptions();
+  weekStrip(planningKey, currentKey, forDay, selected) {
     const first = addDaysToKey(planningKey, -3);
     const chipName = (wd) => (getLanguage() === 'en' ? weekdayShort(wd) : weekdayLong(wd));
     const days = [];
     for (let i = 0; i < 7; i++) {
       const key = addDaysToKey(first, i);
       const wd = weekdayOfKey(key);
-      const list = occurrencesForPlanningDay(provider, this.data.tasks, key, options);
+      const list = key === planningKey && selected ? selected : forDay ? forDay(key) : occurrencesForPlanningDay(this.provider(), this.data.tasks, key, this.recurrenceOptions());
       const done = list.filter((o) => o.done).length;
       const pct = list.length ? Math.round((done / list.length) * 100) : 0;
       days.push({
@@ -303,32 +304,68 @@ class DayViewMethods {
     });
     // The routines card (kept apart from the task numbers): the same range, worked out from the routines' own ticks.
     stats.routineStats = computeRoutineStats(this.data.routines || [], { fromKey: stats.rangeStartKey, toKey: stats.rangeEndKey }, this.now());
-    // Only when one of the two line charts is shown: they walk through every day of the range.
     const shown = this.settings.statsCharts || [];
     // The Pomodoro card: focus time from the Pomodoro log, in the same range.
     if (shown.includes('pomodoro')) {
       stats.pomodoroStats = computePomodoroStats(this.data.pomodoros || [], this.data.pomodoroLog || [], { fromKey: stats.rangeStartKey, toKey: stats.rangeEndKey });
     }
-    if (shown.includes('prayertimes') || shown.includes('zonelength')) {
-      // The two line charts: prayer times and zone lengths over the range (the city's own clock, the tasks as they are now).
-      const provider = this.provider();
-      const { timeZone } = resolveCity(this.settings);
-      const clockParts = timeZone ? new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : null;
-      const minutesOfDay = (date) => {
-        if (!clockParts) return date.getHours() * 60 + date.getMinutes();
-        const [h, m] = clockParts.format(date).split(':').map(Number);
-        return h * 60 + m;
-      };
-      const options = this.recurrenceOptions();
-      stats.prayerTrends = computePrayerTrends({
-        provider,
-        fromKey: stats.rangeStartKey,
-        toKey: stats.rangeEndKey,
-        minutesOfDay,
-        layoutFor: (key) => computeDayLayout(provider, key, occurrencesForPlanningDay(provider, this.data.tasks, key, options)),
-      });
+    // Preserve the aggregate API for existing callers. The task screen opts out.
+    if (query?.includePrayerTrends !== false && (shown.includes('prayertimes') || shown.includes('zonelength'))) {
+      stats.prayerTrends = this.buildPrayerTrends(stats.rangeStartKey, stats.rangeEndKey, true);
     }
     return stats;
+  }
+
+  getPrayerTrends(query = {}) {
+    const min = '1001-01-01';
+    const max = '9998-12-31';
+    const valid = (key) => isValidKey(key) && key >= min && key <= max;
+    const anchorKey = valid(query.anchorKey) ? query.anchorKey : dateKey(this.now());
+    const range = ['week', 'month', 'custom'].includes(query.range) ? query.range : 'year';
+    const fromKey = valid(query.fromKey) ? query.fromKey : anchorKey;
+    const toKey = valid(query.toKey) ? query.toKey : anchorKey;
+    // Reuse calendar and week-start rules with a calendar ceiling independent of task history.
+    const r = core.resolveRange({ range, anchorKey, fromKey, toKey }, max, this.weekStart());
+    if (r.span > 800) throw new Error(t('Choose a range of up to 800 days.'));
+    const { prev, next } = core.neighbours(r, max, min);
+    return {
+      range, anchorKey: range === 'custom' ? r.end : anchorKey, rangeStartKey: r.start, rangeEndKey: r.end,
+      rangeLabel: core.rangeLabel(r, max), prevQuery: prev, nextQuery: next,
+      prayerTrends: this.buildPrayerTrends(r.start, r.end, query.free === true),
+    };
+  }
+
+  buildPrayerTrends(fromKey, toKey, free) {
+    const provider = this.provider();
+    const { timeZone } = resolveCity(this.settings);
+    const clockParts = timeZone ? new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : null;
+    const minutesOfDay = (date) => {
+      if (!clockParts) return date.getHours() * 60 + date.getMinutes();
+      const [h, m] = clockParts.format(date).split(':').map(Number);
+      return h * 60 + m;
+    };
+    const options = free ? this.recurrenceOptions() : null;
+    // Trend buckets visit dates in order. Keep just one seven-day batch alive.
+    let first, last, forDay;
+    const usageFor = (key) => {
+      if (!forDay || key < first || key > last) {
+        first = key;
+        last = core.addDaysToKey(key, 6);
+        if (last > toKey) last = toKey;
+        forDay = core.planningDayBatch(provider, this.data.tasks, first, last, options);
+      }
+      const occurrences = forDay(key);
+      const zones = core.getZones(core.getBoundaries(provider, key));
+      for (const zone of zones) zone.freeMinutes = core.zoneUsage(zone, occurrences).freeMinutes;
+      return { zones };
+    };
+    return computePrayerTrends({
+      provider,
+      fromKey,
+      toKey,
+      minutesOfDay,
+      layoutFor: free ? usageFor : undefined,
+    });
   }
 
   // Next reminders, for the bell.

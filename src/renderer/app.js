@@ -487,6 +487,7 @@
     WW.refreshSaveBanner();
     if (WW.state.view === 'daily') await WW.refreshDay();
     else if (WW.state.view === 'stats') await WW.showStats();
+    else if (WW.state.view === 'prayers') await WW.showPrayers();
     else if (WW.state.view === 'free') await WW.showFree();
     else if (WW.state.view === 'routines') await WW.showRoutines();
     else if (WW.state.view === 'pomodoro') await WW.showPomodoro();
@@ -650,6 +651,7 @@
       item('timer', T('Pomodoro'), () => WW.showPomodoro(), WW.state.view === 'pomodoro',
         h('bdi', { class: 'drawer-time', dir: 'ltr', 'data-pomo-menu': '1', text: WW.pomodoroMenuTime ? WW.pomodoroMenuTime() : '' })),
       item('chart', T('Statistics'), () => WW.showStats({ range: 'week' }), WW.state.view === 'stats'),
+      item('sun', T('Prayer Times & Zones'), () => WW.showPrayers({ range: 'year', anchorKey: WW.state.todayKey }), WW.state.view === 'prayers'),
       item('gear', T('Settings'), () => WW.showSettings(), WW.state.view === 'settings'));
     drawer.hidden = false;
     document.getElementById('scrim').hidden = false;
@@ -752,6 +754,7 @@
     if (WW.refreshBell) WW.refreshBell();
     if (WW.state.view === 'settings') WW.renderSettings();
     else if (WW.state.view === 'stats') await WW.showStats();
+    else if (WW.state.view === 'prayers') await WW.showPrayers();
     else if (WW.state.view === 'free') await WW.showFree();
     else if (WW.state.view === 'routines') await WW.showRoutines();
     else if (WW.state.view === 'pomodoro') await WW.showPomodoro();

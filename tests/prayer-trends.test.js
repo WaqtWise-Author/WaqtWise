@@ -71,3 +71,52 @@ test('Trends: a year of data is quick', () => {
   assert.equal(stats.prayerTrends.bucket, 'week');
   assert.ok(Date.now() - started < 5000, `took ${Date.now() - started} ms`);
 });
+
+test('Prayer page covers the whole year and future leap months without expanding tasks or freezing history', () => {
+  const seen = new Set();
+  const s = new PlannerService({ store: new MemoryStore(), now: () => at('2026-12-16', '12:00'),
+    providerFactory: () => (key) => { seen.add(key); return constantProvider(key); } });
+  s.recurrenceOptions = s.freezePast = () => assert.fail('task logic requested');
+  seen.clear();
+  const year = s.getPrayerTrends();
+  assert.equal(year.rangeStartKey, '2026-01-01');
+  assert.equal(year.rangeEndKey, '2026-12-31');
+  assert.equal(seen.size, 366);
+  assert.ok(seen.has('2027-01-01'), 'last Isha needs next year’s Fajr');
+  assert.equal(year.prayerTrends.zones[4].free, undefined);
+  assert.equal(s.getPrayerTrends(year.nextQuery).rangeEndKey, '2027-12-31');
+  const leap = s.getPrayerTrends({ range: 'month', anchorKey: '2028-02-16' });
+  assert.equal(leap.prayerTrends.count, 29);
+  assert.equal(leap.rangeEndKey, '2028-02-29');
+  assert.equal(s.getPrayerTrends(leap.nextQuery).rangeStartKey, '2028-03-01');
+  assert.throws(() => s.getPrayerTrends({range: 'custom', fromKey: '2024-01-01', toKey: '2027-01-01'}), /800/);
+});
+
+test('Prayer page includes future tasks only in optional free time and keeps task ranges unchanged', () => {
+  const s = new PlannerService({ store: new MemoryStore(), now: () => at('2026-12-16', '12:00'), newId: () => 'one', providerFactory: () => constantProvider });
+  s.saveTask({ mode: 'create', form: { title: 'Study', start: { mode: 'fixed', time: '08:00' }, durationMinutes: 60, date: '2026-12-31', recurrence: null, reminders: { enabled: false, offsets: [] }, priority: 'Medium', categoryId: null, notes: '' } });
+  const q = {range: 'month', anchorKey: '2026-12-16'};
+  const plain = s.getPrayerTrends(q).prayerTrends;
+  const withTasks = s.getPrayerTrends({...q, free: true}).prayerTrends;
+  assert.deepEqual(plain.prayers, withTasks.prayers);
+  assert.deepEqual(plain.zones[0].total, withTasks.zones[0].total);
+  assert.equal(withTasks.zones[0].free.last, plain.zones[0].total.last - 60);
+  const stats = s.getStats({...q, includePrayerTrends: false});
+  assert.equal(stats.rangeEndKey, '2026-12-16');
+  assert.equal(stats.prayerTrends, undefined);
+});
+
+test('Late Isha across midnight stays near midnight in the weekly mean', () => {
+  const result = computePrayerTrends({
+    fromKey: '2026-01-01', toKey: '2026-03-31', minutesOfDay,
+    provider: (key) => {
+      const times = constantProvider(key);
+      const late = key >= '2026-01-05';
+      times.isha = at(key, late ? '00:05' : '23:55');
+      if (late) times.isha.setDate(times.isha.getDate() + 1);
+      return times;
+    },
+  });
+  assert.equal(result.prayers[4].points[0].value, 1439);
+  assert.equal(result.prayers[4].points[1].value, 1445);
+});

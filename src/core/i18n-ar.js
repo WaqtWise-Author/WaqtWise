@@ -759,6 +759,8 @@
   "Starts {time} before {prayer}": "بتبدأ قبل {prayer} بـ {time}",
   "Starts {time} before “{title}” ends": "بتبدأ قبل ما «{title}» تخلص بـ {time}",
   "Starts {time} before “{title}” starts": "بتبدأ قبل ما «{title}» تبدأ بـ {time}",
+  "Prayer Times & Zones": "مواقيت الصلاة والفترات",
+  "Choose a range of up to 800 days.": "اختر فترة لا تتجاوز ٨٠٠ يوم.",
   "Statistics": "الإحصائيات",
   "Status": "الحالة",
   "Study": "دراسة",

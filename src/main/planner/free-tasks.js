@@ -59,7 +59,7 @@ class FreeTaskMethods {
 
   deleteFreeTask({ id }) {
     this.findFreeTask(id);
-    const token = this.beginUndo();
+    const token = this.beginUndo(['freeTasks']);
     this.data.freeTasks = this.data.freeTasks.filter((x) => x.id !== id);
     this.changed();
     return { ok: true, undoId: this.endUndo(token) };
@@ -74,7 +74,7 @@ class FreeTaskMethods {
 
   clearFreeDone() {
     const before = (this.data.freeTasks || []).length;
-    const token = this.beginUndo();
+    const token = this.beginUndo(['freeTasks']);
     this.data.freeTasks = (this.data.freeTasks || []).filter((x) => !x.done);
     this.changed();
     const removed = before - this.data.freeTasks.length;

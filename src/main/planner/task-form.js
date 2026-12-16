@@ -227,7 +227,7 @@ class TaskFormMethods {
   deleteTask({ taskId, dateKey: key, scope }) {
     this.freezePast();
     const task = this.findTask(taskId);
-    const token = this.beginUndo();
+    const token = this.beginUndo(['tasks']);
     const result = deleteOccurrences(task, scope || 'all', key, this.recurrenceOptions());
     let frozen = [];
     if (result === null) {

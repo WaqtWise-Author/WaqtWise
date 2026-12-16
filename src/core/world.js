@@ -56,12 +56,16 @@ function countryName(code, language) {
 }
 
 // [{ code, name, cities }] in the order of the name in the chosen language.
+const lists = new Map();
 function countryList(language) {
   const lang = language === 'ar' ? 'ar' : 'en';
-  const { countries } = load();
-  return Object.keys(countries)
+  if (!lists.has(lang)) {
+    const { countries } = load();
+    lists.set(lang, Object.keys(countries)
     .map((code) => ({ code, name: countryName(code, lang), cities: countries[code].length }))
-    .sort((a, b) => a.name.localeCompare(b.name, lang));
+    .sort((a, b) => a.name.localeCompare(b.name, lang)));
+  }
+  return lists.get(lang).map((item) => ({ ...item }));
 }
 
 const foldedNames = new Map();

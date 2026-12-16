@@ -249,14 +249,21 @@ The charts (use **Manage** to show, hide or reorder them):
 | Most Late Tasks | Which tasks are done late and by how much on average |
 | Lateness by Zone and Category | Average delay in each |
 | Lateness Over Time | Average delay per day, week or month |
-| Prayer Time Over Time | A line chart: at what time one prayer (choose it) falls on each day of the range, with the earliest, the latest and the change |
-| Zone Length Over Time | A line chart: how long one zone (choose it) lasts on each day, as **Total Length** (prayer to prayer) or **Free Time** (minus your tasks) |
 | Routines | For each routine: the share of its times done, the current streak, the last days as small squares, and the time you miss most often |
 | Pomodoro | The focus time of your Pomodoros in the range, the full sessions, a bar for each day, and the time of each Pomodoro |
 
 Statistics of days that are over are saved, so editing or deleting a task later does not change the past.
 A task counts as **late** if you tick it more than a chosen time after its start (Settings → Application →
 Late tasks). Tasks ticked in very old versions have no tick time and are not counted for lateness.
+
+### Prayer Times & Zones
+
+Open **Prayer Times & Zones** from the menu to view January through December. Use the arrows to move into past or future periods. Week and Month show daily values. Year shows seven-day averages, with the last point covering the remaining days. Custom accepts up to 800 days. Times follow the same city and clock settings as Daily View. Only Free Time uses the current task schedule. Use Manage on this page to hide or reorder its two charts.
+
+| Chart | What It Shows |
+| --- | --- |
+| Prayer Time Over Time | A line chart: at what time one prayer (choose it) falls on each day of the range, with the earliest, the latest and the change |
+| Zone Length Over Time | A line chart: how long one zone (choose it) lasts on each day, as **Total Length** (prayer to prayer) or **Free Time** (minus your tasks) |
 
 ## 10. Settings, Section by Section
 

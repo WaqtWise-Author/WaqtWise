@@ -135,7 +135,7 @@ class RoutineMethods {
 
   deleteRoutine({ id }) {
     this.findRoutine(id);
-    const token = this.beginUndo();
+    const token = this.beginUndo(['routines', 'noteRotation']);
     this.data.routines = this.data.routines.filter((x) => x.id !== id);
     if (this.data.noteRotation) delete this.data.noteRotation[`routine:${id}`];
     this.changed();

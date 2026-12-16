@@ -1,0 +1,19 @@
+name: Windows desktop service benchmarks
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --omit=dev --ignore-scripts --no-audit
+      - run: node tools/desktop-benchmark.js
+      - name: Validate the process sampler syntax
+        shell: pwsh
+        run: |
+          $null = [scriptblock]::Create((Get-Content -Raw tools/measure-windows.ps1))

@@ -258,6 +258,9 @@ function computeStats({ provider, tasks, categories, options, now, query, weekSt
   const nearby = neighbours(r, todayKey, earliestKey);
 
   const inRange = listFor(r.start, r.dataEnd);
+  // Share one partition across the zone bars, completion and lateness cards.
+  const byZone = ZONE_NAMES.map(() => []);
+  for (const entry of inRange) byZone[entry.zone - 1]?.push(entry);
   const cur = totals(inRange);
   const before = totals(listFor(r.prevStart, r.prevDataEnd));
   const lastPeriod = noun(r.range);
@@ -331,7 +334,7 @@ function computeStats({ provider, tasks, categories, options, now, query, weekSt
     items.push({ label, title, done: t.done, total: t.total, pct: percentOf(t), future: Boolean(future), delayAvg: d.avg, delayN: d.n });
   };
   if (unit === 'zone') {
-    ZONE_SHORT.forEach((name, i) => bucket(tr(name), tr(ZONE_NAMES[i]), inRange.filter((e) => e.zone === i + 1)));
+    ZONE_SHORT.forEach((name, i) => bucket(tr(name), tr(ZONE_NAMES[i]), byZone[i]));
   } else if (unit === 'day') {
     const dayNumbers = r.range === 'month' || r.range === 'custom';
     eachDay(r.start, r.dataEnd, (k) => bucket(dayNumbers ? String(splitKey(k).d) : wd(k), `${wd(k)} ${formatKeyShort(k)}`, days.get(k) || []));
@@ -355,7 +358,7 @@ function computeStats({ provider, tasks, categories, options, now, query, weekSt
 
   // ---- by zone, by category ----
   const zones = ZONE_NAMES.map((name, i) => {
-    const t = totals(inRange.filter((e) => e.zone === i + 1));
+    const t = totals(byZone[i]);
     return { index: i + 1, name: tr(name), done: t.done, total: t.total, pct: t.total ? Math.round((t.done / t.total) * 100) : 0 };
   });
   const catById = new Map((categories || []).map((c) => [c.id, c]));
@@ -419,7 +422,7 @@ function computeStats({ provider, tasks, categories, options, now, query, weekSt
     const d = delayStat(list, thresholdMs);
     return { name, color, avg: d.avg, avgLabel: lateMinutes(d.avg), n: d.n, late: d.late };
   };
-  const lateByZone = ZONE_NAMES.map((name, i) => ({ index: i + 1, ...delayRow(tr(name), null, inRange.filter((e) => e.zone === i + 1)) }));
+  const lateByZone = ZONE_NAMES.map((name, i) => ({ index: i + 1, ...delayRow(tr(name), null, byZone[i]) }));
   const lateByCategory = categoryRows.map((c) => ({ ...delayRow(c.name, c.color, groups.get(c.id)), id: c.id }));
   const lateBy = {
     zones: lateByZone,

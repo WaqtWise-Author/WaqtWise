@@ -58,6 +58,8 @@ function createPrayerProvider(options) {
       maghrib: roundToMinute(times.maghrib),
       isha: roundToMinute(times.isha),
     };
+    // Keep about four years resident when browsing many different years.
+    if (cache.size >= 1600) cache.delete(cache.keys().next().value);
     cache.set(key, result);
     return result;
   };

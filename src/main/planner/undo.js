@@ -11,9 +11,9 @@ const KEPT = ['tasks', 'freeTasks', 'routines', 'pomodoros', 'pomodoroLog', 'not
 
 class UndoMethods {
   // Call before changing anything. Returns the token to give back to endUndo().
-  beginUndo() {
+  beginUndo(keys = KEPT) {
     const snapshot = {};
-    for (const key of KEPT) if (this.data[key] !== undefined) snapshot[key] = copy(this.data[key]);
+    for (const key of keys) if (this.data[key] !== undefined) snapshot[key] = copy(this.data[key]);
     this.undoSlot = { id: this.newId(), snapshot, serial: null };
     return this.undoSlot.id;
   }

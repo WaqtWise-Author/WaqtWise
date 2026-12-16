@@ -43,16 +43,26 @@ function clipInterval(interval, windowStart, windowEnd) {
 function findOverlappingIds(occurrences) {
   const ids = new Set();
   const items = occurrences.map((o) => ({ id: o.id, start: o.start.getTime(), end: o.end.getTime() })).sort((a, b) => a.start - b.start);
-  let active = [];
+  let furthest = null;
   for (const item of items) {
-    active = active.filter((a) => a.end > item.start);
-    if (active.length > 0) {
+    // All other active items already overlapped the one ending last.
+    if (furthest && furthest.end > item.start) {
       ids.add(item.id);
-      for (const a of active) ids.add(a.id);
+      ids.add(furthest.id);
     }
-    active.push(item);
+    if (!furthest || item.end > furthest.end) furthest = item;
   }
   return ids;
+}
+
+function zoneUsage(zone, occurrences) {
+  // Scheduled = merged, zone-clipped time of every occurrence touching the zone.
+  const clipped = occurrences
+    .map((o) => clipInterval(o, zone.start, zone.end))
+    .filter(Boolean);
+  const scheduledMinutes = sumMinutes(mergeIntervals(clipped));
+  const freeMinutes = Math.max(0, zone.totalMinutes - scheduledMinutes);
+  return { scheduledMinutes, freeMinutes };
 }
 
 // Build the 5 zone sections for one Planning Day, with the three duration figures.
@@ -89,12 +99,7 @@ function computeDayLayout(provider, planningDayKey, occurrences) {
         };
       });
 
-    // Scheduled = merged, zone-clipped time of every occurrence touching the zone.
-    const clipped = occurrences
-      .map((o) => clipInterval(o, zone.start, zone.end))
-      .filter(Boolean);
-    const scheduledMinutes = sumMinutes(mergeIntervals(clipped));
-    const freeMinutes = Math.max(0, zone.totalMinutes - scheduledMinutes);
+    const { scheduledMinutes, freeMinutes } = zoneUsage(zone, occurrences);
 
     return {
       index: zone.index,
@@ -116,6 +121,7 @@ function computeDayLayout(provider, planningDayKey, occurrences) {
 }
 
 module.exports = {
+  zoneUsage,
   mergeIntervals,
   sumMinutes,
   clipInterval,

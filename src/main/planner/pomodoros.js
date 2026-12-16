@@ -109,7 +109,7 @@ class PomodoroMethods {
   deletePomodoro({ id }) {
     this.findPomodoro(id);
     if (this.pomodoroTimer && this.pomodoroTimer.pomodoroId === id) this.stopPomodoroTimer();
-    const token = this.beginUndo();
+    const token = this.beginUndo(['pomodoros']);
     this.data.pomodoros = this.data.pomodoros.filter((x) => x.id !== id);
     this.changed();
     return { ok: true, undoId: this.endUndo(token) };

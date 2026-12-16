@@ -38,6 +38,13 @@ function reminderOffsets(reminders, settings) {
   return Array.from(new Set(offsets)).sort((a, b) => b - a);
 }
 
+// A single occurrence can turn an otherwise disabled reminder on.
+function mayNotify(task, flag) {
+  if (task.reminders?.[flag]) return true;
+  for (const key in task.overrides) if (task.overrides[key]?.reminders?.[flag]) return true;
+  return false;
+}
+
 function largestOffsetMinutes(tasks, settings) {
   const s = withDefaults(settings);
   let max = s.defaultReminderOffsetMinutes;
@@ -71,6 +78,7 @@ function remindersInWindow(provider, tasks, fromMs, toMs, settings, options = {}
 
   const result = [];
   for (const task of tasks) {
+    if (!mayNotify(task, 'enabled')) continue;
     for (const occ of getOccurrences(provider, task, fromKey, toKey, options)) {
       if (occ.done) continue;
       for (const offset of reminderOffsets(occ.reminders, settings)) {
@@ -117,6 +125,7 @@ function alertsInWindow(provider, tasks, fromMs, toMs, settings, options = {}) {
 
   const result = [];
   for (const task of tasks) {
+    if (!mayNotify(task, 'fullScreen')) continue;
     for (const occ of getOccurrences(provider, task, fromKey, toKey, options)) {
       if (occ.done || !(occ.reminders && occ.reminders.fullScreen)) continue;
       const t = occ.start.getTime();

@@ -297,17 +297,25 @@ function getOccurrences(provider, task, fromKey, toKey, options = {}) {
 // previous Planning Day and are still running at this day's Fajr). Sorted by start.
 // Occurrences are listed under the Planning Day that contains their START moment.
 function occurrencesForPlanningDay(provider, tasks, planningDayKey, options = {}) {
-  const boundaries = getBoundaries(provider, planningDayKey);
-  // A task can last up to 7 days, so one that began several days ago may still be running at this Fajr.
+  return planningDayBatch(provider, tasks, planningDayKey, planningDayKey, options)(planningDayKey);
+}
+
+// Expand each rule once for adjacent days. Preserve the original per-day date
+// window as well as the overlap check for very long and task-relative starts.
+function planningDayBatch(provider, tasks, first, last, options = {}) {
   const longest = tasks.reduce((max, task) => Math.max(max, Number(task.durationMinutes) || 0), 0);
-  const lookbackDays = Math.max(2, Math.ceil(longest / (24 * 60)) + 1);
-  const from = addDaysToKey(planningDayKey, -lookbackDays);
-  const to = addDaysToKey(planningDayKey, 2);
+  const lookback = Math.max(2, Math.ceil(longest / 1440) + 1);
+  const from = addDaysToKey(first, -lookback);
+  const to = addDaysToKey(last, 2);
   const context = { ...options, tasks };
   const all = tasks.flatMap((task) => getOccurrences(provider, task, from, to, context));
-  return all
-    .filter((o) => o.end > boundaries.fajr && o.start < boundaries.nextFajr)
-    .sort((a, b) => a.start - b.start);
+  return (key) => {
+    const { fajr, nextFajr } = getBoundaries(provider, key);
+    const lo = addDaysToKey(key, -lookback);
+    const hi = addDaysToKey(key, 2);
+    return all.filter((o) => o.dateKey >= lo && o.dateKey <= hi && o.end > fajr && o.start < nextFajr)
+      .sort((a, b) => a.start - b.start);
+  };
 }
 
 // The line the task form shows so the user knows where a task will appear, e.g.
@@ -637,6 +645,7 @@ module.exports = {
   buildOccurrence,
   getOccurrences,
   occurrencesForPlanningDay,
+  planningDayBatch,
   placementNote,
   setCompletion,
   addOccurrence,

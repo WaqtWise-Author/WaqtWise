@@ -150,6 +150,8 @@ class PlannerService {
 
   // Even when saving fails, the change is kept in memory (the banner offers "Try Again"), so the window must still redraw.
   changed() {
+    // The previous delete cannot be undone after any subsequent mutation.
+    if (this.undoSlot && this.undoSlot.serial !== null) this.undoSlot = null;
     this.changeSerial = (this.changeSerial || 0) + 1;
     try {
       this.persist();
@@ -244,7 +246,7 @@ for (const mixin of MIXINS) {
 
 // The names the window is allowed to call.
 const PUBLIC_METHODS = [
-  'bootstrap', 'getDay', 'getStats', 'getUpcoming', 'getMissed', 'dismissMissed', 'clearMissed', 'newTaskDefaults', 'getTaskForEdit', 'previewForm', 'saveTask',
+  'bootstrap', 'getDay', 'getStats', 'getPrayerTrends', 'getUpcoming', 'getMissed', 'dismissMissed', 'clearMissed', 'newTaskDefaults', 'getTaskForEdit', 'previewForm', 'saveTask',
   'getReferenceChoices', 'getDeleteImpact', 'getAlertPreset', 'deleteTask', 'setDone', 'duplicateTask', 'getSettings', 'saveSettings', 'addCategory', 'updateCategory',
   'deleteCategory', 'listBackups', 'restoreBackup', 'getCityInfo', 'getCountries', 'searchCities', 'chooseWorldCity',
   'getFreeTasks', 'getFreeTaskCount', 'saveFreeTask', 'deleteFreeTask', 'setFreeDone', 'clearFreeDone', 'moveFreeTask', 'getFreeTaskForSchedule', 'getRoutines', 'newRoutineDefaults', 'getRoutineForEdit', 'saveRoutine', 'deleteRoutine', 'setRoutineEnabled', 'setRoutineSlotDone', 'undoDelete',

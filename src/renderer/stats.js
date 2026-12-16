@@ -50,38 +50,40 @@
 
   // ---- header ------------------------------------------------------------------------------------
 
-  function header(data) {
-    const go = (query) => query && WW.showStats(query);
+  const prayerChart = (id) => id === 'prayertimes' || id === 'zonelength';
+
+  function header(data, prayers = false) {
+    const go = (query) => query && (prayers ? WW.showPrayers(query) : WW.showStats(query));
     const prev = h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': T('Previous Period'), disabled: !data.prevQuery, onclick: () => go(data.prevQuery) }, WW.icon(WW.arrowIcon('prev'), 18, 2.2));
     const next = h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': T('Next Period'), disabled: !data.nextQuery, onclick: () => go(data.nextQuery) }, WW.icon(WW.arrowIcon('next'), 18, 2.2));
 
     const choose = (id) => {
       if (id === data.range) return;
       if (id === 'custom') go({ range: 'custom', fromKey: data.rangeStartKey, toKey: data.rangeEndKey });
-      else go({ range: id, anchorKey: data.rangeEndKey });
+      else go({ range: id, anchorKey: prayers ? data.anchorKey : data.rangeEndKey });
     };
     const seg = h('div', { class: 'stats-seg', role: 'group', 'aria-label': T('Range') },
-      RANGES().map(([id, label]) => h('button', {
+      RANGES().filter(([id]) => !prayers || id !== 'day').map(([id, label]) => h('button', {
         type: 'button', class: id === data.range ? 'on' : '', 'aria-pressed': String(id === data.range), 'data-range': id, onclick: () => choose(id),
       }, label)));
 
     const custom = data.range === 'custom'
       ? [
-        h('input', { type: 'date', value: data.rangeStartKey, max: data.todayKey, 'aria-label': T('From Date'), id: 'stats-from',
+        h('input', { type: 'date', value: data.rangeStartKey, min: prayers ? '1001-01-01' : undefined, max: prayers ? '9998-12-31' : data.todayKey, 'aria-label': T('From Date'), id: 'stats-from',
           onchange: (e) => e.target.value && go({ range: 'custom', fromKey: e.target.value, toKey: data.rangeEndKey }) }),
         h('span', { class: 'stats-to', text: T('to') }),
-        h('input', { type: 'date', value: data.rangeEndKey, max: data.todayKey, 'aria-label': T('To Date'), id: 'stats-to',
+        h('input', { type: 'date', value: data.rangeEndKey, min: prayers ? '1001-01-01' : undefined, max: prayers ? '9998-12-31' : data.todayKey, 'aria-label': T('To Date'), id: 'stats-to',
           onchange: (e) => e.target.value && go({ range: 'custom', fromKey: data.rangeStartKey, toKey: e.target.value }) }),
-        h('button', { class: 'btn tall', type: 'button', id: 'stats-all', text: T('All Time'), onclick: () => go({ range: 'custom', fromKey: data.earliestKey, toKey: data.todayKey }) }),
+        !prayers && h('button', { class: 'btn tall', type: 'button', id: 'stats-all', text: T('All Time'), onclick: () => go({ range: 'custom', fromKey: data.earliestKey, toKey: data.todayKey }) }),
       ]
       : [];
 
     return h('div', { class: 'day-head stats-head' },
       h('div', { class: 'day-info' },
-        h('h1', { class: 'day-title', text: T('Statistics') }),
+        h('h1', { class: 'day-title', text: prayers ? T('Prayer Times & Zones') : T('Statistics') }),
         h('div', { class: 'stats-nav' },
           h('div', { class: 'stats-arrows' }, prev, next),
-          h('div', { class: 'day-sub', id: 'stats-range-label', text: data.rangeLabel }))),
+          h('div', { class: 'day-sub', id: 'stats-range-label', text: prayers ? data.rangeLabel + ' · ' + WW.state.city.name : data.rangeLabel }))),
       h('div', { class: 'day-actions stats-actions' }, custom, seg,
         h('button', { class: 'btn tall', type: 'button', id: 'stats-manage', onclick: openManage }, WW.icon('gear', 18, 2), T('Manage'))));
   }
@@ -358,7 +360,7 @@
       svg('text', { class: 'lc-endlabel', x: (x(0) + 8).toFixed(1), y: (y(series.points[0].value) - 12).toFixed(1), 'text-anchor': 'start' }, series.points[0].valueLabel),
       svg('text', { class: 'lc-endlabel', x: (x(last) - 4).toFixed(1), y: (y(series.points[last].value) - 12).toFixed(1), 'text-anchor': 'end' }, series.points[last].valueLabel),
       ...hits,
-      ...series.points.map((p, i) => (i % stride === 0 ? svg('text', { class: 'lc-xlabel', x: x(i).toFixed(1), y: LC.h - 8, 'text-anchor': 'middle' }, p.label) : null)));
+      ...series.points.map((p, i) => (i === last || (i % stride === 0 && last - i >= stride * 0.65) ? svg('text', { class: 'lc-xlabel', x: x(i).toFixed(1), y: LC.h - 8, 'text-anchor': 'middle' }, p.label) : null)));
   }
 
   // The row of choices above a chart: one button for each, the chosen one is "on".
@@ -411,7 +413,7 @@
   function zoneLengthCard(data) {
     const trends = data.prayerTrends;
     const zone = trends.zones.find((z) => z.index === local.zone) || trends.zones[0];
-    const series = local.metric === 'free' ? zone.free : zone.total;
+    const series = local.metric === 'free' && zone.free ? zone.free : zone.total;
     return h('section', { class: 'stats-card trend-card zonelength-card', 'aria-label': T('Zone Length Over Time') },
       h('div', { class: 'stats-card-head' },
         h('div', {}, h('h2', { text: T('Zone Length Over Time') }), h('div', { class: 'sub', text: T('How long the chosen zone lasts, day by day (prayer to prayer)') })),
@@ -419,7 +421,14 @@
       trends.single ? trendNone('zonelength-none') : h('div', {},
         h('div', { class: 'trend-top' },
           summaryChips(series, { low: T('Shortest'), high: T('Longest'), more: T('{time} longer over the range'), less: T('{time} shorter over the range'), changeId: 'zonelength-change' }),
-          chipRow([['total', T('Total Length')], ['free', T('Free Time')]], local.metric, T('Measure'), (id) => { local.metric = id; redrawCard(zoneLengthCard, data, '.zonelength-card', id); })),
+          chipRow([['total', T('Total Length')], ['free', T('Free Time')]], local.metric, T('Measure'), (id) => {
+            if (id === 'free' && !zone.free) {
+              WW.showPrayers(undefined, 'free');
+              return;
+            }
+            local.metric = id;
+            redrawCard(zoneLengthCard, data, '.zonelength-card', id);
+          })),
         lineChart(series, { color: 'var(--gold)', id: 'zonelength-chart', aria: T('{name}: {first} on the first day, {last} on the last day', { name: zone.name, first: series.points[0].valueLabel, last: series.points[series.points.length - 1].valueLabel }) }),
         h('div', { class: 'trend-note', text: (local.metric === 'free' ? T('Free Time is the length of the zone minus the time your tasks take.') : T('Total Length is the whole stretch from one prayer to the next.')) + (bucketNote(trends) ? ` ${bucketNote(trends)}` : '') })));
   }
@@ -481,9 +490,9 @@
   WW.renderStats = function renderStats() {
     const data = WW.state.stats;
     const root = clear(document.getElementById('view'));
-    const chosen = WW.state.settings.statsCharts;
+    const chosen = WW.state.settings.statsCharts.filter((id) => !prayerChart(id));
     const kpiIds = chosen.filter((id) => id.startsWith('kpi-'));
-    const builders = { bars: barsCard, zones: zonesCard, heat: heatCard, trend: trendCard, categories: categoriesCard, late: lateCard, lateness: latenessCard, lateby: latebyCard, latetrend: latetrendCard, prayertimes: prayerTimesCard, zonelength: zoneLengthCard, routines: routinesCard, pomodoro: pomodoroCard };
+    const builders = { bars: barsCard, zones: zonesCard, heat: heatCard, trend: trendCard, categories: categoriesCard, late: lateCard, lateness: latenessCard, lateby: latebyCard, latetrend: latetrendCard, routines: routinesCard, pomodoro: pomodoroCard };
     const cards = chosen.filter((id) => builders[id]);
     root.append(
       header(data),
@@ -497,20 +506,25 @@
   // ---- Manage: add, remove and re-order the charts -------------------------------------------------------
 
   function openManage() {
+    const prayers = WW.state.view === 'prayers';
+    const here = (id) => prayerChart(id) === prayers;
+    const available = () => CHARTS.map((c) => c[0]).filter(here);
     const dlg = WW.openDialog({ title: T('Manage Charts') });
     const info = (id) => CHARTS.find((c) => c[0] === id);
     const save = async (list) => {
       try {
-        WW.state.settings = await WW.call('saveSettings', { statsCharts: list });
+        const other = WW.state.settings.statsCharts.filter((id) => !here(id));
+        WW.state.settings = await WW.call('saveSettings', { statsCharts: prayers ? other.concat(list) : list.concat(other) });
       } catch (error) {
         WW.toast(error.message, 'error');
       }
       draw();
-      await WW.showStats(); // asks for the numbers again: the two line charts are only worked out while they are shown
+      if (prayers) await WW.showPrayers();
+      else await WW.showStats();
     };
     function draw() {
-      const shown = WW.state.settings.statsCharts.slice();
-      const hidden = CHARTS.map((c) => c[0]).filter((id) => !shown.includes(id));
+      const shown = WW.state.settings.statsCharts.filter(here);
+      const hidden = available().filter((id) => !shown.includes(id));
       const move = (i, d) => { const list = shown.slice(); [list[i], list[i + d]] = [list[i + d], list[i]]; save(list); };
       const row = (id, buttons) => h('div', { class: 'manage-row', 'data-chart': id },
         h('div', { class: 'manage-name' }, h('b', { text: info(id)[1] }), h('div', { class: 'hint', text: info(id)[2] })),
@@ -531,9 +545,42 @@
     }
     draw();
     dlg.footer.append(
-      h('button', { class: 'btn', type: 'button', id: 'manage-reset', text: T('Show All, Default Order'), onclick: () => save(CHARTS.map((c) => c[0])) }),
+      h('button', { class: 'btn', type: 'button', id: 'manage-reset', text: T('Show All, Default Order'), onclick: () => save(available()) }),
       h('button', { class: 'btn primary', type: 'button', text: T('Done'), onclick: () => dlg.close() }));
   }
+
+  let prayerQuery = { range: 'year' };
+  WW.showPrayers = async function showPrayers(query, metric = local.metric) {
+    const seq = WW.nextView();
+    const scroll = query ? 0 : window.scrollY;
+    const focusFree = !query && metric === 'free' && local.metric !== metric;
+    const selected = WW.state.settings.statsCharts.filter(prayerChart);
+    const request = query || prayerQuery;
+    try {
+      const data = await WW.call('getPrayerTrends', { ...request, free: metric === 'free' && selected.includes('zonelength') });
+      if (!WW.isLatestView(seq)) return;
+      prayerQuery = request;
+      local.metric = metric;
+      WW.state.view = 'prayers';
+      const cards = selected.map((id) => id === 'prayertimes' ? prayerTimesCard(data) : zoneLengthCard(data));
+      clear(document.getElementById('view')).append(header(data, true),
+        cards.length ? h('div', { class: 'stats-grid' }, cards)
+          : h('div', { class: 'stats-intro', id: 'stats-nothing', text: T('No charts are shown. Use Manage to add some.') }));
+      window.scrollTo(0, scroll);
+      if (focusFree) document.querySelector('.zonelength-card [data-id="free"].on')?.focus({ preventScroll: true });
+    } catch (error) {
+      if (!WW.isLatestView(seq)) return;
+      WW.toast(error.message, 'error');
+      if (WW.state.view === 'prayers' && query) {
+        const from = document.getElementById('stats-from');
+        const to = document.getElementById('stats-to');
+        if (from && to) {
+          from.value = prayerQuery.fromKey;
+          to.value = prayerQuery.toKey;
+        }
+      }
+    }
+  };
 
   // query: { range, anchorKey, fromKey, toKey }. Without a query the last one is used again (a refresh).
   WW.showStats = async function showStats(query) {
@@ -543,7 +590,7 @@
       const scrollY = window.scrollY;
       if (query) { local.query = query; local.showAllLate = false; }
       WW.state.view = 'stats';
-      const stats = await WW.call('getStats', local.query);
+      const stats = await WW.call('getStats', { ...local.query, includePrayerTrends: false });
       if (!WW.isLatestView(seq)) return;
       WW.state.stats = stats;
       // Remember the resolved dates so the next step (Month, Custom, ...) starts from what is on screen.
