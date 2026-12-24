@@ -95,6 +95,7 @@ async function openApp({ playwright, service, colorScheme = 'light', width = 110
       getCustomSoundData: async () => null,
       getAlertPreviewPicture: async () => null,
       resumePause: async () => ({ reminders: null, routines: null }),
+      pageDimmed: (dialogs) => { (window.__dimmed = window.__dimmed || []).push(dialogs); },
       on: (channel, cb) => { (window.__handlers = window.__handlers || {})[channel] = cb; },
     };
     window.__pictureList = (list) => list.map((x) => ({ ...x, thumb: window.__samplePicture(x.name === 'Hills' ? ['#0e7490', '#67e8f9'] : ['#1e3a8a', '#f59e0b']) }));

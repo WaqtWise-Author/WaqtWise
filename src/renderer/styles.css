@@ -129,6 +129,13 @@ body {
   line-height: 1.4;
 }
 
+/* ---- Scroll bars (Settings, Application): hidden unless switched on; scrolling itself always works ---- */
+:root:not([data-page-scrollbar]) { scrollbar-width: none; }
+:root:not([data-list-scrollbars]) :is(.overlay, .drawer, .welcome, .city-results, .skip-list) { scrollbar-width: none; }
+/* The dark layer of a dialog does not cover the bars at the side of the window, so they get dark colors of their own. */
+:root:has(.overlay), .overlay { scrollbar-color: light-dark(#444649, #4d4f54) light-dark(#77797e, #191c20); }
+:root:has(.overlay) body, .dialog { scrollbar-color: auto; }
+
 button, input, select, textarea { font: inherit; color: inherit; }
 svg { display: block; flex: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

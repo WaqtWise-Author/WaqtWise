@@ -229,6 +229,9 @@ const DEFAULT_SETTINGS = {
   taskInfo: { ...DEFAULT_TASK_INFO },
   // Daily View: empty zones, and zones that are over and fully done, are shown as one line (click to open)
   collapseZones: true,
+  // Scroll bars: hidden unless switched on (scrolling itself always works)
+  showPageScrollbar: false, // the main window
+  showListScrollbars: false, // the windows, menus and lists inside the app
 };
 
 function isWholeNumber(n, min, max) {
@@ -291,7 +294,7 @@ function validateSettings(settings) {
   if ('trayIcon' in s && !TRAY_ICONS.includes(s.trayIcon)) errors.push(t('Choose the normal or the monochrome tray icon'));
   if ('alertAppearance' in s) errors.push(...validateAppearance(s.alertAppearance));
   if ('alertBackground' in s) errors.push(...validateAlertBackground(s.alertBackground));
-  for (const key of ['notificationsEnabled', 'soundEnabled', 'zoneStartNotifications', 'startWithWindows', 'showBackgroundMessage', 'backgroundMessageShown', 'welcomeShown', 'fullScreenAlerts', 'fullScreenDefaultForNewTasks', 'alertSoundRepeat', 'useCustomCity', 'collapseZones']) {
+  for (const key of ['notificationsEnabled', 'soundEnabled', 'zoneStartNotifications', 'startWithWindows', 'showBackgroundMessage', 'backgroundMessageShown', 'welcomeShown', 'fullScreenAlerts', 'fullScreenDefaultForNewTasks', 'alertSoundRepeat', 'useCustomCity', 'collapseZones', 'showPageScrollbar', 'showListScrollbars']) {
     if (key in s && typeof s[key] !== 'boolean') errors.push(`${key} must be on or off`);
   }
   return errors;

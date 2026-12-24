@@ -270,6 +270,15 @@
     return { close, body, footer, box };
   };
 
+  // The main process darkens the window buttons together with the page (Windows draws them above it). Watching the place
+  // where every dialog is put means that no dialog has to remember to say so.
+  const dialogRoot = document.getElementById('dialog-root');
+  if (dialogRoot && window.api && window.api.pageDimmed) {
+    const tellDimmed = () => window.api.pageDimmed(dialogRoot.childElementCount);
+    new MutationObserver(tellDimmed).observe(dialogRoot, { childList: true });
+    tellDimmed();
+  }
+
   // A small question with buttons. choices: [{ label, value, kind }]. Resolves to the chosen value or null.
   WW.ask = function ask({ title, message, choices }) {
     return new Promise((resolve) => {

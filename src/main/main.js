@@ -149,10 +149,32 @@ function titleBarColors() {
   return dark ? TITLE_COLORS.dark : TITLE_COLORS.light;
 }
 
+// Windows draws the three window buttons above the page, so the dark layer behind a dialog cannot cover them. The page says how
+// many dialogs are open, and the buttons get the color that this layer gives to everything else.
+const DIALOG_SHADE = { rgb: [10, 14, 22], alpha: 0.55 }; // the same as .overlay in styles.css
+let openDialogs = 0;
+
+function shaded(hex) {
+  const mixed = DIALOG_SHADE.rgb.map((shade, i) => {
+    const channel = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+    return Math.round(channel * (1 - DIALOG_SHADE.alpha) + shade * DIALOG_SHADE.alpha).toString(16).padStart(2, '0');
+  });
+  return `#${mixed.join('')}`;
+}
+
+function windowButtonColors() {
+  let { color, symbolColor } = titleBarColors();
+  for (let i = 0; i < openDialogs; i += 1) {
+    color = shaded(color);
+    symbolColor = shaded(symbolColor);
+  }
+  return { color, symbolColor };
+}
+
 function applyTitleBarTheme() {
   if (!mainWindow || mainWindow.isDestroyed() || typeof mainWindow.setTitleBarOverlay !== 'function') return;
   try {
-    mainWindow.setTitleBarOverlay({ ...titleBarColors(), height: TITLE_BAR_HEIGHT });
+    mainWindow.setTitleBarOverlay({ ...windowButtonColors(), height: TITLE_BAR_HEIGHT });
     mainWindow.setBackgroundColor(titleBarColors().color);
   } catch (error) {
     // Not every platform can change it; the window still works.
@@ -163,6 +185,7 @@ nativeTheme.on('updated', applyTitleBarTheme);
 
 function createWindow({ visible }) {
   rendererReady = false;
+  openDialogs = 0;
   showOnReady = visible;
   showAfterReload = false;
   Object.assign(winState, { createdAt: Date.now(), loadFinishedAt: 0, loadFailed: false, crashed: false, painted: false, shown: false });
@@ -1219,6 +1242,13 @@ function registerIpc() {
         bringToFront();
       }
     }
+  });
+
+  // The page opened or closed a dialog (it also says 0 each time it loads, so a reload never leaves the buttons dark).
+  ipcMain.on('page-dimmed', (event, dialogs) => {
+    if (!fromMainWindow(event)) return;
+    openDialogs = Number.isInteger(dialogs) && dialogs > 0 ? Math.min(dialogs, 5) : 0;
+    applyTitleBarTheme();
   });
 
   // Settings -> Open Log Folder: the diagnostic log (no planner data) lives there.

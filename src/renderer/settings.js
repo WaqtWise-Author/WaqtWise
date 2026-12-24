@@ -14,6 +14,7 @@
     try {
       WW.state.settings = await WW.call('saveSettings', patch);
       WW.applyTheme(WW.state.settings.theme);
+      WW.applyScrollbars(WW.state.settings);
     } catch (error) {
       WW.toast(error.message, 'error');
       WW.state.settings = await WW.call('getSettings');
@@ -762,6 +763,10 @@
           row(T('Start with Windows'), toggle(T('Start WaqtWise when Windows starts (in the tray)'), s.startWithWindows, (v) => save({ startWithWindows: v }))),
           row(T('Background Message'), toggle(T('Show the "still running in the background" message'), s.showBackgroundMessage, (v) => save({ showBackgroundMessage: v }), T('Shown once, the next time the window is closed. Closing the window keeps WaqtWise running in the tray so reminders keep working.'))),
           row(T('Theme'), theme),
+          row(T('Scroll Bars'), h('div', {},
+            toggle(T('Show the scroll bar of the main window'), s.showPageScrollbar, (v) => save({ showPageScrollbar: v })),
+            toggle(T('Show the scroll bars of windows, menus and lists'), s.showListScrollbars, (v) => save({ showListScrollbars: v })),
+            h('p', { class: 'hint', text: T('Hiding a scroll bar only hides the bar: the mouse wheel, the touchpad and the keyboard still scroll.') }))),
           row(T('Tray Icon'), h('div', {},
             h('select', { class: 'sel-auto', id: 'tray-icon', 'aria-label': T('Tray Icon'), onchange: (e) => save({ trayIcon: e.target.value }) },
               h('option', { value: 'normal', text: T('Normal Icon'), selected: s.trayIcon !== 'monochrome' }),

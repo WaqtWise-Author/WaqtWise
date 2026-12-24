@@ -1183,7 +1183,7 @@ async function setTime(page, hour, minute, ampm) {
     const hc = service.getSettings().alertAppearance;
     assert.deepEqual([hc.backgroundColor, hc.name.uppercase, hc.name.size, hc.notes.show, hc.show.zone], ['#000000', true, 96, true, true]);
 
-    assert.equal(await page.$$eval('input.onoff', (els) => els.length), 8, 'every single yes/no setting is the same on/off switch');
+    assert.equal(await page.$$eval('input.onoff', (els) => els.length), 10, 'every single yes/no setting is the same on/off switch');
     assert.equal(await page.$$eval('.settings-nav-btn', (els) => els.length), await page.$$eval('.settings-section', (els) => els.length), 'the index has one button for each section');
     await page.click('.settings-nav-btn:text-is("Data")');
     await page.waitForFunction(() => document.querySelector('#settings-9').getBoundingClientRect().top < window.innerHeight - 100);
@@ -2186,6 +2186,49 @@ async function setTime(page, hour, minute, ampm) {
     await p.selectOption('#tray-icon', 'monochrome');
     await p.waitForFunction(() => document.querySelector('#tray-icon').value === 'monochrome');
     assert.equal(service.getSettings().trayIcon, 'monochrome');
+    assert.deepEqual(realErrors(a.errors), []);
+    await a.browser.close();
+  });
+
+  await step('Settings: the two scroll bar switches show and hide their own bars only, and scrolling always works', async () => {
+    const service = createService();
+    const a = await openApp({ playwright, service, executablePath, height: 520 });
+    const p = a.page;
+    const bars = () => p.evaluate(() => [document.documentElement, document.getElementById('drawer')].map((el) => getComputedStyle(el).scrollbarWidth));
+    assert.deepEqual(await bars(), ['none', 'none'], 'both are hidden at first');
+    await p.click('#menu-btn');
+    await p.click('button:has-text("Settings")');
+    const flip = (label) => p.locator(`input[aria-label="${label}"]`).click();
+    await flip('Show the scroll bar of the main window');
+    await p.waitForFunction(() => document.documentElement.hasAttribute('data-page-scrollbar'));
+    assert.deepEqual(await bars(), ['auto', 'none']);
+    await flip('Show the scroll bars of windows, menus and lists');
+    await p.waitForFunction(() => document.documentElement.hasAttribute('data-list-scrollbars'));
+    assert.deepEqual(await bars(), ['auto', 'auto']);
+    await flip('Show the scroll bar of the main window');
+    await p.waitForFunction(() => !document.documentElement.hasAttribute('data-page-scrollbar'));
+    assert.deepEqual(await bars(), ['none', 'auto']);
+    assert.equal(service.getSettings().showPageScrollbar, false);
+    assert.equal(service.getSettings().showListScrollbars, true);
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.mouse.move(400, 400);
+    await p.mouse.wheel(0, 300);
+    await p.waitForFunction(() => window.scrollY > 100);
+    assert.deepEqual(realErrors(a.errors), []);
+    await a.browser.close();
+  });
+
+  await step('A dialog tells the main process to darken the window buttons, however it is opened or closed', async () => {
+    const a = await openApp({ playwright, service: createService(), executablePath });
+    const p = a.page;
+    const told = () => p.evaluate(() => window.__dimmed);
+    assert.deepEqual(await told(), [0], 'the page says "no dialog" when it loads');
+    await p.click('#add-btn');
+    await p.waitForSelector('.overlay');
+    assert.deepEqual(await told(), [0, 1]);
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('.overlay', { state: 'detached' });
+    assert.deepEqual(await told(), [0, 1, 0]);
     assert.deepEqual(realErrors(a.errors), []);
     await a.browser.close();
   });

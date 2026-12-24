@@ -325,6 +325,58 @@ test('22c. A development run never registers itself with Windows', async () => {
   app.cleanup();
 });
 
+// ---- The window buttons while a dialog is open ----------------------------------------------------------------------
+// Windows draws them above the page, so the dark layer behind a dialog cannot cover them: the main process darkens them.
+
+const CSS = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'styles.css'), 'utf8');
+
+// What the page's own dark layer (.overlay in styles.css) makes of a color.
+function underDialog(hex) {
+  const [, r, g, b, a] = CSS.match(/\.overlay \{[^}]*background: rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/).map(Number);
+  return '#' + [r, g, b].map((c, i) => Math.round(parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) * (1 - a) + c * a).toString(16).padStart(2, '0')).join('');
+}
+
+test('The window buttons get exactly the color of the darkened page while a dialog is open, in light and dark', async () => {
+  const app = await launch();
+  const win = app.win();
+  for (const theme of ['light', 'dark']) {
+    await app.svc('saveSettings', { theme });
+    const plain = { ...win.overlay };
+    app.ipcOn['page-dimmed'](undefined, 1);
+    assert.deepEqual(win.overlay, { color: underDialog(plain.color), symbolColor: underDialog(plain.symbolColor), height: plain.height }, theme);
+    app.ipcOn['page-dimmed'](undefined, 2);
+    assert.equal(win.overlay.color, underDialog(underDialog(plain.color)), 'a dialog on top of a dialog darkens twice, like the page');
+    app.ipcOn['page-dimmed'](undefined, 0);
+    assert.deepEqual(win.overlay, plain, 'back to normal when it closes');
+  }
+  app.cleanup();
+});
+
+test('Changing the theme while a dialog is open keeps the window buttons darkened', async () => {
+  const app = await launch();
+  const win = app.win();
+  await app.svc('saveSettings', { theme: 'light' });
+  app.ipcOn['page-dimmed'](undefined, 1);
+  await app.svc('saveSettings', { theme: 'dark' });
+  assert.equal(win.overlay.color, underDialog('#071a2e'));
+  assert.equal(win.background, '#071a2e', 'the window behind the page keeps the plain color');
+  app.cleanup();
+});
+
+test('Only our own page can darken the window buttons, and a strange value means "no dialog"', async () => {
+  const app = await launch();
+  const win = app.win();
+  await app.svc('saveSettings', { theme: 'light' });
+  app.ipcOn['page-dimmed']({ sender: {} }, 1);
+  assert.equal(win.overlay.color, '#edf4f6');
+  for (const bad of ['1', -1, NaN, null, undefined, 1.5]) {
+    app.ipcOn['page-dimmed'](undefined, 1);
+    app.ipcOn['page-dimmed'](undefined, bad);
+    assert.equal(win.overlay.color, '#edf4f6', String(bad));
+  }
+  app.cleanup();
+});
+
 // ---- Closing, minimizing, the tray ------------------------------------------------------------------------------
 
 test('Closing the window hides it to the tray; the app keeps running', async () => {
@@ -1184,7 +1236,7 @@ test('The preload script exposes only the expected functions', () => {
   };
   delete require.cache[require.resolve('../src/main/preload.js')];
   require('../src/main/preload.js');
-  assert.deepEqual(Object.keys(exposed.api).sort(), ['addAlertImages', 'addCustomSounds', 'boot', 'call', 'exportData', 'getAlertImages', 'getAlertPreviewPicture', 'getCustomSoundData', 'getPauseState', 'importData', 'on', 'openLogsFolder', 'previewAlert', 'ready', 'removeAlertImage', 'removeCustomSound', 'resumePause', 'testNotification']);
+  assert.deepEqual(Object.keys(exposed.api).sort(), ['addAlertImages', 'addCustomSounds', 'boot', 'call', 'exportData', 'getAlertImages', 'getAlertPreviewPicture', 'getCustomSoundData', 'getPauseState', 'importData', 'on', 'openLogsFolder', 'pageDimmed', 'previewAlert', 'ready', 'removeAlertImage', 'removeCustomSound', 'resumePause', 'testNotification']);
   exposed.api.call('getDay', '2030-01-10');
   assert.deepEqual(sent[0], ['svc', 'getDay', ['2030-01-10']]);
 });

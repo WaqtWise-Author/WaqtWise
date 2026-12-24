@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('api', {
   openLogsFolder: () => ipcRenderer.invoke('open-logs-folder'),
   getPauseState: () => ipcRenderer.invoke('pause-state'),
   resumePause: (kind) => ipcRenderer.invoke('resume-pause', kind),
+  // How many dialogs are open: the main process darkens the window buttons like the page behind them.
+  pageDimmed: (dialogs) => ipcRenderer.send('page-dimmed', Number(dialogs)),
   on: (channel, callback) => {
     if (!EVENTS.includes(channel)) return;
     ipcRenderer.on(channel, (event, payload) => callback(payload));

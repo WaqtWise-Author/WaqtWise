@@ -3,6 +3,22 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
+## 1.7.3
+
+New
+- **Scroll bars are hidden, and you choose which ones to see (Settings → Application → Scroll Bars).** One switch is for the scroll bar of the main window, the other for the ones of the windows, menus and lists inside the app. Both are off at first, also after an update. Only the bar is hidden: the mouse wheel, the touchpad and the keyboard still scroll.
+- **Prayer Times & Zones is a page of its own in the menu.** The two charts *Prayer Time Over Time* and *Zone Length Over Time* moved there from Statistics. It shows the whole year at first, and past or future weeks, months, years or a range of up to 800 days.
+
+Improved
+- **Faster**: the Daily View, the yearly free-time chart, the background check for reminders and saving do less work. The app's own data file is smaller because it is written without extra spaces; exported backups look the same as before.
+- Electron 45.6.1.
+
+Fixed
+- **The window buttons darken with the page.** When a window opened inside the app, everything behind it went dark except the minimize, restore and close buttons, which stayed bright. They now take the same shade, in the light and the dark theme, and go back to normal when it closes. Scroll bars that are switched on darken too.
+- In the task form, a late preview no longer clears the message that says why a task could not be saved.
+- The average time of Isha in the yearly chart is right when it falls after midnight on some days.
+- Saved data: no format change. Two new settings, `showPageScrollbar` and `showListScrollbars` (see `docs/DATA_FORMAT.md`).
+
 ## 1.7.2
 
 Fixed

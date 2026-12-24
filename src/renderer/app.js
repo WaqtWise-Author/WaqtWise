@@ -36,6 +36,13 @@
     updateThemeButton();
   };
 
+  // Settings -> Application: the scroll bar of the main window, and the ones of windows, menus and lists (see styles.css).
+  WW.applyScrollbars = function applyScrollbars(settings) {
+    const root = document.documentElement;
+    root.toggleAttribute('data-page-scrollbar', settings.showPageScrollbar === true);
+    root.toggleAttribute('data-list-scrollbars', settings.showListScrollbars === true);
+  };
+
   async function toggleTheme() {
     const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
     try {
@@ -751,6 +758,7 @@
     const add = document.getElementById('add-btn');
     if (add) clear(add).append(WW.icon('plus', 16, 2.6), T('New Task'));
     WW.applyTheme(boot.settings.theme);
+    WW.applyScrollbars(boot.settings);
     if (WW.refreshBell) WW.refreshBell();
     if (WW.state.view === 'settings') WW.renderSettings();
     else if (WW.state.view === 'stats') await WW.showStats();
