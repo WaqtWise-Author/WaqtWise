@@ -16,7 +16,7 @@ function bootInfo() {
   return { theme: read('theme', /^(light|dark|system)$/), language: read('lang', /^[a-z]{2}$/) };
 }
 
-const EVENTS = ['data-changed', 'missed', 'open-task', 'show-daily', 'show-routines', 'pause-changed', 'show-pomodoro', 'pomodoro-changed'];
+const EVENTS = ['data-changed', 'missed', 'open-task', 'show-daily', 'show-routines', 'pause-changed'];
 
 contextBridge.exposeInMainWorld('api', {
   boot: bootInfo(),

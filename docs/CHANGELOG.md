@@ -3,6 +3,13 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
+## Next version (not released yet)
+
+Removed
+- **Pomodoro is gone** (new in 1.3.0): its page in the menu, the timer at the top of the window and in the tray, its alerts, its card in Statistics and its choice under Full-Screen Reminder → Background.
+- The other Statistics cards stay as you chose and ordered them.
+- Saved data: the Pomodoros and their focus time are not kept. They leave `data.json` at the first save after the update; the daily copies in the `backups` folder still have them until those are replaced (7 days). Older files and exports load as before (see `docs/DATA_FORMAT.md`).
+
 ## 1.7.3
 
 New

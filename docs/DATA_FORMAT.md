@@ -12,8 +12,6 @@ Export / Import (Settings -> Data) uses one JSON file. Version 1:
   "tasks": [],
   "freeTasks": [],
   "routines": [],
-  "pomodoros": [],
-  "pomodoroLog": [],
   "statsHistory": { "through": null, "days": {} }
 }
 ```
@@ -71,7 +69,7 @@ Export / Import (Settings -> Data) uses one JSON file. Version 1:
 
 `settings.alertSoundStopMinutes` (1.5.0): 0 (the repeating alert sound plays until a button is pressed) or 1 to 10 (it stops by itself after that many minutes; the alert stays).
 
-`settings.alertBackground` (1.4.0) = `{ mode: "color"|"images", images: [{ id, name }], pick: "fixed"|"random", fixedId, blur: 0-100, dim: 0-80, panel: "none"|"glass", glassBlur: 0-100, glassDim: 0-80, position: "center"|"bottom", useFor: "all"|"chosen", routines: "default"|"color", pomodoro: "default"|"color" }` (`blur`, `dim`, `glassBlur` and `glassDim` in steps of 10; `glassDim`, `routines` and `pomodoro` since 1.5.0: how dark the glass panel is, and whether routine / Pomodoro alerts follow the setting or keep the solid color; at most 20 pictures; `id` is 16 to 40 letters `a-f` and digits). The pictures themselves are copies (made smaller, JPEG) in the `backgrounds` folder next to `data.json` (`<id>.jpg` and a small `<id>-thumb.jpg`); they are not part of the export file, and a picture whose file is missing is simply not shown. Older files get the solid color. A task's own choice is `reminders.background` = `"default"` (as in Settings), `"image"` or `"color"` (it can differ per occurrence like the other reminder options).
+`settings.alertBackground` (1.4.0) = `{ mode: "color"|"images", images: [{ id, name }], pick: "fixed"|"random", fixedId, blur: 0-100, dim: 0-80, panel: "none"|"glass", glassBlur: 0-100, glassDim: 0-80, position: "center"|"bottom", useFor: "all"|"chosen", routines: "default"|"color" }` (`blur`, `dim`, `glassBlur` and `glassDim` in steps of 10; `glassDim` and `routines` since 1.5.0: how dark the glass panel is, and whether routine alerts follow the setting or keep the solid color; at most 20 pictures; `id` is 16 to 40 letters `a-f` and digits). The pictures themselves are copies (made smaller, JPEG) in the `backgrounds` folder next to `data.json` (`<id>.jpg` and a small `<id>-thumb.jpg`); they are not part of the export file, and a picture whose file is missing is simply not shown. Older files get the solid color. A task's own choice is `reminders.background` = `"default"` (as in Settings), `"image"` or `"color"` (it can differ per occurrence like the other reminder options).
 
 `settings.customSounds` (1.7.0) = `[{ id, name }]`, at most 20: the sounds the person added (Settings → Sounds → My Sounds). `id` is 16 to 40 hex characters; `name` is the file name without its extension. The audio files are copies kept in the app's data folder (`sounds/<id>.snd`) and are not in an export or a backup. Import and local restore keep the list of this computer. `settings.alertSound` is a built-in alert sound or an `id` from this list (an id that is not in the list becomes `bell`). A file without `customSounds` loads with an empty list.
 
@@ -99,19 +97,9 @@ and saved completions. A file without `routines` loads with an empty list.
 
 `from` and `to` are 24-hour clock times (if `to` is earlier than `from` the window runs past midnight); the times are `from`, `from + everyMinutes`, … up to and including `to`. `weekdays` are the days the window starts on (0 = Sunday). `quietAfterPrayerMinutes` (0 to 60, 0 = off): a time that falls from a prayer's call until that many minutes later rings when that period ends. `notifyBeforeMinutes` (0 to 120): the notification comes that many minutes before each time (the full-screen alert stays exact). `skipDuringTasks`: ids of tasks (up to 20); a time that falls while one of them is running does not ring. `randomNotes`: the full-screen alert shows one of the notes (separated by `;`) each time. `completions` lists, for each date, the times already ticked as minutes after midnight (kept for 400 days). `routineState` (what already rang, snoozed reminders) is only in `data.json`, not in the export file.
 
-## Pomodoro (1.3.0)
+## Removed: Pomodoro (1.3.0 to 1.7.3)
 
-A Pomodoro is a pair of lengths for focused work: a focus part and a break, with an optional long break after every few rounds. They live in `pomodoros` (at most 50); the focus time that was done is in `pomodoroLog`. Files without them (made by older versions) load with empty lists. Both are part of the export file.
-
-```json
-{ "id": "…", "title": "Study", "focusMinutes": 25, "breakMinutes": 5,
-  "longBreak": { "enabled": true, "minutes": 15, "every": 4 },
-  "alert": "fullScreen|notification", "holdAtPrayer": true, "createdAt": "2026-11-04T08:00:00.000Z" }
-```
-
-`focusMinutes` 1 to 240, `breakMinutes` and `longBreak.minutes` 1 to 120, `longBreak.every` 2 to 12 rounds. `alert` says how the person is told that a part is over. `holdAtPrayer`: the timer stops when a prayer time comes while it runs.
-
-`pomodoroLog` = `[{ "pomodoroId": "…", "dateKey": "2026-11-04", "minutes": 25, "complete": true, "at": "2026-11-04T09:25:00.000Z" }]`: one entry for each focus part that ended (`complete` true) or was skipped or stopped early (`complete` false, with the whole minutes done; nothing is written for less than a minute). Only the last 400 days are kept. The running timer itself is not saved (closing the app stops it).
+Files made by these versions can have `pomodoros`, `pomodoroLog`, `settings.alertBackground.pomodoro` and the id `pomodoro` in `settings.statsCharts`. They are ignored when a file is loaded or imported, without a warning, and are not written again. Everything else in the file is kept.
 
 ## Free Task
 

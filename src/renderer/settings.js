@@ -427,8 +427,7 @@
               h('option', { value: 'all', text: T('Every Reminder'), selected: bg.useFor === 'all' }),
               h('option', { value: 'chosen', text: T('Only Tasks I Choose'), selected: bg.useFor === 'chosen' })),
             h('p', { class: 'hint', text: T('Each task can also choose for itself in its form (Reminders → Alert Background).') }))),
-          row(T('Routine Alerts'), choices(T('Routine Alerts'), 'routines', [['default', T('Follow This Setting')], ['color', T('Solid Color')]])),
-          row(T('Pomodoro Alerts'), choices(T('Pomodoro Alerts'), 'pomodoro', [['default', T('Follow This Setting')], ['color', T('Solid Color')]])));
+          row(T('Routine Alerts'), choices(T('Routine Alerts'), 'routines', [['default', T('Follow This Setting')], ['color', T('Solid Color')]])));
       }
       // Keep the keyboard where it was (the controls are drawn again after each change).
       const active = document.activeElement;

@@ -7,7 +7,7 @@ const { t, tp, getLanguage, weekdayShort, weekdayLong, monthLong } = require('..
 const core = require('../../core');
 
 const {
-  localCategoryName, occurrencesForPlanningDay, getOccurrences, computeDayLayout, currentPlanningDayKey, remindersInWindow, reminderOffsets, computeStats, computeRoutineStats, computePomodoroStats, computePrayerTrends, resolveCity, describeStart, describeRule, normalizeRule, addDaysToKey, dateKey, formatTime12, formatDuration, formatKeyShort, weekdayOfKey, parseDateKey, isValidKey,
+  localCategoryName, occurrencesForPlanningDay, getOccurrences, computeDayLayout, currentPlanningDayKey, remindersInWindow, reminderOffsets, computeStats, computeRoutineStats, computePrayerTrends, resolveCity, describeStart, describeRule, normalizeRule, addDaysToKey, dateKey, formatTime12, formatDuration, formatKeyShort, weekdayOfKey, parseDateKey, isValidKey,
 } = core;
 
 // The first non-empty line of a note, cut short for a task row.
@@ -15,6 +15,9 @@ function firstLine(text) {
   const line = String(text || '').split(/\r?\n/).map((x) => x.trim()).find(Boolean) || '';
   return line.length > 120 ? `${line.slice(0, 119)}…` : line;
 }
+
+const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const PRAYER_NAMES = { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' };
 
 class DayViewMethods {
   // ---- for the tray menu (main process only) ------------------------------------------------------------------------------
@@ -25,6 +28,21 @@ class DayViewMethods {
     const next = this.nextPrayerAfter(nowMs);
     if (!next) return null;
     return { name: next.name, ms: next.ms, inLabel: formatDuration(Math.max(1, Math.ceil((next.ms - nowMs) / 60000))) };
+  }
+
+  // The next prayer after `ms` (today or tomorrow): { ms, name }.
+  nextPrayerAfter(ms) {
+    const provider = this.provider();
+    const today = dateKey(new Date(ms));
+    let best = null;
+    for (const key of [addDaysToKey(today, -1), today, addDaysToKey(today, 1)]) {
+      const times = provider(key);
+      for (const name of PRAYERS) {
+        const at = times[name] && times[name].getTime();
+        if (at > ms && (!best || at < best.ms)) best = { ms: at, name: t(PRAYER_NAMES[name]) };
+      }
+    }
+    return best;
   }
 
   // The next Fajr after now (the end of the current Planning Day), in milliseconds.
@@ -305,10 +323,6 @@ class DayViewMethods {
     // The routines card (kept apart from the task numbers): the same range, worked out from the routines' own ticks.
     stats.routineStats = computeRoutineStats(this.data.routines || [], { fromKey: stats.rangeStartKey, toKey: stats.rangeEndKey }, this.now());
     const shown = this.settings.statsCharts || [];
-    // The Pomodoro card: focus time from the Pomodoro log, in the same range.
-    if (shown.includes('pomodoro')) {
-      stats.pomodoroStats = computePomodoroStats(this.data.pomodoros || [], this.data.pomodoroLog || [], { fromKey: stats.rangeStartKey, toKey: stats.rangeEndKey });
-    }
     // Preserve the aggregate API for existing callers. The task screen opts out.
     if (query?.includePrayerTrends !== false && (shown.includes('prayertimes') || shown.includes('zonelength'))) {
       stats.prayerTrends = this.buildPrayerTrends(stats.rangeStartKey, stats.rangeEndKey, true);

@@ -64,9 +64,9 @@ const STATS_CHARTS = [
   { id: 'prayertimes', title: 'Prayer Time Over Time', about: 'At what time a prayer falls, day by day' },
   { id: 'zonelength', title: 'Zone Length Over Time', about: 'How long a zone lasts, day by day, in total or as free time' },
   { id: 'routines', title: 'Routines', about: 'How steadily you keep each routine, with its streak' },
-  { id: 'pomodoro', title: 'Pomodoro', about: 'How much time you focused with your Pomodoros' },
 ];
 const STATS_CHART_IDS = STATS_CHARTS.map((c) => c.id);
+const REMOVED_STATS_CHARTS = ['pomodoro']; // cards of earlier versions (1.3.0 to 1.7.3), still named in saved settings
 
 const DONE_SOUNDS = ['chime', 'pop', 'ding', 'sparkle', 'off'];
 const ALERT_SOUNDS = ['bell', 'alarm', 'rising', 'pulse', 'off'];
@@ -331,6 +331,12 @@ function sanitizeSettings(raw) {
     }
     if (key === 'customSounds') {
       clean.customSounds = sanitizeCustomSounds(raw.customSounds);
+      continue;
+    }
+    if (key === 'statsCharts' && Array.isArray(raw.statsCharts)) {
+      // Without this a removed card would make the whole choice invalid, and the person's cards and their order would be reset.
+      const kept = raw.statsCharts.filter((id) => !REMOVED_STATS_CHARTS.includes(id));
+      if (validateSettings({ statsCharts: kept }).length === 0) clean.statsCharts = kept;
       continue;
     }
     const candidate = key === 'adjustments' ? { adjustments: { ...clean.adjustments, ...raw.adjustments } }
