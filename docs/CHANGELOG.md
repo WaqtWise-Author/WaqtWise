@@ -5,6 +5,9 @@ Before a release: raise the number, add a section here, then build ("Build Windo
 
 ## Next version (not released yet)
 
+Improved
+- **A clearer Monochrome Icon near the clock** (Settings → Application → Tray Icon): a ring in five parts, one for each zone, with clock hands inside. In the earlier one the clock hand ran into the W at small sizes. The Normal Icon is unchanged.
+
 Removed
 - **Pomodoro is gone** (new in 1.3.0): its page in the menu, the timer at the top of the window and in the tray, its alerts, its card in Statistics and its choice under Full-Screen Reminder → Background.
 - The other Statistics cards stay as you chose and ordered them.

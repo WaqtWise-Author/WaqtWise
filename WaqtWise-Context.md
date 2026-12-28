@@ -8,6 +8,10 @@ The owner asked for it on 28 December 2026, to drop features that are not used. 
 
 See docs/Windows-Performance.ar.md for the measured scope, Windows checks and UI proposal. Run node tools/desktop-benchmark.js with an optional source directory for the previous version. No version or data schema bump. The proposed Daily View is a separate prototype.
 
+## Monochrome tray icon (after 1.7.3)
+
+The owner chose a ring in five parts (the five zones) with clock hands, white and black, in place of the one-colour W. Only the eight `src/main/tray-icon-white*.png` and `tray-icon-black*.png` files changed. Each size is drawn on its own pixel grid; the coloured icon keeps the W.
+
 ## Local update to 1.7.2 — Prayer Times & Zones
 
 The menu opens a separate bilingual calendar page. Its year, month, week and custom ranges use getPrayerTrends independently of task history. Free Time requests task layouts on demand. The Statistics renderer passes includePrayerTrends=false while the service retains its original response for existing callers. Each page manages its own subset of statsCharts. Existing settings and stored data remain compatible. The historical notes below describe the previous snapshot.
