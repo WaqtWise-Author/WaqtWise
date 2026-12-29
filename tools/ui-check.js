@@ -2546,7 +2546,7 @@ async function setTime(page, hour, minute, ampm) {
         await p.waitForSelector('#mode-hint');
         const modes = p.locator('#settings-grid-mode .segmented').first().locator('button');
         assert.deepEqual(await modes.evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed'))), ['true', 'false', 'false']);
-        assert.match(await p.textContent('#mode-hint'), language === 'ar' ? /القاهرة.*6:30.*6:00/ : /Cairo: from 6:30 AM to 6:00 PM/);
+        assert.match(await p.textContent('#mode-hint'), language === 'ar' ? /القاهرة.*6:30.*6:00/ : /Cairo: from 6:30\u00a0AM to 6:00\u00a0PM/);
         await modes.nth(2).click();
         await p.waitForFunction(() => document.querySelectorAll('#settings-grid-mode .segmented').length === 2);
         assert.equal(own.getSettings().theme, 'dark', 'by hand keeps what is on the screen');

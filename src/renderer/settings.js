@@ -727,7 +727,8 @@
       },
     })));
     const { up, sunrise, sunset } = WW.state.daylight;
-    const place = { city: WW.state.city.custom ? WW.state.city.name : T(WW.state.city.name), sunrise, sunset };
+    const together = (time) => time.replace(' ', '\u00a0'); // 6:00 and PM stay on one line
+    const place = { city: WW.state.city.custom ? WW.state.city.name : T(WW.state.city.name), sunrise: together(sunrise), sunset: together(sunset) };
     const explained = manual ? T('It stays as you choose it here, or with the sun and moon button at the top of the window.')
       : s.theme === 'system' ? T('Light or dark, as Windows is set.')
         : up === null ? T('The sun does not rise and set today in {city}, so Windows decides until it does.', place)
