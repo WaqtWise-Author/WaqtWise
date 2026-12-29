@@ -13,7 +13,7 @@
 //   glassBlur: 0-100 (steps of 10),  how frosted the glass is
 //   glassDim: 0-80 (steps of 10),    how dark the glass is (1.5.0)
 //   position: 'center' | 'bottom',   where the text sits
-//   style: 'own' | 'theme',          with a picture: the person's colors, font and text position, or the arrangement of the theme (after 1.8.0)
+//   style: 'own' | 'theme',          with a picture: the person's colors, font and text position, or the arrangement of the theme (1.9.0)
 //   useFor: 'all' | 'chosen',        every reminder, or only the tasks whose form says "Image"
 //   routines: 'default' | 'color',   routine alerts follow the setting above, or always keep the solid color (1.5.0)
 // }

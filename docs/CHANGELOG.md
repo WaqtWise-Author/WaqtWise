@@ -3,7 +3,7 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
-## Next version (not released yet)
+## 1.9.0
 
 New
 - **Themes (Settings → Themes).** A theme changes the look of every page and window at once. **Breeze** is the look WaqtWise always had and stays the default. **Sky** is new: the sky of the moment at the top of every page, your day as a line from Fajr to Fajr with the sun or the moon at now, the current zone open and the others as lines that open, the pages as a row at the top, and suns in Statistics that stand higher the more you finished. Each theme works in light and dark, in English and Arabic.

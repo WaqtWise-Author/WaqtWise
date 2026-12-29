@@ -256,7 +256,7 @@ Open **Prayer Times & Zones** from the menu to view January through December. Us
 ## 10. Settings, Section by Section
 
 Open the menu → **Settings**. The list at the side opens one page at a time, in four groups: the app, planning, reminders, and updates
-and data. On a narrow window the list is above the page. (Themes and this division are in versions after 1.8.0; in 1.8.0,
+and data. On a narrow window the list is above the page. (Themes and this division are new in 1.9.0; in 1.8.0,
 **Application** has what is now in General, Days & Tasks and Updates.)
 
 | Section | What you can change |

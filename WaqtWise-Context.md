@@ -74,7 +74,7 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 | `tests`, `tools`, `.github/workflows` | Unit and service tests, frontend harness, generators, version tooling and CI/release/site automation. |
 | `site`, `docs`, `build` | Static bilingual site and source guides, version/release notes, Windows installer configuration and icon. |
 
-### Themes (after 1.8.0)
+### Themes (1.9.0)
 
 - `settings.look` (`LOOKS` in `src/core/looks.js`) is the theme; `settings.theme` stays light / dark / system. `breeze` is the original look: it has no file of its own and no attribute on the page. Any other look sets `:root[data-look='<id>']` and brings `src/renderer/look-<id>.css` (every rule under that attribute; a test checks it) and, if it arranges pages in its own way, `look-<id>.js`, which fills `WW.layouts.<id>` (`topNav`: true or 'side', `navIcon`, `navFoot`, `leftInRow`, `day`, `details`, `statsHead`, `statsCards`, `formHead`). The pages ask `WW.layout('<page>')` and draw the usual way when there is none. The pieces of a zone (time line, figures, chips, tasks) are the same functions for every theme (`app.js`).
 - To add a theme: `LOOKS`, a card with a picture in `renderer/looks.js`, the css (and js) file, its links in `index.html` and `alert.html`, its colors in `TITLE_BARS` and `SCENES` (`src/core/looks.js`), its font in `fonts-<id>/` with a license and a line in THIRD_PARTY_NOTICES.md, a line in `THEMES` in `tools/ui-check.js`. The tests in `looks.test.js` go over every theme in `LOOKS`.
