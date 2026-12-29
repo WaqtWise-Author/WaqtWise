@@ -1,5 +1,14 @@
 # WaqtWise — Project Context
 
+## Light and dark with the sun (after 1.10.0)
+
+Asked for by the owner on 29 December 2026: automatic (sunrise and sunset), as Windows, or by hand.
+
+- `settings.theme` has a fourth value, `'sun'`; *Manual* in Settings is `'light'` or `'dark'`. The default stays `'system'`.
+- `src/core/daylight.js` (`sunIsUp`) reads `sunrise` and `sunset`, which `prayer-adapter.js` now returns beside the five prayers. They are the sun's own: the Maghrib adjustment does not move them. Without a sunrise that day the answer is null and Windows decides.
+- `service.themeNow()` gives light, dark or system for this moment: use it, not `settings.theme`, wherever something is drawn (title bar, boot arguments, reminder). In the page it is `WW.themeNow()`.
+- `followDaylight` in `main.js` looks once a minute, after wake and unlock and when settings change; it recolors the title bar and sends `theme-changed`, and the page asks `getDaylight`.
+
 ## Full backup, plain checklist, empty title bar (1.10.0)
 
 Asked for by the owner on 29 December 2026: they restored an automatic copy believing it was the file they had saved, and their sounds and pictures were not in the file. They chose the two-column checklist from three drawings.
@@ -72,7 +81,7 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 
 | Path | Responsibilities |
 |---|---|
-| `src/core/time.js`, `zones.js`, `prayer-adapter.js`, `cities.js`, `world.js`, `world-cities.json` | Calendar keys, planning-day boundaries, prayer provider, built-in and bundled city data. |
+| `src/core/time.js`, `zones.js`, `prayer-adapter.js`, `daylight.js`, `cities.js`, `world.js`, `world-cities.json` | Calendar keys, planning-day boundaries, prayer provider, built-in and bundled city data. |
 | `src/core/tasks.js`, `recurrence.js`, `task-info.js`, `layout.js` | Task model, recurrence, occurrence expansion, details and time layout. |
 | `src/core/reminder-engine.js`, `reminders.js`, `snooze.js`, `random-notes.js` | Reminder timing, lifecycle, normalization and note rotation. |
 | `src/core/routines.js`, `routine-engine.js`, `routine-stats.js`, `free-tasks.js` | Supporting productivity models and state machines. |
@@ -86,7 +95,7 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 
 ### Themes (1.9.0)
 
-- `settings.look` (`LOOKS` in `src/core/looks.js`) is the theme; `settings.theme` stays light / dark / system. `breeze` is the original look: it has no file of its own and no attribute on the page. Any other look sets `:root[data-look='<id>']` and brings `src/renderer/look-<id>.css` (every rule under that attribute; a test checks it) and, if it arranges pages in its own way, `look-<id>.js`, which fills `WW.layouts.<id>` (`topNav`: true or 'side', `navIcon`, `navFoot`, `leftInRow`, `day`, `details`, `statsHead`, `statsCards`, `formHead`). The pages ask `WW.layout('<page>')` and draw the usual way when there is none. The pieces of a zone (time line, figures, chips, tasks) are the same functions for every theme (`app.js`).
+- `settings.look` (`LOOKS` in `src/core/looks.js`) is the theme; `settings.theme` stays light / dark / system / sun. `breeze` is the original look: it has no file of its own and no attribute on the page. Any other look sets `:root[data-look='<id>']` and brings `src/renderer/look-<id>.css` (every rule under that attribute; a test checks it) and, if it arranges pages in its own way, `look-<id>.js`, which fills `WW.layouts.<id>` (`topNav`: true or 'side', `navIcon`, `navFoot`, `leftInRow`, `day`, `details`, `statsHead`, `statsCards`, `formHead`). The pages ask `WW.layout('<page>')` and draw the usual way when there is none. The pieces of a zone (time line, figures, chips, tasks) are the same functions for every theme (`app.js`).
 - To add a theme: `LOOKS`, a card with a picture in `renderer/looks.js`, the css (and js) file, its links in `index.html` and `alert.html`, its colors in `TITLE_BARS` and `SCENES` (`src/core/looks.js`), its font in `fonts-<id>/` with a license and a line in THIRD_PARTY_NOTICES.md, a line in `THEMES` in `tools/ui-check.js`. The tests in `looks.test.js` go over every theme in `LOOKS`.
 - Drawings shared by the themes and the reminder are in `look-art.js` (`WW.art`, `WW.alertScenes`). `topNav: 'side'` sets `data-nav='side'`: the list of pages stands at the side from 1101px. In Desk and Dial it holds the pages; `navFoot` is what stands under them (the month in Desk).
 - Desk: `details` shows a task beside the day instead of in a window (`openTaskDetails` asks it first). Dial: a zone has `startMinute` (minutes since midnight on the clock of the city), so the ring is a true 24-hour clock. Columns: a segment has `from` and `minutes`, the free gaps come from them, and `WW.addToZone(zone, day, minutes)` starts a task at that minute of the zone.

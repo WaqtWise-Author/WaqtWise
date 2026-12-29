@@ -125,7 +125,7 @@ The Free To-Do list is a checklist of tasks that have no time. It has no reminde
 - Each task's `reminders` object may contain `"fullScreen": true` (missing means off). Single-occurrence edits in
   `overrides` can carry their own `reminders`, so one day can differ.
 - `settings.autoUpdateCheck` (default `false`): ask GitHub once a day for a newer version. The time of the last check is in `update.json` in the data folder (`{ "checkedAt": milliseconds }`), not in the export file.
-- `settings.look` (`"breeze"`, `"sky"`, `"desk"`, `"dial"` or `"columns"`, default `"breeze"`): the theme. `settings.theme` (`"system"`, `"light"` or `"dark"`) is light or dark. A file without `look`, or with an unknown one, gets `"breeze"`.
+- `settings.look` (`"breeze"`, `"sky"`, `"desk"`, `"dial"` or `"columns"`, default `"breeze"`): the theme. `settings.theme` is light or dark: `"system"` (as Windows, the default), `"sun"` (light from sunrise to sunset; after 1.10.0, an older version reads it as `"system"`), `"light"` or `"dark"`. A file without `look`, or with an unknown one, gets `"breeze"`.
 - `settings.alertOwnLook` (true/false, default false, since 1.9.1): a ready-made look was chosen for the full-screen reminder, so no theme draws it even when its colors are the default ones (*Dark*). A file without it gets false.
 - `settings` contains `trayIcon` (`"normal"` or `"monochrome"`, default `"normal"`: the icon near the clock; a file without it gets `"normal"`), `fullScreenAlerts`, `fullScreenDefaultForNewTasks`, `alertScreens` (`"all"` or `"main"`) and
   `alertAppearance` (colors as `#rrggbb`, `fontFamily`, `alignment`, and the groups `name`, `notes` and `show`).

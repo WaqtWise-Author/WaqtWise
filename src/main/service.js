@@ -106,6 +106,23 @@ class PlannerService {
     return h * 60 + m;
   }
 
+  // Today's sunrise and sunset in the city, and whether the sun is up now (null: the day has none, very far north or south).
+  getDaylight() {
+    const { sunrise, sunset } = this.provider()(toDateKey(this.now()));
+    const up = core.sunIsUp(this.provider(), this.now());
+    if (up === null) return { up, sunrise: '', sunset: '' };
+    return { up, sunrise: this.zoneTimeLabel(sunrise), sunset: this.zoneTimeLabel(sunset) };
+  }
+
+  // Light or dark at this moment, or 'system' when Windows decides.
+  themeNow() {
+    const { theme } = this.settings;
+    if (theme !== 'sun') return theme;
+    const { up } = this.getDaylight();
+    if (up === null) return 'system';
+    return up ? 'light' : 'dark';
+  }
+
   weekStart() {
     return [6, 0, 1].includes(this.settings.weekStart) ? this.settings.weekStart : 0;
   }
@@ -186,6 +203,7 @@ class PlannerService {
       methods: METHOD_KEYS.map((key) => ({ key, label: t(METHOD_LABELS[key]) })),
       currentPlanningDayKey: currentPlanningDayKey(this.provider(), this.now()),
       city: this.cityInfo(),
+      daylight: this.getDaylight(),
       version: this.version,
       loadNotes: copy(this.store.loadNotes || []),
     };
@@ -253,7 +271,7 @@ const PUBLIC_METHODS = [
   'getReferenceChoices', 'getDeleteImpact', 'getAlertPreset', 'deleteTask', 'setDone', 'duplicateTask', 'getSettings', 'saveSettings', 'addCategory', 'updateCategory',
   'deleteCategory', 'listBackups', 'restoreBackup', 'getCityInfo', 'getCountries', 'searchCities', 'chooseWorldCity',
   'getFreeTasks', 'saveFreeTask', 'deleteFreeTask', 'setFreeDone', 'clearFreeDone', 'moveFreeTask', 'getRoutines', 'newRoutineDefaults', 'getRoutineForEdit', 'saveRoutine', 'deleteRoutine', 'setRoutineEnabled', 'setRoutineSlotDone', 'undoDelete',
-  'getTaskDetails', 'getSaveStatus', 'retrySave', 'getSoundUsage', 'getNowZone',
+  'getTaskDetails', 'getSaveStatus', 'retrySave', 'getSoundUsage', 'getNowZone', 'getDaylight',
 ];
 
 // A light check of what the window sends, before it reaches the service: ids must be text and dates must be real dates.

@@ -167,7 +167,7 @@ class MissedAlertMethods {
 
   // How the alert should look and behave right now.
   getAlertConfig() {
-    const s = this.settings;
+    const s = { ...this.settings, theme: this.themeNow() };
     return {
       appearance: copy(alertLook(s)), // the person's own look, or the theme's while they have none
       pictureAppearance: copy(alertLook(s, true)), // the same for a reminder that has a picture

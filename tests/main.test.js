@@ -194,6 +194,8 @@ function makeFakeAdhan() {
       this.asr = time(15, 14);
       this.maghrib = time(18, 0);
       this.isha = time(19, 20);
+      this.sunrise = time(6, 30);
+      this.sunset = time(18, 0);
     }
   }
   const method = () => ({ adjustments: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }, madhab: null });
@@ -378,6 +380,48 @@ test('Sky theme: the title bar takes the color at the top of the sky, of the zon
   assert.ok(args.includes('--ww-look=sky') && args.some((x) => /^--ww-zone=[1-5]$/.test(x)), args.join(' '));
   await app.svc('saveSettings', { look: 'breeze' });
   assert.equal(app.windows[1].overlay.color, '#071a2e', 'Breeze has its own color back');
+  app.cleanup();
+});
+
+test('Light and dark with the sun: the title bar and the page turn together at sunset and sunrise, within a minute, and after wake', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const app = await launch();
+  const win = app.win();
+  const service = app.main.getService();
+  const clock = (h, m) => { service.now = () => new Date(2030, 0, 10, h, m, 0, 0); };
+  const turned = () => win.sent.filter(([channel]) => channel === 'theme-changed').length;
+  app.ipcOn['renderer-ready']();
+  clock(12, 0);
+  await app.svc('saveSettings', { theme: 'sun' });
+  assert.equal(win.overlay.color, '#edf4f6', 'light at noon');
+  let before = turned();
+  clock(17, 59);
+  t.mock.timers.tick(60000);
+  assert.equal(turned(), before, 'nothing is sent while it stays the same');
+  clock(18, 0);
+  t.mock.timers.tick(60000);
+  assert.equal(win.overlay.color, '#071a2e', 'dark at sunset');
+  assert.equal(turned(), before + 1);
+  assert.equal((await app.svc('getSettings')).theme, 'sun', 'the choice itself does not change');
+  assert.equal(service.getAlertConfig().appearance.mode, undefined, 'the reminder has its own look in Breeze');
+  await app.svc('saveSettings', { look: 'desk' });
+  assert.equal(service.getAlertConfig().appearance.mode, 'dark', 'the reminder that the theme draws is dark too');
+  await app.svc('saveSettings', { look: 'breeze' });
+  // a window made at night starts dark, from its first frame
+  win.emit('closed');
+  trayItem(app, 'Open / Show').click();
+  const second = app.windows.filter((w) => w.options.title === 'WaqtWise').pop();
+  assert.ok(second.options.webPreferences.additionalArguments.includes('--ww-theme=dark'));
+  assert.equal(second.options.backgroundColor, '#071a2e');
+  // the computer slept through the sunrise
+  clock(8, 0);
+  app.powerEvents.resume();
+  assert.equal(second.overlay.color, '#edf4f6');
+  // by hand, the sun changes nothing
+  await app.svc('saveSettings', { theme: 'light' });
+  clock(23, 0);
+  t.mock.timers.tick(60000);
+  assert.equal(second.overlay.color, '#edf4f6');
   app.cleanup();
 });
 

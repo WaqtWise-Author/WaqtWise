@@ -13,7 +13,7 @@
   async function save(patch) {
     try {
       WW.state.settings = await WW.call('saveSettings', patch);
-      WW.applyTheme(WW.state.settings.theme);
+      await WW.refreshTheme();
       if (patch.look) WW.applyLook(WW.state.settings.look);
       else if (patch.weekStart !== undefined && WW.refreshNav) WW.refreshNav(); // the month beside the pages (Desk)
       WW.applyScrollbars(WW.state.settings);
@@ -269,7 +269,7 @@
 
     function drawPreview() {
       const background = previewBackground();
-      const appearance = window.WWLooks.alertLook(WW.state.settings, Boolean(background));
+      const appearance = window.WWLooks.alertLook({ ...WW.state.settings, theme: WW.themeNow() }, Boolean(background));
       themeNote.hidden = !appearance.scene;
       const { frame } = WW.AlertView.render(preview, {
         item: sampleItem(), remaining: 0, appearance,
@@ -714,8 +714,24 @@
   // The themes: a picture of each one; a click changes the whole app at once. Light or dark is a separate choice, and every theme has both.
   function themesSection() {
     const s = WW.state.settings;
-    const mode = h('select', { class: 'sel-auto', 'aria-label': T('Light or Dark'), onchange: (e) => save({ theme: e.target.value }) },
-      [['system', T('System (Follow Windows)')], ['light', T('Light')], ['dark', T('Dark')]].map(([v, l]) => h('option', { value: v, text: l, selected: s.theme === v })));
+    const manual = s.theme === 'light' || s.theme === 'dark';
+    // [the value, its name, whether it is the one in use]
+    const choices = (label, options) => h('div', { class: 'segmented', role: 'group', 'aria-label': label }, options.map(([value, text, on]) => h('button', {
+      type: 'button', class: on ? 'on' : '', text, 'aria-pressed': String(on), 'data-mode': value,
+      onclick: async () => {
+        if (on) return;
+        await save({ theme: value === 'manual' ? WW.themeNow() : value }); // by hand starts with what is on the screen
+        WW.renderSettings();
+        const chosen = [...document.querySelectorAll('.segmented')].find((el) => el.getAttribute('aria-label') === label);
+        if (chosen) chosen.querySelector('.on').focus({ preventScroll: true });
+      },
+    })));
+    const { up, sunrise, sunset } = WW.state.daylight;
+    const place = { city: WW.state.city.custom ? WW.state.city.name : T(WW.state.city.name), sunrise, sunset };
+    const explained = manual ? T('It stays as you choose it here, or with the sun and moon button at the top of the window.')
+      : s.theme === 'system' ? T('Light or dark, as Windows is set.')
+        : up === null ? T('The sun does not rise and set today in {city}, so Windows decides until it does.', place)
+          : T('Light from sunrise to sunset, and dark at night. Today in {city}: from {sunrise} to {sunset}.', place);
     return section(T('Themes'),
       h('p', { class: 'dialog-message', text: T('A theme changes the look of every page and window. Your tasks and settings stay as they are.') }),
       h('div', { class: 'theme-cards', role: 'group', 'aria-label': T('Theme') }, WW.LOOKS().map((look) => {
@@ -733,8 +749,11 @@
         h('span', { class: 'theme-name' }, look.name, on ? h('span', { class: 'theme-on' }, WW.icon('check', 14, 3), T('In Use')) : null),
         h('span', { class: 'theme-about', text: look.about }));
       })),
-      h('div', { class: 'settings-grid' },
-        row(T('Light or Dark'), h('div', {}, mode, h('p', { class: 'hint', text: T('Works with every theme. The sun and moon button at the top of the window changes it too.') })))));
+      h('div', { class: 'settings-grid', id: 'settings-grid-mode' },
+        row(T('Light or Dark'), h('div', {},
+          choices(T('Light or Dark'), [['sun', T('Automatic'), s.theme === 'sun'], ['system', T('Follow Windows'), s.theme === 'system'], ['manual', T('Manual'), manual]]),
+          manual ? h('div', { style: { marginTop: '10px' } }, choices(T('Manual'), [['light', T('Light'), s.theme === 'light'], ['dark', T('Dark'), s.theme === 'dark']])) : null,
+          h('p', { class: 'hint', id: 'mode-hint', text: explained })))));
   }
 
   function prayersSection() {

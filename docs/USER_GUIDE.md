@@ -262,7 +262,7 @@ and data. On a narrow window the list is above the page. (Themes and this divisi
 
 | Section | What you can change |
 | --- | --- |
-| **Themes** | **Breeze** (the original look), **Sky**, **Desk**, **Dial** or **Columns**, and **Light or Dark** (or follow Windows). See below. |
+| **Themes** | **Breeze** (the original look), **Sky**, **Desk**, **Dial** or **Columns**, and **Light or Dark**: automatic with the sun, as Windows, or by hand. See below. |
 | **General / اللغة** | **Language**: English or العربية, applied immediately. Your own text (task names, notes, your categories) is never translated. Numbers always use 0123456789. Also **Start with Windows**, the background message, **Tray Icon** (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself) and **Scroll Bars** (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works). |
 | **Prayer Times** | Country and city (or a custom city), calculation method (12 are offered), minutes to add or subtract for each prayer, and the Hijri date adjustment. |
 | **Reminders & Notifications** | Windows notifications on/off, a sound, the default reminder time (10 minutes before), the snooze length, an optional notification at the start of each zone, and a **Send a Test Notification** button. |
@@ -280,6 +280,15 @@ and data. On a narrow window the list is above the page. (Themes and this divisi
 
 A theme changes the look of every page and window at once. Your tasks, calculations and settings stay the same, and you
 can change the theme whenever you like. Each one works in light and dark, in English and Arabic.
+
+**Light or Dark** (under the themes; new after 1.10.0):
+
+- **Automatic**: light from sunrise to sunset in your city, and dark at night. Today's two times are written under the
+  choice. It changes within a minute, also when the computer was asleep at that time. The minutes you add to Maghrib in
+  Settings → Prayer Times do not move the sunset.
+- **Follow Windows**: as the app mode of Windows is set. This is how WaqtWise starts.
+- **Manual**: always **Light** or always **Dark**. The sun and moon button at the top of the window chooses by hand too; when
+  that ends one of the other two, a message offers to go back.
 
 - **Breeze** is the look WaqtWise always had, and the one it starts with.
 - **Sky** shows the sky of the moment at the top of every page: morning, noon, afternoon, sunset or night, by the zone

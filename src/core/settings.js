@@ -41,7 +41,7 @@ const METHOD_LABELS = {
   moonsightingCommittee: 'Moonsighting Committee',
 };
 
-const THEMES = ['light', 'dark', 'system'];
+const THEMES = ['light', 'dark', 'system', 'sun']; // 'system': as Windows; 'sun': light from sunrise to sunset (daylight.js)
 const { LOOKS } = require('./looks');
 const { DEFAULT_TASK_INFO, validateTaskInfo } = require('./task-info');
 
@@ -204,7 +204,7 @@ const DEFAULT_SETTINGS = {
   showBackgroundMessage: true, // the "still running in the background" message on first close
   backgroundMessageShown: false,
   welcomeShown: false, // the first-run "choose your city" screen
-  theme: 'system', // light or dark
+  theme: 'system', // light or dark: one of THEMES
   look: 'breeze', // the theme of the app: one of LOOKS (looks.js)
   trayIcon: 'normal', // 'normal' (colored) or 'monochrome' (white on a dark taskbar, black on a light one)
   language: 'en', // 'en' English or 'ar' Arabic (right to left)
@@ -262,7 +262,7 @@ function validateSettings(settings) {
   }
   if ('hijriAdjustment' in s && ![-1, 0, 1].includes(s.hijriAdjustment)) errors.push(t('Hijri adjustment must be -1, 0 or +1'));
   if ('language' in s && !['en', 'ar'].includes(s.language)) errors.push(t('Choose English or Arabic'));
-  if ('theme' in s && !THEMES.includes(s.theme)) errors.push(t('Theme must be Light, Dark or System'));
+  if ('theme' in s && !THEMES.includes(s.theme)) errors.push(t('Theme must be Light, Dark, Follow Windows or Automatic'));
   if ('look' in s && !LOOKS.includes(s.look)) errors.push(t('Choose one of the themes in the list'));
   if ('defaultReminderOffsetMinutes' in s && !isWholeNumber(s.defaultReminderOffsetMinutes, 0, 10080)) {
     errors.push(t('Default reminder time must be a whole number of minutes (0 or more)'));

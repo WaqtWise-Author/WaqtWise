@@ -3,6 +3,12 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
+## Next version (not released yet)
+
+New
+- **Light and dark with the sun** (Settings → Themes → Light or Dark): **Automatic** is light from sunrise to sunset in your city and dark at night, **Follow Windows** does as Windows is set, and **Manual** stays on Light or Dark. It works in every theme. Nothing changes until you choose it.
+- The sun and moon button at the top of the window is a choice by hand: when it ends *Automatic* or *Follow Windows* a message says so, with a button to go back.
+
 ## 1.10.0
 
 New

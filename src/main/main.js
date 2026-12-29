@@ -115,7 +115,7 @@ function sendToWindow(channel, payload) {
       // The page went away at this very moment: the recovery handles it.
       diag.warn('Could not send to the window', channel);
     }
-  } else if (channel !== 'data-changed' && channel !== 'pause-changed' && channel !== 'update-changed') {
+  } else if (channel !== 'data-changed' && channel !== 'theme-changed' && channel !== 'pause-changed' && channel !== 'update-changed') {
     // While the page is not ready the same event is kept once, and only the newest ones are kept.
     // The missed list always holds everything that is waiting, so only the newest one is needed (never two lists).
     if (channel === 'missed') {
@@ -146,7 +146,7 @@ const TITLE_COLORS = {
 };
 
 function titleBarColors() {
-  const choice = service ? service.getSettings().theme : 'system';
+  const choice = service ? service.themeNow() : 'system';
   const dark = choice === 'dark' || (choice !== 'light' && nativeTheme.shouldUseDarkColors);
   if (service && service.getSettings().look === 'sky') return { color: SKY_TOP[dark ? 'dark' : 'light'][skyZone || nowZone()], symbolColor: '#ffffff' };
   const colors = (service && TITLE_BARS[service.getSettings().look]) || TITLE_COLORS;
@@ -167,7 +167,7 @@ function nowZone() {
 // What the page needs to draw its first frame (the splash) in the saved look: see preload.js and splash-boot.js.
 function bootArguments() {
   const s = service ? service.getSettings() : { theme: 'system', language: 'en', look: 'breeze' };
-  return [`--ww-theme=${s.theme}`, `--ww-lang=${s.language}`, `--ww-look=${s.look}`, ...(s.look === 'sky' ? [`--ww-zone=${nowZone()}`] : [])];
+  return [`--ww-theme=${service ? service.themeNow() : s.theme}`, `--ww-lang=${s.language}`, `--ww-look=${s.look}`, ...(s.look === 'sky' ? [`--ww-zone=${nowZone()}`] : [])];
 }
 
 // Windows draws the three window buttons above the page, so the dark layer behind a dialog cannot cover them. The page says how
@@ -203,6 +203,17 @@ function applyTitleBarTheme() {
 }
 
 nativeTheme.on('updated', applyTitleBarTheme);
+
+// Light and dark with the sun: looked at once a minute, after wake and unlock, and when a setting changes (another city has another
+// sunrise). When it turns, the title bar and the page change together.
+let shownMode = null;
+function followDaylight() {
+  const mode = service.themeNow();
+  if (mode === shownMode) return;
+  shownMode = mode;
+  applyTitleBarTheme();
+  sendToWindow('theme-changed');
+}
 
 function createWindow({ visible }) {
   rendererReady = false;
@@ -967,6 +978,7 @@ function startEngine() {
 function onSystemChange() {
   if (engine) engine.onSystemChange();
   if (routineEngine) routineEngine.onSystemChange();
+  followDaylight();
   sendToWindow('data-changed');
 }
 
@@ -986,12 +998,14 @@ function startSystemWatch() {
 
   // A change of the PC's time zone (or a daylight saving change) changes the UTC offset.
   lastOffset = new Date().getTimezoneOffset();
+  shownMode = service.themeNow();
   watchdog = setInterval(() => {
     const offset = new Date().getTimezoneOffset();
     if (offset !== lastOffset) {
       lastOffset = offset;
       onSystemChange();
     }
+    followDaylight();
   }, WATCHDOG_MS);
   if (watchdog && typeof watchdog.unref === 'function') watchdog.unref();
 }
@@ -1300,7 +1314,7 @@ function start() {
           if (engine) engine.reschedule(); // tasks or settings changed: re-aim the exact-time timer
           if (routineEngine) routineEngine.reschedule();
         },
-        onSettingsChanged: (settings) => { applyStartWithWindows(settings); applyTitleBarTheme(); refreshTrayTooltip(); syncTrayIcon(); },
+        onSettingsChanged: (settings) => { applyStartWithWindows(settings); applyTitleBarTheme(); followDaylight(); refreshTrayTooltip(); syncTrayIcon(); },
       });
       backgrounds = createBackgrounds({ dir: path.join(app.getPath('userData'), 'backgrounds'), fs, nativeImage, log });
       soundFiles = createSoundFiles({ dir: path.join(app.getPath('userData'), 'sounds'), fs, log });

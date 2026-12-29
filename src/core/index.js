@@ -23,4 +23,5 @@ module.exports = {
   ...require('./random-notes'),
   ...require('./data'),
   ...require('./prayer-adapter'),
+  ...require('./daylight'),
 };

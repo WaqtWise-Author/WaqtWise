@@ -8,6 +8,16 @@
   else root.WWI18nAr = factory(root.WWI18n);
 })(typeof self !== 'undefined' ? self : this, function (i18n) {
   const dictionary = {
+  "Automatic": "تلقائي",
+  "Follow Windows": "حسب ويندوز",
+  "Manual": "يدوي",
+  "Light from sunrise to sunset, and dark at night. Today in {city}: from {sunrise} to {sunset}.": "فاتح من الشروق إلى الغروب، وداكن ليلاً. اليوم في {city}: من {sunrise} إلى {sunset}.",
+  "Light or dark, as Windows is set.": "فاتح أو داكن حسب إعداد ويندوز.",
+  "It stays as you choose it here, or with the sun and moon button at the top of the window.": "يبقى كما تختاره هنا، أو من زر الشمس والقمر أعلى النافذة.",
+  "The sun does not rise and set today in {city}, so Windows decides until it does.": "الشمس لا تشرق وتغرب اليوم في {city}، فالاختيار حسب ويندوز إلى أن تعود.",
+  "Back to Automatic": "العودة إلى التلقائي",
+  "Light and dark are now set by hand.": "اختيار الفاتح والداكن أصبح يدوياً.",
+  "Theme must be Light, Dark, Follow Windows or Automatic": "المظهر لازم يكون فاتحاً أو داكناً أو حسب ويندوز أو تلقائياً",
   "Your data is too big for a backup file. No file was written.": "بياناتك أكبر من أن تُحفظ في ملف نسخة احتياطية. لم يُكتب أي ملف.",
   "This backup file is damaged or incomplete. Nothing was changed.": "ملف النسخة الاحتياطية ده تالف أو ناقص. مفيش حاجة اتغيرت.",
   "Save a Full Backup": "حفظ نسخة كاملة",
@@ -780,7 +790,6 @@
   "Switch the full-screen alert on for new tasks": "تفعيل تنبيه ملء الشاشة للمهام الجديدة",
   "Switch to Dark Theme": "التبديل إلى الوضع الداكن",
   "Switch to Light Theme": "التبديل إلى الوضع الفاتح",
-  "System (Follow Windows)": "النظام (يتبع ويندوز)",
   "TODAY": "اليوم",
   "Tanta": "طنطا",
   "Task Added": "تمت إضافة المهمة",
@@ -838,7 +847,6 @@
   "Show the scroll bar of the main window": "إظهار شريط التمرير في الواجهة الرئيسية",
   "Show the scroll bars of windows, menus and lists": "إظهار أشرطة التمرير في النوافذ والقوائم",
   "Hiding a scroll bar only hides the bar: the mouse wheel, the touchpad and the keyboard still scroll.": "الإخفاء بيخفي الشريط نفسه بس: التمرير بعجلة الماوس ولوحة اللمس ولوحة المفاتيح بيفضل شغال.",
-  "Theme must be Light, Dark or System": "المظهر لازم يكون فاتحاً أو داكناً أو النظام",
   "There are no other tasks yet": "لا توجد مهام أخرى بعد",
   "There is already a category with that name.": "يوجد تصنيف بهذا الاسم بالفعل.",
   "These prayer time settings put the prayers out of order on some days. Please change the adjustments.": "إعدادات مواقيت الصلاة هذه تجعل ترتيب الصلوات خاطئاً في بعض الأيام. غيّر التعديلات من فضلك.",
@@ -1217,7 +1225,6 @@
   "Light or Dark": "فاتح أو داكن",
   "A theme changes the look of every page and window. Your tasks and settings stay as they are.": "الثيم يغيّر شكل كل الصفحات والنوافذ. مهامك وإعداداتك تبقى كما هي.",
   "In Use": "مستخدَم الآن",
-  "Works with every theme. The sun and moon button at the top of the window changes it too.": "يعمل مع كل الثيمز. زر الشمس والقمر أعلى النافذة يغيّره أيضاً.",
   "If Something Goes Wrong": "إذا حدثت مشكلة",
   "The theme draws this reminder while its look is unchanged. Change a color, the font or the background and your own look is used instead.": "الثيم يرسم هذا التذكير ما دام شكله لم يتغيّر. غيّر لوناً أو الخط أو الخلفية فيُستخدم شكلك أنت.",
 };

@@ -11,11 +11,20 @@
   const view = () => document.getElementById('view');
   const anyDialogOpen = () => document.querySelector('.overlay') !== null;
 
-  // The page follows the saved choice; "system" leaves it to the Windows setting (see styles.css).
+  // The page follows the saved choice; "system" leaves it to the Windows setting (see styles.css), and "sun" is light while the
+  // sun is up in the city and dark after it has set. The main process says when that turns ('theme-changed').
   const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
+  function sunTheme(theme) {
+    if (theme !== 'sun') return theme;
+    const { up } = WW.state.daylight || { up: null };
+    if (up === null) return 'system'; // no sunrise or sunset today (very far north or south)
+    return up ? 'light' : 'dark';
+  }
+
+  WW.themeNow = effectiveTheme;
   function effectiveTheme() {
-    const saved = WW.state.settings && WW.state.settings.theme;
+    const saved = sunTheme(WW.state.settings && WW.state.settings.theme);
     if (saved === 'light' || saved === 'dark') return saved;
     return darkQuery && darkQuery.matches ? 'dark' : 'light';
   }
@@ -30,10 +39,17 @@
     button.setAttribute('aria-label', label);
   }
 
-  WW.applyTheme = function applyTheme(theme) {
+  WW.applyTheme = function applyTheme(chosen) {
+    const theme = sunTheme(chosen);
     if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     else delete document.documentElement.dataset.theme;
     updateThemeButton();
+  };
+
+  // The same, after asking where the sun is (a new choice, another city, sunrise or sunset).
+  WW.refreshTheme = async function refreshTheme() {
+    if (WW.state.settings.theme === 'sun') WW.state.daylight = await WW.call('getDaylight');
+    WW.applyTheme(WW.state.settings.theme);
   };
 
   // The parts that stick under the top bar need its real height (it wraps on narrow windows).
@@ -51,15 +67,25 @@
     root.toggleAttribute('data-list-scrollbars', settings.showListScrollbars === true);
   };
 
-  async function toggleTheme() {
-    const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+  async function chooseTheme(theme) {
     try {
-      WW.state.settings = await WW.call('saveSettings', { theme: next });
-      WW.applyTheme(WW.state.settings.theme);
+      WW.state.settings = await WW.call('saveSettings', { theme });
+      await WW.refreshTheme();
       if (WW.state.view === 'settings') WW.renderSettings();
+      return true;
     } catch (error) {
       WW.toast(error.message, 'error');
+      return false;
     }
+  }
+
+  // The sun and moon button is a choice by hand. When it ends an automatic one, the person is told and can take it back.
+  async function toggleTheme() {
+    const before = WW.state.settings.theme;
+    if (!await chooseTheme(effectiveTheme() === 'dark' ? 'light' : 'dark') || (before !== 'sun' && before !== 'system')) return;
+    WW.toast(T('Light and dark are now set by hand.'), '', {
+      label: before === 'sun' ? T('Back to Automatic') : T('Follow Windows'), ms: 8000, onClick: () => chooseTheme(before),
+    });
   }
 
   // ---- Daily View ---------------------------------------------------------------------------------------------
@@ -832,7 +858,7 @@
   WW.reloadEverything = reloadEverything;
   async function reloadEverything() {
     const boot = await WW.call('bootstrap');
-    Object.assign(WW.state, { settings: boot.settings, categories: boot.categories, cities: boot.cities, countries: boot.countries, methods: boot.methods, city: boot.city, version: boot.version, todayKey: boot.currentPlanningDayKey });
+    Object.assign(WW.state, { settings: boot.settings, categories: boot.categories, cities: boot.cities, countries: boot.countries, methods: boot.methods, city: boot.city, daylight: boot.daylight, version: boot.version, todayKey: boot.currentPlanningDayKey });
     WW.applyLanguage(boot.settings.language);
     const add = document.getElementById('add-btn');
     if (add) clear(add).append(WW.icon('plus', 16, 2.6), T('New Task'));
@@ -912,7 +938,7 @@
             ? { cityName: city, useCustomCity: false, countryCode: 'EG', welcomeShown: true }
             : { welcomeShown: true });
           const boot = await WW.call('bootstrap'); // the chosen city decides which Planning Day it is
-          Object.assign(WW.state, { city: boot.city, todayKey: boot.currentPlanningDayKey });
+          Object.assign(WW.state, { city: boot.city, daylight: boot.daylight, todayKey: boot.currentPlanningDayKey });
           screen.releaseBehind();
           screen.remove();
           await WW.showDay(WW.state.todayKey);
@@ -1096,6 +1122,7 @@
 
     if (window.api && window.api.on) {
       window.api.on('data-changed', () => { if (document.hidden) return; if (!anyDialogOpen()) WW.afterChange(); else refreshBell(); });
+      window.api.on('theme-changed', () => { WW.refreshTheme().catch(() => { /* the next change, or the next start, puts it right */ }); }); // also while hidden
       window.api.on('missed', (items) => { refreshBell(); WW.showMissed(items); });
       window.api.on('show-daily', () => {
         if (!anyDialogOpen() && WW.state.settings && WW.state.settings.welcomeShown) { WW.state.view = 'daily'; WW.state.dayKey = WW.state.todayKey || WW.state.dayKey; WW.refreshDay(); }

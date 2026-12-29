@@ -20,6 +20,7 @@ function at(key, hhmm) {
 function exampleProvider(key) {
   return {
     fajr: at(key, '05:05'), dhuhr: at(key, '11:48'), asr: at(key, '15:14'), maghrib: at(key, '18:00'), isha: at(key, '19:20'),
+    sunrise: at(key, '06:30'), sunset: at(key, '18:00'),
   };
 }
 

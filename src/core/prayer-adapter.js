@@ -28,7 +28,8 @@ function roundToMinute(date) {
 }
 
 // options: { latitude, longitude, method, adjustments: { fajr: 0, dhuhr: 0, ... } }
-// Returns a provider: (dateKey) => { fajr, dhuhr, asr, maghrib, isha } (Dates, minute precision).
+// Returns a provider: (dateKey) => { fajr, dhuhr, asr, maghrib, isha, sunrise, sunset } (Dates, minute precision).
+// Sunrise and sunset are the sun's own: the person's minutes for Maghrib do not move the sunset.
 // When the user changes city / method / adjustments, create a NEW provider.
 function createPrayerProvider(options) {
   const adhan = require('adhan');
@@ -57,6 +58,8 @@ function createPrayerProvider(options) {
       asr: roundToMinute(times.asr),
       maghrib: roundToMinute(times.maghrib),
       isha: roundToMinute(times.isha),
+      sunrise: roundToMinute(times.sunrise),
+      sunset: roundToMinute(times.sunset),
     };
     // Keep about four years resident when browsing many different years.
     if (cache.size >= 1600) cache.delete(cache.keys().next().value);

@@ -16,7 +16,7 @@ function bootInfo() {
   return { theme: read('theme', /^(light|dark|system)$/), language: read('lang', /^[a-z]{2}$/), look: read('look', /^[a-z]{2,20}$/), zone: read('zone', /^[1-5]$/) };
 }
 
-const EVENTS = ['data-changed', 'missed', 'open-task', 'show-daily', 'show-routines', 'show-settings', 'pause-changed', 'update-changed'];
+const EVENTS = ['data-changed', 'theme-changed', 'missed', 'open-task', 'show-daily', 'show-routines', 'show-settings', 'pause-changed', 'update-changed'];
 
 contextBridge.exposeInMainWorld('api', {
   boot: bootInfo(),

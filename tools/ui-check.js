@@ -1110,13 +1110,21 @@ async function setTime(page, hour, minute, ampm) {
   });
   await step('theme switches instantly and is saved', async () => {
     await settingsPage(page, 'themes');
-    await page.selectOption('select[aria-label="Light or Dark"]', 'dark');
+    const mode = (label) => page.click(`.segmented[aria-label="Light or Dark"] button:text-is("${label}")`);
+    const byHand = (label) => page.click(`.segmented[aria-label="Manual"] button:text-is("${label}")`);
+    await mode('Follow Windows'); // (the button at the top was used in an earlier step)
+    await page.waitForSelector('.segmented[aria-label="Manual"]', { state: 'detached' });
+    assert.equal(await page.locator('.segmented[aria-label="Manual"]').count(), 0, 'Light and Dark are offered only by hand');
+    await mode('Manual');
+    await page.waitForSelector('.segmented[aria-label="Manual"]');
+    assert.equal(service.getSettings().theme, 'light', 'by hand starts with what is on the screen');
+    await byHand('Dark');
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     assert.equal(service.getSettings().theme, 'dark');
     await shot(page, 'settings-dark');
-    await page.selectOption('select[aria-label="Light or Dark"]', 'light');
+    await byHand('Light');
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
-    await page.selectOption('select[aria-label="Light or Dark"]', 'system');
+    await mode('Follow Windows');
     await page.waitForFunction(() => document.documentElement.dataset.theme === undefined);
   });
   await step('sounds: choices and volumes are saved, Preview plays the chosen sound, repeat switch saves', async () => {
@@ -2508,6 +2516,51 @@ async function setTime(page, hour, minute, ampm) {
     await a.browser.close();
   });
 
+  await step('Light and dark with the sun, in every theme and both languages: turns at sunset, and the button at the top is a choice by hand', async () => {
+    const { at } = require('./ui-harness');
+    const seed = require('./ui-seed');
+    // One language at a time: the texts of the services in this process share one language.
+    for (const [language, looks] of [['en', ['breeze', 'desk', 'columns']], ['ar', ['breeze', 'sky', 'dial']]]) await Promise.all(looks.map(async (look) => {
+      const options = { now: at('2026-10-04', '17:50') };
+      const own = createService(options);
+      seed(own);
+      own.saveSettings({ look, language, theme: 'sun' });
+      const a = await openApp({ playwright, service: own, executablePath, width: 1000, height: 900, colorScheme: 'dark' }); // Windows is dark: it does not count
+      const p = a.page;
+      const theme = () => p.evaluate(() => document.documentElement.dataset.theme);
+      try {
+        assert.equal(await theme(), 'light', `${look}: before sunset`);
+        options.now = at('2026-10-04', '18:00');
+        await p.evaluate(() => window.__handlers['theme-changed']()); // as the main process says it
+        await p.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+        assert.equal(own.getSettings().theme, 'sun');
+        // the sun button: light by hand, with the way back
+        await p.click('#theme-btn');
+        await p.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+        assert.equal(own.getSettings().theme, 'light');
+        await p.click('.toast-action');
+        await p.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+        assert.equal(own.getSettings().theme, 'sun');
+        // Settings: the three choices, and today's hours
+        await p.evaluate(() => WW.showSettings('themes'));
+        await p.waitForSelector('#mode-hint');
+        const modes = p.locator('#settings-grid-mode .segmented').first().locator('button');
+        assert.deepEqual(await modes.evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed'))), ['true', 'false', 'false']);
+        assert.match(await p.textContent('#mode-hint'), language === 'ar' ? /القاهرة.*6:30.*6:00/ : /Cairo: from 6:30 AM to 6:00 PM/);
+        await modes.nth(2).click();
+        await p.waitForFunction(() => document.querySelectorAll('#settings-grid-mode .segmented').length === 2);
+        assert.equal(own.getSettings().theme, 'dark', 'by hand keeps what is on the screen');
+        assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-pressed')), 'true', 'the keyboard stays on the choice');
+        await modes.nth(0).click();
+        await p.waitForFunction(() => document.querySelectorAll('#settings-grid-mode .segmented').length === 1);
+        await p.setViewportSize({ width: 420, height: 900 });
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${look}: fits a narrow window`);
+        assert.deepEqual(realErrors(a.errors), []);
+      } finally {
+        await a.browser.close();
+      }
+    }));
+  });
   await step('Free To-Do List and Backup in every theme: two columns, a plain line to write on, nothing sticks out, also in a narrow window', async () => {
     const { at } = require('./ui-harness');
     for (const look of ['breeze', 'sky', 'desk', 'dial', 'columns']) {
