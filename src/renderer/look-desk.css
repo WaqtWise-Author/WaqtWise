@@ -244,7 +244,7 @@
 .alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-stage { width: 60cqw; margin-inline-end: auto; padding: 6cqh 4.6cqw 21cqh; background: transparent; gap: 2.4cqh; }
 .alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-name { max-height: 32cqh; }
 .alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-notes { max-height: 16cqh; color: #d5dcda !important; font-size: min(3.6cqmin, 34px) !important; }
-.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-info { font-size: 2.6cqmin; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-info { gap: 1.4cqmin 2cqmin; font-size: 2.45cqmin; } /* on one line in the usual case, with room to spare: small letters are a little wider on some computers */
 .alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-actions { gap: 1.4cqmin; }
 .alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-actions button { padding: 1.7cqmin 2.2cqmin; font-size: 2.4cqmin; }
 .alert-frame.scene-desk.scene-desk.scene-desk.with-picture .band { inset: auto 4.6cqw 6.5cqh; }

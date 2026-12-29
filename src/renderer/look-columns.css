@@ -264,7 +264,7 @@
 .alert-frame.scene-columns.scene-columns.scene-columns.with-picture .scene-glass { position: absolute; inset-block: 0; inset-inline: 0 38cqw; background: color-mix(in srgb, var(--col) calc(82% + var(--a-glass-dim, 0.4) * 20%), transparent); backdrop-filter: blur(var(--a-glass-blur, 24px)) saturate(140%); }
 .alert-frame.scene-columns.scene-columns.scene-columns.with-picture .alert-stage { background: transparent; }
 .alert-frame.scene-columns.scene-columns.scene-columns.with-picture .alert-stage > :is(.alert-label, .alert-name, .alert-notes, .alert-info) { max-width: 52cqw; }
-.alert-frame.scene-columns.scene-columns.scene-columns.with-picture .alert-info { font-size: 2.6cqmin; }
+.alert-frame.scene-columns.scene-columns.scene-columns.with-picture .alert-info { gap: 1.4cqmin 2cqmin; font-size: 2.45cqmin; } /* on one line in the usual case, with room to spare: small letters are a little wider on some computers */
 .alert-frame.scene-columns.scene-columns.scene-columns.with-picture .alert-more { color: #ffffff; }
 .alert-frame.scene-columns.scene-columns.scene-columns.with-picture:not(.with-glass) .alert-stage > :is(.alert-label, .alert-name, .alert-notes, .alert-info) { color: #ffffff !important; }
 .alert-frame.scene-columns.scene-columns.scene-columns.with-picture.with-glass .alert-stage > :is(.alert-label, .alert-name, .alert-notes, .alert-info) { text-shadow: none; }
