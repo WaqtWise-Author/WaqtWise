@@ -14,7 +14,8 @@
     "dist": "electron-builder --win --publish never"
   },
   "dependencies": {
-    "adhan": "^4.4.3"
+    "adhan": "^4.4.3",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@fontsource/plus-jakarta-sans": "^5.2.0",
@@ -66,6 +67,11 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "WaqtWise-Author",
+      "repo": "WaqtWise"
     },
     "protocols": [
       {

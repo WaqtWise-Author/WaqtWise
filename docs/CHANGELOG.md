@@ -5,6 +5,12 @@ Before a release: raise the number, add a section here, then build ("Build Windo
 
 ## Next version (not released yet)
 
+New
+- **Update from inside WaqtWise (Settings → Application → Updates).** **Check for Updates** asks GitHub for the newest version and shows what is new; **Download the Update** and **Restart and Update** are separate buttons, so nothing is downloaded or installed without you. Your tasks and settings stay.
+- **Check once a day** is a switch beside it, off at first: a notification tells you when there is a newer version.
+- WaqtWise uses the internet for this only, and only when you ask. Nothing about you or your computer is sent. Importing a backup never switches the daily check on.
+- This version has to be installed by hand once; the ones after it can come from the button.
+
 Improved
 - **A clearer Monochrome Icon near the clock** (Settings → Application → Tray Icon): a ring in five parts, one for each zone, with clock hands inside. In the earlier one the clock hand ran into the W at small sizes. The Normal Icon is unchanged.
 

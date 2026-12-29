@@ -204,11 +204,12 @@ function makeFakeAdhan() {
 }
 
 // "electron" and "adhan" are replaced for the whole file (the prayer library is loaded later, on first use).
-const stand = { electron: null, adhan: makeFakeAdhan() };
+const stand = { electron: null, adhan: makeFakeAdhan(), updates: null };
 const originalLoad = Module._load;
 Module._load = function patched(request, ...rest) {
   if (request === 'electron' && stand.electron) return stand.electron;
   if (request === 'adhan') return stand.adhan;
+  if (request === 'electron-updater') return { autoUpdater: stand.updates() };
   return originalLoad.call(this, request, ...rest);
 };
 test.after(() => {
@@ -1236,7 +1237,7 @@ test('The preload script exposes only the expected functions', () => {
   };
   delete require.cache[require.resolve('../src/main/preload.js')];
   require('../src/main/preload.js');
-  assert.deepEqual(Object.keys(exposed.api).sort(), ['addAlertImages', 'addCustomSounds', 'boot', 'call', 'exportData', 'getAlertImages', 'getAlertPreviewPicture', 'getCustomSoundData', 'getPauseState', 'importData', 'on', 'openLogsFolder', 'pageDimmed', 'previewAlert', 'ready', 'removeAlertImage', 'removeCustomSound', 'resumePause', 'testNotification']);
+  assert.deepEqual(Object.keys(exposed.api).sort(), ['addAlertImages', 'addCustomSounds', 'boot', 'call', 'checkForUpdates', 'downloadUpdate', 'exportData', 'getAlertImages', 'getAlertPreviewPicture', 'getCustomSoundData', 'getPauseState', 'getUpdateState', 'importData', 'installUpdate', 'on', 'openLogsFolder', 'pageDimmed', 'previewAlert', 'ready', 'removeAlertImage', 'removeCustomSound', 'resumePause', 'testNotification']);
   exposed.api.call('getDay', '2030-01-10');
   assert.deepEqual(sent[0], ['svc', 'getDay', ['2030-01-10']]);
 });
@@ -1415,6 +1416,67 @@ test('Tray: Pause All pauses reminders and routines together, "Until the Next Pr
   assert.equal(app.trays[0].tooltip, 'WaqtWise');
   assert.ok(trayMenu(app).some((i) => i.label === 'Pause All'));
   service.now = realNow;
+  app.cleanup();
+});
+
+// ---- Updates ----------------------------------------------------------------------------------------------------------
+
+function fakeUpdates() {
+  const lib = new (require('events').EventEmitter)();
+  lib.checks = 0;
+  lib.checkForUpdates = async () => { lib.checks += 1; return { isUpdateAvailable: true, updateInfo: { version: '99.0.0', releaseNotes: '<p>Better</p>' } }; };
+  lib.downloadUpdate = async () => [];
+  lib.quitAndInstall = (...args) => { lib.installed = args; };
+  return lib;
+}
+
+test('Updates: nothing is asked at the start or with the switch off; the window checks, downloads and installs', async () => {
+  const lib = fakeUpdates();
+  let loads = 0;
+  stand.updates = () => { loads += 1; return lib; };
+  const app = await launch({ packaged: true });
+  app.win().emit('ready-to-show');
+  app.ipcOn['renderer-ready']();
+  await app.main.getUpdater().automaticCheck();
+  assert.equal(loads, 0, 'the update library is not even loaded');
+  assert.equal((await app.ipc['update-state']()).status, 'idle');
+  assert.equal((await app.ipc['update-check']()).version, '99.0.0');
+  assert.ok(app.win().sent.some(([c, v]) => c === 'update-changed' && v.status === 'available'), 'the window hears about every change');
+  assert.equal(app.notifications.length, 0);
+  assert.equal((await app.ipc['update-download']()).status, 'ready');
+  await app.ipc['update-install']();
+  assert.deepEqual(lib.installed, [true, true]);
+  const outsider = { sender: {}, senderFrame: { url: 'https://example.com', parent: null } };
+  for (const c of ['update-state', 'update-check', 'update-download', 'update-install']) await assert.rejects(async () => app.ipc[c](outsider), /Unknown request/);
+  app.cleanup();
+});
+
+test('Updates: with the switch on, a new version is a notification that opens Settings, once a day also after a restart', async () => {
+  const lib = fakeUpdates();
+  stand.updates = () => lib;
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'planner-update-'));
+  let app = await launch({ packaged: true, userData });
+  app.win().emit('ready-to-show');
+  app.ipcOn['renderer-ready']();
+  await app.svc('saveSettings', { autoUpdateCheck: true });
+  await app.main.getUpdater().automaticCheck();
+  const toast = app.notifications.pop();
+  assert.match(toast.options.title, /99\.0\.0/);
+  assert.ok(toast.options.toastXml.includes('waqtwise://settings'));
+  app.main.handleAction({ type: 'settings' });
+  assert.ok(app.win().sent.some(([c]) => c === 'show-settings'));
+  app.cleanup();
+  app = await launch({ packaged: true, userData });
+  await app.main.getUpdater().automaticCheck();
+  assert.equal(lib.checks, 1, 'the check of today is remembered');
+  app.cleanup();
+  fs.rmSync(userData, { recursive: true, force: true });
+});
+
+test('Updates: a development copy says so and never asks', async () => {
+  stand.updates = () => { throw new Error('must not be loaded'); };
+  const app = await launch({ packaged: false });
+  assert.equal((await app.ipc['update-check']()).status, 'unsupported');
   app.cleanup();
 });
 

@@ -42,9 +42,12 @@ started by hand.
 
 1. Set the new version with one command: `node tools/set-version.js 1.2.0` (it changes `package.json`, `package-lock.json`, the examples in the guides and templates, the website and adds an empty section to `docs/CHANGELOG.md` to fill in). Then run `python3 tools/build-site.py` and `node --test tests/version.test.js`: the test fails if anything disagrees. Every change that users will notice gets a new version (patch for fixes, minor for new features), never reuse a version that was already released.
 2. **Actions → Release → Run workflow** with the version (e.g. `1.7.3`). It builds the installer and creates a
-   **draft** release with the installer, `SHA256SUMS.txt` and release notes.
+   **draft** release with the installer, `SHA256SUMS.txt`, release notes, and the two files the app needs to update itself:
+   `latest.yml` (the version and checksum) and the `.blockmap` (so only the changed parts are downloaded). **Do not delete
+   them, and do not replace the installer by hand**: the app refuses a file that does not match `latest.yml`.
 3. Open the draft, read the notes, test the installer once more, then **Publish release**.
-4. The website's *Download* button always points at the newest published release.
+4. The website's *Download* button always points at the newest published release, and so does **Check for Updates** in the app.
+   Drafts and pre-releases are not offered. To take a bad release back, delete it or publish a newer version.
 
 ## 5. Apply to the SignPath Foundation
 
@@ -66,7 +69,7 @@ website), no malware or hacking tools, MFA for all members.
    - **Maintainers:** you (all roles), with MFA enabled.
 4. If accepted, SignPath gives you an organization and an artifact-signing policy. Then (a separate, small change):
    add their GitHub Action to `release.yml` to upload the unsigned artifact and download the signed one, keep
-   *manual approval*, and change the text in `docs/CODE_SIGNING_POLICY.md`, `docs/WINDOWS_WARNING.md` and the site from
+   *manual approval*, **write `latest.yml` again from the signed installer** (signing changes its checksum), and change the text in `docs/CODE_SIGNING_POLICY.md`, `docs/WINDOWS_WARNING.md` and the site from
    "not signed yet" to "signed by SignPath Foundation". Ask for help with this step when you get there.
 5. There is no promise: they may decline or ask for changes, and approval time is not stated. Publishing unsigned in the
    meantime is fine. Even a signed file may still show SmartScreen for a while until it earns reputation.

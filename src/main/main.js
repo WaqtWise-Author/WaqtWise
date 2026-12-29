@@ -39,6 +39,7 @@ const { MAX_CUSTOM_SOUNDS } = require('../core/custom-sounds');
 const { createLogger } = require('./logger');
 const { createRecovery } = require('./recovery');
 const { createTaskbarTheme } = require('./taskbar-theme');
+const { createUpdater } = require('./updater');
 
 const ICON = path.join(__dirname, 'icon.ico'); // window / taskbar icon (the .ico holds the small bold version Windows needs at 16-32 px)
 // Tray icon: tray-icon.png is 16x16; Electron also picks up tray-icon@1.5x / @2x / @3x for sharper icons on scaled screens.
@@ -113,7 +114,7 @@ function sendToWindow(channel, payload) {
       // The page went away at this very moment: the recovery handles it.
       diag.warn('Could not send to the window', channel);
     }
-  } else if (channel !== 'data-changed' && channel !== 'pause-changed') {
+  } else if (channel !== 'data-changed' && channel !== 'pause-changed' && channel !== 'update-changed') {
     // While the page is not ready the same event is kept once, and only the newest ones are kept.
     // The missed list always holds everything that is waiting, so only the newest one is needed (never two lists).
     if (channel === 'missed') {
@@ -624,6 +625,47 @@ function pruneBackgroundImages() {
   }
 }
 
+// ---- Updates -------------------------------------------------------------------------------------------------------------
+// The steps are in updater.js. With the automatic check on (Settings), it is asked a little after the start and then every
+// hour whether a day has passed; the time of the last check is kept in update.json, so a restart does not ask again.
+
+const UPDATE_FIRST_MS = 60000;
+const UPDATE_EVERY_MS = 60 * 60 * 1000;
+let updater = null;
+let updateTimer = null;
+
+function startUpdates() {
+  const file = path.join(app.getPath('userData'), 'update.json');
+  updater = createUpdater({
+    supported: app.isPackaged,
+    isAutomatic: () => service.getSettings().autoUpdateCheck,
+    readLast: () => {
+      try { return Number(JSON.parse(fs.readFileSync(file, 'utf8')).checkedAt) || 0; } catch (error) { return 0; }
+    },
+    writeLast: (checkedAt) => {
+      try { fs.writeFileSync(file, JSON.stringify({ checkedAt })); } catch (error) { log('Update check time:', error); }
+    },
+    onChange: (state) => sendToWindow('update-changed', state),
+    onFound: (version) => {
+      const settings = service.getSettings();
+      if (!notify || !settings.notificationsEnabled) return;
+      const lines = [t('Click to see what is new and to download it.')];
+      notify({
+        kind: 'update', id: `update-${version}`, title: t('WaqtWise {version} Is Available', { version }), body: lines.join('\n'), lines,
+        silent: !settings.soundEnabled, taskId: null, dateKey: null, actions: [],
+      });
+    },
+    log,
+  });
+  const next = (ms) => {
+    updateTimer = setTimeout(() => {
+      updater.automaticCheck().catch((error) => log('Update check:', error)).finally(() => next(UPDATE_EVERY_MS));
+    }, ms);
+    if (updateTimer.unref) updateTimer.unref();
+  };
+  next(UPDATE_FIRST_MS);
+}
+
 // ---- Tray ----------------------------------------------------------------------------------------------------------------
 
 // The line at the top of the menu: the next prayer and how long until it ("Next Prayer: Fajr in 5h 12m").
@@ -781,6 +823,7 @@ function handleAction(action) {
   showWindow();
   if (action.type === 'open') sendToWindow('show-daily', {});
   if (action.type === 'open-routines' || action.type === 'routines') sendToWindow('show-routines', {});
+  if (action.type === 'settings') sendToWindow('show-settings', {});
   if (action.type === 'open-task' && action.taskId && action.dateKey) {
     sendToWindow('open-task', { taskId: action.taskId, dateKey: action.dateKey });
   }
@@ -1102,6 +1145,16 @@ function registerIpc() {
     return { ok: true };
   });
 
+  // Each step answers with the state (see updater.js).
+  const updateStep = (channel, step) => ipcMain.handle(channel, async (event) => {
+    refuseOutsiders(event);
+    return step();
+  });
+  updateStep('update-state', () => updater.getState());
+  updateStep('update-check', () => updater.check());
+  updateStep('update-download', () => updater.download());
+  updateStep('update-install', () => updater.install());
+
   ipcMain.handle('pause-state', async (event) => {
     refuseOutsiders(event);
     return pauseState();
@@ -1225,6 +1278,7 @@ function start() {
     if (startedHidden) diag.info('Started hidden: the window is created when it is first opened');
     else createWindow({ visible: true });
     pruneBackgroundImages();
+    startUpdates();
     registerIpc();
     if (app.isPackaged) app.setAsDefaultProtocolClient(PROTOCOL);
     applyStartWithWindows(service.getSettings());
@@ -1265,6 +1319,7 @@ function start() {
   });
   app.on('will-quit', () => {
     for (const p of Object.values(pauses)) if (p.timer) clearTimeout(p.timer);
+    if (updateTimer) clearTimeout(updateTimer);
     if (trayController) trayController.destroy();
   });
 }
@@ -1274,6 +1329,6 @@ start();
 module.exports = {
   announceMissed, // for the tests
   warmAlert, // for the tests
-  handleAction, getEngine: () => engine, getRoutineEngine: () => routineEngine, getService: () => service, getRecovery: () => recovery,
+  handleAction, getEngine: () => engine, getRoutineEngine: () => routineEngine, getService: () => service, getUpdater: () => updater, getRecovery: () => recovery,
   getTaskbarTheme: () => taskbarTheme, // for the tests: the reader of the taskbar's mode
 };

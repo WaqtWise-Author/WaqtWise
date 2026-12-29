@@ -44,7 +44,7 @@ grid, your day is split into <strong>five zones</strong> (Fajr to Dhuhr, Dhuhr t
 Fajr). You add tasks, and each task lands in the right zone by itself, so you always see how much room you have
 before the next prayer.</p>
 <ul>
-<li>Works <strong>without internet</strong>. Prayer times are calculated on your computer.</li>
+<li>Works <strong>without internet</strong>. Prayer times are calculated on your computer. Only updates use the internet, when you ask for them.</li>
 <li>Everything stays <strong>on your computer</strong>. No account, no sign-in, no tracking. See <a href="privacy.html">PRIVACY</a>.</li>
 <li>English and Arabic (full right-to-left), light and dark themes.</li>
 <li>Free and open source under the GNU GPL v3 or later. See <a href="notice.html">NOTICE</a>.</li>
@@ -345,7 +345,7 @@ Late tasks). Tasks ticked in very old versions have no tick time and are not cou
 </tr>
 <tr>
 <td><strong>Application</strong></td>
-<td><strong>Start with Windows</strong>, the background message, theme (system, light or dark), <strong>Tray Icon</strong> (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself), <strong>Scroll Bars</strong> (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works), first day of the week, <strong>late tasks</strong> (after how long a ticked task counts as late) and working days (used by "last working day" repeats).</td>
+<td><strong>Updates</strong> (see section 13), <strong>Start with Windows</strong>, the background message, theme (system, light or dark), <strong>Tray Icon</strong> (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself), <strong>Scroll Bars</strong> (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works), first day of the week, <strong>late tasks</strong> (after how long a ticked task counts as late) and working days (used by "last working day" repeats).</td>
 </tr>
 <tr>
 <td><strong>Daily View</strong></td>
@@ -380,7 +380,8 @@ Changing it can move such tasks to other weeks.</p>
 <h2 id="11-your-data-backups-and-privacy">11. Your Data, Backups and Privacy</h2>
 <ul>
 <li>Everything is stored <strong>only on your computer</strong>, in the app's data folder
-  (<code>%APPDATA%\WaqtWise</code>, files <code>data.json</code> and <code>state.json</code>). WaqtWise does not use the network.</li>
+  (<code>%APPDATA%\WaqtWise</code>, files <code>data.json</code> and <code>state.json</code>). WaqtWise uses the internet only for updates, and only
+  when you ask (see section 13).</li>
 <li><strong>Export Data</strong> (Settings → Data) saves a backup file. <strong>Import Data</strong> restores one;
   it replaces what is in the app, so export first if unsure. Backups also carry the saved statistics, so they
   move with you to another computer. Both export and import accept portable backups up to 32 MiB.</li>
@@ -408,8 +409,14 @@ Changing it can move such tasks to other weeks.</p>
 </ul>
 <h2 id="13-updating-and-uninstalling">13. Updating and Uninstalling</h2>
 <ul>
-<li><strong>Update:</strong> WaqtWise does not update itself (it never connects to the internet). Download the newer installer
-  from the <a href="#repo:releases">releases page</a> and run it. Your tasks and settings are kept.</li>
+<li><strong>Update from inside WaqtWise</strong> (in versions after 1.7.3): Settings → Application → <strong>Check for Updates</strong>. If there is a newer
+  version, its number and what is new are shown. Press <strong>Download the Update</strong> (you can keep working meanwhile), then
+  <strong>Restart and Update</strong>: WaqtWise closes, updates and opens again. Your tasks and settings are kept. Nothing is downloaded
+  or installed until you press the button; an update that was downloaded and not installed is offered again after the next check.</li>
+<li><strong>Check once a day</strong> (off at first): WaqtWise asks GitHub by itself once a day and shows a notification when there is a newer version.
+  It still downloads nothing by itself. With this off, WaqtWise uses the internet only when you press the buttons.</li>
+<li><strong>Update by hand:</strong> download the newer installer from the <a href="#repo:releases">releases page</a> and run it. This is the way
+  from 1.7.3 or earlier.</li>
 <li><strong>Uninstall:</strong> Windows Settings → Apps → WaqtWise → Uninstall. It asks whether to delete your data too;
   choose <strong>No</strong> to keep it for a later reinstall.</li>
 </ul>
@@ -440,6 +447,10 @@ Changing it can move such tasks to other weeks.</p>
 <tr>
 <td>The window disappeared</td>
 <td>It is in the tray. Click the tray icon.</td>
+</tr>
+<tr>
+<td>The update check or download fails</td>
+<td>Check the internet connection and try again later. A company network may block GitHub. You can always download the installer from the <a href="#repo:releases">releases page</a>.</td>
 </tr>
 <tr>
 <td>After Windows starts, the window only flashes in the taskbar</td>

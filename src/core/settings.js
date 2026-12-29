@@ -199,6 +199,7 @@ const DEFAULT_SETTINGS = {
   hijriAdjustment: 0, // -1, 0 or +1 day
   // Application
   startWithWindows: false,
+  autoUpdateCheck: false, // ask GitHub once a day for a newer version; off: only when the person presses the button
   showBackgroundMessage: true, // the "still running in the background" message on first close
   backgroundMessageShown: false,
   welcomeShown: false, // the first-run "choose your city" screen
@@ -294,7 +295,7 @@ function validateSettings(settings) {
   if ('trayIcon' in s && !TRAY_ICONS.includes(s.trayIcon)) errors.push(t('Choose the normal or the monochrome tray icon'));
   if ('alertAppearance' in s) errors.push(...validateAppearance(s.alertAppearance));
   if ('alertBackground' in s) errors.push(...validateAlertBackground(s.alertBackground));
-  for (const key of ['notificationsEnabled', 'soundEnabled', 'zoneStartNotifications', 'startWithWindows', 'showBackgroundMessage', 'backgroundMessageShown', 'welcomeShown', 'fullScreenAlerts', 'fullScreenDefaultForNewTasks', 'alertSoundRepeat', 'useCustomCity', 'collapseZones', 'showPageScrollbar', 'showListScrollbars']) {
+  for (const key of ['notificationsEnabled', 'soundEnabled', 'zoneStartNotifications', 'startWithWindows', 'autoUpdateCheck', 'showBackgroundMessage', 'backgroundMessageShown', 'welcomeShown', 'fullScreenAlerts', 'fullScreenDefaultForNewTasks', 'alertSoundRepeat', 'useCustomCity', 'collapseZones', 'showPageScrollbar', 'showListScrollbars']) {
     if (key in s && typeof s[key] !== 'boolean') errors.push(`${key} must be on or off`);
   }
   return errors;

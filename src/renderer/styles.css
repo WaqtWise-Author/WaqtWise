@@ -131,7 +131,7 @@ body {
 
 /* ---- Scroll bars (Settings, Application): hidden unless switched on; scrolling itself always works ---- */
 :root:not([data-page-scrollbar]) { scrollbar-width: none; }
-:root:not([data-list-scrollbars]) :is(.overlay, .drawer, .welcome, .city-results, .skip-list) { scrollbar-width: none; }
+:root:not([data-list-scrollbars]) :is(.overlay, .drawer, .welcome, .city-results, .skip-list, .update-notes) { scrollbar-width: none; }
 /* The dark layer of a dialog does not cover the bars at the side of the window, so they get dark colors of their own. */
 :root:has(.overlay), .overlay { scrollbar-color: light-dark(#444649, #4d4f54) light-dark(#77797e, #191c20); }
 :root:has(.overlay) body, .dialog { scrollbar-color: auto; }
@@ -876,6 +876,12 @@ html[dir="rtl"] .task-notes { text-align: right; }
 .routine-time.silent:disabled:hover { background: var(--warn-bg); }
 .skip-list { max-height: 160px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; }
 .routine-times[hidden] { display: none; }
+
+/* ---- Updates (Settings) ---- */
+.update-box { margin-bottom: 14px; }
+.update-box .meter { max-width: 420px; }
+.update-status { margin: 0 0 10px; }
+.update-notes { max-width: 640px; max-height: 220px; overflow: auto; margin: 0 0 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); white-space: pre-line; line-height: 1.6; }
 
 /* ---- Pictures behind the full-screen alert (Settings, 1.4.0) ---- */
 .bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-width: 560px; }

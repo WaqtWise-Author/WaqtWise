@@ -45,7 +45,7 @@ A single "unknown" or a very rare false alarm from one engine can happen with ne
 
 ## Other Things Worth Knowing
 
-- The app does not connect to the internet and needs no administrator rights.
+- The app uses the internet only for updates, when you ask for them, and needs no administrator rights.
 - All the source code is public. You can read it, or build the installer yourself (see
   [DEVELOPMENT](DEVELOPMENT.md)). The release installer is built by an automatic GitHub workflow from the public code.
 - If your antivirus quarantines the file, please [report it](../../../issues/new/choose) so that we can ask the

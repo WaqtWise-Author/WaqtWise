@@ -144,17 +144,30 @@ test('workflows: release is manual and safe, the others may run on push', () => 
   assert.ok(release.includes('package.json'), 'the version is checked against package.json');
 });
 
-test('privacy statement matches what the app does: no network use in the app code', () => {
+test('privacy statement matches what the app does: only the update check may use the network', () => {
   const hits = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) {
       const p = `${d}/${e.name}`;
       if (e.isDirectory()) walk(p);
       else if (/\.(js|html)$/.test(e.name) && !/world-cities/.test(e.name)) {
-        if (/\bfetch\(|XMLHttpRequest|net\.request|require\('https?'\)|autoUpdater/.test(read(p))) hits.push(p);
+        if (/\bfetch\(|XMLHttpRequest|net\.request|require\('https?'\)|autoUpdater|electron-updater/.test(read(p))) hits.push(p);
       }
     }
   };
   walk('src');
-  assert.deepEqual(hits, [], 'the app code makes no network requests');
+  assert.deepEqual(hits, ['src/main/updater.js'], 'no other file makes network requests');
+  assert.equal(require('../src/core').DEFAULT_SETTINGS.autoUpdateCheck, false, 'the automatic check is off until the person switches it on');
+  assert.match(read('PRIVACY.md'), /Check for Updates/);
+  for (const f of ['README.md', 'SECURITY.md', 'PRIVACY.md', 'docs/USER_GUIDE.md', 'docs/WINDOWS_WARNING.md', 'site/index.html']) {
+    assert.ok(!/never connects? to the internet|does not connect to the internet|does not use the network|never updates itself|No network access|no update check/i.test(read(f)), `${f} has no promise that is no longer true`);
+  }
+});
+
+test('a release carries the files the app looks for when it updates', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.deepEqual(pkg.build.publish, { provider: 'github', owner: 'WaqtWise-Author', repo: 'WaqtWise' });
+  assert.ok(pkg.dependencies['electron-updater'], 'it ships inside the app');
+  const release = read('.github/workflows/release.yml');
+  assert.ok(release.includes('dist/latest.yml') && release.includes('.exe.blockmap'));
 });

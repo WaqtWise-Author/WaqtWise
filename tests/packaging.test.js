@@ -89,7 +89,7 @@ test('uninstaller asks whether to keep or delete the data, but never during an u
 });
 
 test('everything the app loads while running is inside src/ or an installed dependency', () => {
-  const allowed = new Set([...builtinModules, 'electron', 'adhan']);
+  const allowed = new Set([...builtinModules, 'electron', 'adhan', 'electron-updater']);
   const files = listFiles(path.join(root, 'src'), '.js');
   assert.ok(files.length >= 15);
   for (const file of files) {

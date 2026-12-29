@@ -94,10 +94,16 @@ async function openApp({ playwright, service, colorScheme = 'light', width = 110
       removeCustomSound: async (id) => window.__sounds('remove', id),
       getCustomSoundData: async () => null,
       getAlertPreviewPicture: async () => null,
+      // Updates: a step sets window.__updateAnswers = { check, download, install }: the states the main process would answer with.
+      getUpdateState: async () => window.__updateNow || { status: 'idle', version: '', notes: '', percent: 0, problem: '' },
+      checkForUpdates: async () => window.__updateStep('check'),
+      downloadUpdate: async () => window.__updateStep('download'),
+      installUpdate: async () => window.__updateStep('install'),
       resumePause: async () => ({ reminders: null, routines: null }),
       pageDimmed: (dialogs) => { (window.__dimmed = window.__dimmed || []).push(dialogs); },
       on: (channel, cb) => { (window.__handlers = window.__handlers || {})[channel] = cb; },
     };
+    window.__updateStep = (step) => { (window.__calls = window.__calls || []).push(`update-${step}`); return (window.__updateNow = window.__updateAnswers[step]); };
     window.__pictureList = (list) => list.map((x) => ({ ...x, thumb: window.__samplePicture(x.name === 'Hills' ? ['#0e7490', '#67e8f9'] : ['#1e3a8a', '#f59e0b']) }));
     window.__samplePicture = ([top, bottom]) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='320' height='200'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${top}'/><stop offset='1' stop-color='${bottom}'/></linearGradient></defs><rect width='320' height='200' fill='url(#g)'/><circle cx='220' cy='110' r='28' fill='#fde68a'/><path d='M0 150 L80 100 L150 140 L230 90 L320 130 L320 200 L0 200Z' fill='#1f1235'/></svg>`)}`;
   }, { splashMs: keepSplash ? null : 300, startMs: stallFirstBootstrap ? 400 : null });

@@ -1,5 +1,15 @@
 # WaqtWise — Project Context
 
+## Updates from inside the app (after 1.7.3)
+
+Asked for by the owner on 29 December 2026, who chose a button plus an automatic daily check that is **off at first** (rather than on), to keep the privacy promise and the statement in the code signing policy ("unless specifically requested by the user").
+
+- `src/main/updater.js` is a state machine around `electron-updater` and the only file allowed to use the network (`tests/docs.test.js`). Check, download and install are separate presses. `autoInstallOnAppQuit` is off. The library is loaded at the first check. Its persistent per-computer id (`x-user-staging-id`) is overwritten with zeros.
+- `main.js` (`startUpdates`) asks one minute after the start and then hourly whether a day has passed; the last check is in `update.json`. `autoUpdateCheck` is kept from this computer on import and restore.
+- `src/renderer/updates.js` draws the row in Settings. Release notes are turned into plain text.
+- `package.json` `build.publish` makes electron-builder write `latest.yml` and `app-update.yml`; `release.yml` checks and uploads `latest.yml` and the blockmap. Releases up to 1.7.3 have no `latest.yml`, so a build that is newer than every published release reports *Could not check* until the first release with it is published.
+- When signing is added, `latest.yml` must be written again after signing. Checklist item 60 needs Windows and two releases.
+
 ## Pomodoro removed (after 1.7.3)
 
 The owner asked for it on 28 December 2026, to drop features that are not used. Its three source files (`src/core/pomodoro.js`, `src/main/planner/pomodoros.js`, `src/renderer/pomodoro.js`), its test file, page, top-bar chip, tray lines, alerts, Statistics card and background choice are gone. `nextPrayerAfter`, which the tray's Next Prayer line uses, moved to `src/main/planner/day-view.js`. Old data and exports still load: `REMOVED_STATS_CHARTS` in `src/core/settings.js` drops only the removed card, because one unknown id would otherwise reset the whole `statsCharts` choice (`tests/pomodoro-removed.test.js`). Pomodoro notes in sections 10 to 14 and in Appendix A are history.
@@ -104,7 +114,7 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 | `svc` | Method plus argument array. `PUBLIC_METHODS` in `src/main/service.js` includes bootstrap, day/stats/upcoming, task editing and details, city search, settings/categories, backups, free tasks, routines, missed alerts, undo and save status. `checkRequest` validates allowlisting and selected identifier/date fields. |
 | Native/renderer IPC | Separate import/export, own sounds (`add-custom-sounds`, `remove-custom-sound`, `custom-sound-data`; the alert page has `alert-sound`; all by id and only for listed sounds, 1.7.0), image selection, previews, test notification, pause/resume, page status/recovery and diagnostics handlers in `src/main/main.js`. Main sends change notifications when planner data or a timer changes. |
 | `waqtwise://` | Packaged protocol registered for OS navigation from notifications and app actions. The main process handles supported actions, including launching or focusing the app. Windows login, tray, notifications and display alerts use Electron. |
-| Network | Prayer and city logic is implemented locally. Site hosting and release downloads are represented in build/release material. No hosted planner API, user authentication flow or remote synchronization is in the source. |
+| Network | The update check (see the top of this file) is the only use of the network. Prayer and city logic is implemented locally. Site hosting and release downloads are represented in build/release material. No hosted planner API, user authentication flow or remote synchronization is in the source. |
 
 ## 8. Configuration and environment
 

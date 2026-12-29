@@ -1183,7 +1183,7 @@ async function setTime(page, hour, minute, ampm) {
     const hc = service.getSettings().alertAppearance;
     assert.deepEqual([hc.backgroundColor, hc.name.uppercase, hc.name.size, hc.notes.show, hc.show.zone], ['#000000', true, 96, true, true]);
 
-    assert.equal(await page.$$eval('input.onoff', (els) => els.length), 10, 'every single yes/no setting is the same on/off switch');
+    assert.equal(await page.$$eval('input.onoff', (els) => els.length), 11, 'every single yes/no setting is the same on/off switch');
     assert.equal(await page.$$eval('.settings-nav-btn', (els) => els.length), await page.$$eval('.settings-section', (els) => els.length), 'the index has one button for each section');
     await page.click('.settings-nav-btn:text-is("Data")');
     await page.waitForFunction(() => document.querySelector('#settings-9').getBoundingClientRect().top < window.innerHeight - 100);
@@ -2067,6 +2067,59 @@ async function setTime(page, hour, minute, ampm) {
     await p.waitForFunction(() => (window.__calls || []).includes('openLogsFolder'));
     assert.deepEqual(realErrors(a.errors), []);
     await a.browser.close();
+  });
+
+  await step('Settings: Updates: check, what is new as plain text, download with its progress, install; the daily check is off at first', async () => {
+    const service = createService();
+    const m = await openApp({ playwright, service, executablePath, width: 1200, height: 900 });
+    const p = m.page;
+    await p.click('#menu-btn');
+    await p.click('.drawer-item:has-text("Settings")');
+    await p.waitForSelector('#update-check');
+    assert.equal(service.getSettings().autoUpdateCheck, false);
+    const state = (extra) => ({ status: 'idle', version: '9.0.0', notes: '', percent: 0, problem: '', ...extra });
+    const answers = (a) => p.evaluate((x) => { window.__updateAnswers = x; }, a);
+    await answers({ check: state({ status: 'error', problem: 'offline' }) });
+    await p.focus('#update-check');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#update-box .errors');
+    assert.match(await p.textContent('#update-box'), /No internet connection/);
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'update-check', 'the keyboard stays on the button');
+    await answers({
+      check: state({ status: 'available', notes: 'New\n• <b>Not bold</b>' }), download: state({ status: 'ready', percent: 100 }), install: state({ status: 'ready' }),
+    });
+    await p.click('#update-check');
+    await p.waitForSelector('#update-download');
+    assert.equal(await p.textContent('.update-notes'), 'New\n• <b>Not bold</b>', 'the notes are text, never HTML');
+    await shot(p, 'settings-update-available');
+    await p.evaluate((s) => window.__handlers['update-changed'](s), state({ status: 'downloading', percent: 42 }));
+    assert.equal(await p.getAttribute('#update-box [role="progressbar"]', 'aria-valuenow'), '42');
+    assert.equal(await p.$('#update-download'), null, 'no second download');
+    await shot(p, 'settings-update-downloading');
+    await p.evaluate((s) => window.__handlers['update-changed'](s), state({ status: 'available', problem: 'download' }));
+    assert.match(await p.textContent('#update-box .errors'), /did not finish/);
+    await p.click('#update-download');
+    await p.waitForSelector('#update-install');
+    // Leaving the page and coming back keeps the update that is ready
+    await p.evaluate(() => WW.showDaily());
+    await p.waitForSelector('.zone');
+    await p.evaluate(() => window.__handlers['show-settings']());
+    await p.waitForSelector('#update-install');
+    await p.waitForFunction(() => { const r = document.querySelector('#update-box').getBoundingClientRect(); return r.top > 0 && r.bottom < window.innerHeight; }); // the notification leads to the update itself
+    await p.click('#update-install');
+    assert.deepEqual(await p.evaluate(() => window.__calls.filter((c) => c.startsWith('update-'))), ['update-check', 'update-check', 'update-download', 'update-install']);
+    await p.click('.settings-row:has(#update-box) [role="switch"], .settings-row:has(#update-box) input[type="checkbox"]');
+    await p.waitForTimeout(150);
+    assert.equal(service.getSettings().autoUpdateCheck, true);
+    // Arabic
+    service.saveSettings({ language: 'ar' });
+    await p.evaluate(() => { window.__updateNow = { status: 'available', version: '9.0.0', notes: 'New\n• Something', percent: 0, problem: '' }; });
+    await p.evaluate(async () => { await WW.reloadEverything(); await WW.showSettings(); });
+    await p.waitForSelector('#update-download');
+    assert.equal(await p.textContent('#update-download'), 'تنزيل التحديث');
+    await shot(p, 'ar-settings-update');
+    assert.deepEqual(realErrors(m.errors), []);
+    await m.browser.close();
   });
 
   await step('Settings: the Tray Icon choice (Normal / Monochrome) is saved', async () => {

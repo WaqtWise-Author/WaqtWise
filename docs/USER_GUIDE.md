@@ -31,7 +31,7 @@ grid, your day is split into **five zones** (Fajr to Dhuhr, Dhuhr to Asr, Asr to
 Fajr). You add tasks, and each task lands in the right zone by itself, so you always see how much room you have
 before the next prayer.
 
-- Works **without internet**. Prayer times are calculated on your computer.
+- Works **without internet**. Prayer times are calculated on your computer. Only updates use the internet, when you ask for them.
 - Everything stays **on your computer**. No account, no sign-in, no tracking. See [PRIVACY](../PRIVACY.md).
 - English and Arabic (full right-to-left), light and dark themes.
 - Free and open source under the GNU GPL v3 or later. See [NOTICE](../NOTICE.md).
@@ -258,7 +258,7 @@ Open the menu → **Settings**. A row of buttons at the top jumps to each sectio
 | **Language** | English or العربية, applied immediately. Your own text (task names, notes, your categories) is never translated. Numbers always use 0123456789. |
 | **Prayer Times** | Country and city (or a custom city), calculation method (12 are offered), minutes to add or subtract for each prayer, and the Hijri date adjustment. |
 | **Reminders & Notifications** | Windows notifications on/off, a sound, the default reminder time (10 minutes before), the snooze length, an optional notification at the start of each zone, and a **Send a Test Notification** button. |
-| **Application** | **Start with Windows**, the background message, theme (system, light or dark), **Tray Icon** (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself), **Scroll Bars** (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works), first day of the week, **late tasks** (after how long a ticked task counts as late) and working days (used by "last working day" repeats). |
+| **Application** | **Updates** (see section 13), **Start with Windows**, the background message, theme (system, light or dark), **Tray Icon** (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself), **Scroll Bars** (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works), first day of the week, **late tasks** (after how long a ticked task counts as late) and working days (used by "last working day" repeats). |
 | **Daily View** | Which details each task row shows (with *Show Everything*, *Standard* and *Name Only* presets and a live preview), and whether empty and finished zones are collapsed. |
 | **Full-Screen Reminder** | Whether new tasks get it, which screens, colours, font, name and note sizes, details and buttons shown, and ready-made looks. |
 | **Sounds** | The sound for finishing a task and for the full-screen alert (or off), and **My Sounds**: your own sound files. |
@@ -279,7 +279,8 @@ Changing it can move such tasks to other weeks.
 ## 11. Your Data, Backups and Privacy
 
 - Everything is stored **only on your computer**, in the app's data folder
-  (`%APPDATA%\WaqtWise`, files `data.json` and `state.json`). WaqtWise does not use the network.
+  (`%APPDATA%\WaqtWise`, files `data.json` and `state.json`). WaqtWise uses the internet only for updates, and only
+  when you ask (see section 13).
 - **Export Data** (Settings → Data) saves a backup file. **Import Data** restores one;
   it replaces what is in the app, so export first if unsure. Backups also carry the saved statistics, so they
   move with you to another computer. Both export and import accept portable backups up to 32 MiB.
@@ -308,8 +309,14 @@ More: [PRIVACY](../PRIVACY.md) and the technical [data format](DATA_FORMAT.md).
 
 ## 13. Updating and Uninstalling
 
-- **Update:** WaqtWise does not update itself (it never connects to the internet). Download the newer installer
-  from the [releases page](../../../releases) and run it. Your tasks and settings are kept.
+- **Update from inside WaqtWise** (in versions after 1.7.3): Settings → Application → **Check for Updates**. If there is a newer
+  version, its number and what is new are shown. Press **Download the Update** (you can keep working meanwhile), then
+  **Restart and Update**: WaqtWise closes, updates and opens again. Your tasks and settings are kept. Nothing is downloaded
+  or installed until you press the button; an update that was downloaded and not installed is offered again after the next check.
+- **Check once a day** (off at first): WaqtWise asks GitHub by itself once a day and shows a notification when there is a newer version.
+  It still downloads nothing by itself. With this off, WaqtWise uses the internet only when you press the buttons.
+- **Update by hand:** download the newer installer from the [releases page](../../../releases) and run it. This is the way
+  from 1.7.3 or earlier.
 - **Uninstall:** Windows Settings → Apps → WaqtWise → Uninstall. It asks whether to delete your data too;
   choose **No** to keep it for a later reinstall.
 
@@ -326,6 +333,7 @@ More: [PRIVACY](../PRIVACY.md) and the technical [data format](DATA_FORMAT.md).
 | Clicking a notification does not open WaqtWise | Please [report it](../../../issues/new/choose). |
 | The full-screen alert is hidden by a game or video | The program runs in exclusive full-screen. Use its windowed or borderless mode. |
 | The window disappeared | It is in the tray. Click the tray icon. |
+| The update check or download fails | Check the internet connection and try again later. A company network may block GitHub. You can always download the installer from the [releases page](../../../releases). |
 | After Windows starts, the window only flashes in the taskbar | Click it. If it keeps happening, please report it. |
 | Prayer times look wrong | Check the city and calculation method, then adjust minutes for the prayer that differs. |
 | A task shows "Backup Start Time" | It follows another task that is not on that day. Change the task it follows, or accept the backup time. |

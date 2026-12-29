@@ -1012,6 +1012,12 @@
       });
       window.api.on('pause-changed', (state) => WW.refreshPauseBanner(state));
       window.api.on('show-routines', () => { if (!anyDialogOpen()) WW.showRoutines(); });
+      window.api.on('show-settings', async () => { // the notification about an update: straight to the Updates row
+        if (anyDialogOpen()) return;
+        await WW.showSettings();
+        const box = document.getElementById('update-box');
+        if (box) box.scrollIntoView({ block: 'center' });
+      });
       window.api.on('open-task', ({ taskId, dateKey }) => {
         if (taskId && dateKey) WW.openTaskDetails({ taskId, dateKey });
         else WW.showDay(WW.state.todayKey);
