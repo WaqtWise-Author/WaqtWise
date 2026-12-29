@@ -3,7 +3,7 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
-## Next version (not released yet)
+## 1.13.0
 
 Changed
 - **Statistics starts with the important charts only**: Completion Rate, Current Streak and Done on Time at the top, then Done vs Planned, By Zone, Needs attention and the month as a heat map. All the others are one click away in **Manage**.

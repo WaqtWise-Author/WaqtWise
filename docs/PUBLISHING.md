@@ -41,7 +41,7 @@ started by hand.
 ## 4. First Release
 
 1. Set the new version with one command: `node tools/set-version.js 1.2.0` (it changes `package.json`, `package-lock.json`, the examples in the guides and templates, the website and adds an empty section to `docs/CHANGELOG.md` to fill in). Then run `python3 tools/build-site.py` and `node --test tests/version.test.js`: the test fails if anything disagrees. Every change that users will notice gets a new version (patch for fixes, minor for new features), never reuse a version that was already released.
-2. **Actions → Release → Run workflow** with the version (e.g. `1.12.0`). It builds the installer and creates a
+2. **Actions → Release → Run workflow** with the version (e.g. `1.13.0`). It builds the installer and creates a
    **draft** release with the installer, `SHA256SUMS.txt`, release notes, and the two files the app needs to update itself:
    `latest.yml` (the version and checksum) and the `.blockmap` (so only the changed parts are downloaded). **Do not delete
    them, and do not replace the installer by hand**: the app refuses a file that does not match `latest.yml`.

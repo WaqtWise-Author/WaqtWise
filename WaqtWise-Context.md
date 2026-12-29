@@ -1,6 +1,6 @@
 # WaqtWise — Project Context
 
-## Statistics starts short (after 1.12.0)
+## Statistics starts short (1.13.0)
 
 The owner found every chart at once too much and chose 3 numbers and 4 charts from a proposal (29 December 2026). `DEFAULT_STATS_CHARTS` in `src/core/settings.js` (repeated in `src/renderer/stats.js`, a test compares them) is the default; a new chart is not added to it by itself. `shortStatsCharts` moves an untouched old full list to it once, marked by `settings.statsShort`.
 
