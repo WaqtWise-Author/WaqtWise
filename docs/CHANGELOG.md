@@ -3,7 +3,7 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
-## Next version (not released yet)
+## 1.8.0
 
 New
 - **Update from inside WaqtWise (Settings → Application → Updates).** **Check for Updates** asks GitHub for the newest version and shows what is new; **Download the Update** and **Restart and Update** are separate buttons, so nothing is downloaded or installed without you. Your tasks and settings stay.

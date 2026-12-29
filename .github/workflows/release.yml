@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, exactly as in package.json (for example 1.7.3)"
+        description: "Version to release, exactly as in package.json (for example 1.8.0)"
         required: true
         type: string
 

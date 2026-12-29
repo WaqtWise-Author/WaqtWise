@@ -1,6 +1,6 @@
 # WaqtWise — Project Context
 
-## Updates from inside the app (after 1.7.3)
+## Updates from inside the app (1.8.0)
 
 Asked for by the owner on 29 December 2026, who chose a button plus an automatic daily check that is **off at first** (rather than on), to keep the privacy promise and the statement in the code signing policy ("unless specifically requested by the user").
 
@@ -10,7 +10,7 @@ Asked for by the owner on 29 December 2026, who chose a button plus an automatic
 - `package.json` `build.publish` makes electron-builder write `latest.yml` and `app-update.yml`; `release.yml` checks and uploads `latest.yml` and the blockmap. Releases up to 1.7.3 have no `latest.yml`, so a build that is newer than every published release reports *Could not check* until the first release with it is published.
 - When signing is added, `latest.yml` must be written again after signing. Checklist item 60 needs Windows and two releases.
 
-## Pomodoro removed (after 1.7.3)
+## Pomodoro removed (1.8.0)
 
 The owner asked for it on 28 December 2026, to drop features that are not used. Its three source files (`src/core/pomodoro.js`, `src/main/planner/pomodoros.js`, `src/renderer/pomodoro.js`), its test file, page, top-bar chip, tray lines, alerts, Statistics card and background choice are gone. `nextPrayerAfter`, which the tray's Next Prayer line uses, moved to `src/main/planner/day-view.js`. Old data and exports still load: `REMOVED_STATS_CHARTS` in `src/core/settings.js` drops only the removed card, because one unknown id would otherwise reset the whole `statsCharts` choice (`tests/pomodoro-removed.test.js`). Pomodoro notes in sections 10 to 14 and in Appendix A are history.
 
@@ -18,7 +18,7 @@ The owner asked for it on 28 December 2026, to drop features that are not used. 
 
 See docs/Windows-Performance.ar.md for the measured scope, Windows checks and UI proposal. Run node tools/desktop-benchmark.js with an optional source directory for the previous version. No version or data schema bump. The proposed Daily View is a separate prototype.
 
-## Monochrome tray icon (after 1.7.3)
+## Monochrome tray icon (1.8.0)
 
 The owner chose a ring in five parts (the five zones) with clock hands, white and black, in place of the one-colour W. Only the eight `src/main/tray-icon-white*.png` and `tray-icon-black*.png` files changed. Each size is drawn on its own pixel grid; the coloured icon keeps the W.
 
