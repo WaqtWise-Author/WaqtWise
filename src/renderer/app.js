@@ -487,7 +487,10 @@
     press = mine;
     setTimeout(mine.end, 1500);
   }, true);
-  for (const type of ['pointerup', 'pointercancel', 'dragstart']) document.addEventListener(type, () => { if (press) setTimeout(press.end, 0); }, true); // (the click comes right after the release)
+  // The click comes right after the release and ends the wait. The timer is for a release without one (the browser may hold timers
+  // back for a while after a press, so it is only the second way).
+  window.addEventListener('click', () => { if (press) press.end(); });
+  for (const type of ['pointerup', 'pointercancel', 'dragstart']) document.addEventListener(type, () => { if (press) setTimeout(press.end, 0); }, true);
 
   // Only the newest request may draw: an older answer that arrives late must not replace the day the person chose.
   WW.showDay = async function showDay(key) {
