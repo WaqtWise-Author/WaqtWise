@@ -216,6 +216,10 @@
   & :is(.date-pop-days, .date-pop-months) { padding: 10px 10px 0; }
   & .date-pop button { border-radius: 6px; }
   & .date-pop-foot { margin: 8px 0 10px; }
+  & .date-pop.time-pop { width: 280px; }
+  & .time-pop .date-pop-head { margin-bottom: 12px; }
+  & .time-pop .date-pop-foot { margin: 12px 10px 10px; }
+  & .time-half { border-radius: 8px; }
   & .drawer-item.on { background: var(--text); color: var(--bg); }
   & .cols-dialog .dialog-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; padding: 22px; background: var(--zf, var(--text)); color: var(--zon, var(--bg)); }
   & .cols-dialog .dialog-header h2 { font-size: 36px; line-height: 1.05; }

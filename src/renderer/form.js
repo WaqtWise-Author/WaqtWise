@@ -22,30 +22,6 @@
     return list.includes(value) ? list.filter((v) => v !== value) : [...list, value].sort((a, b) => a - b);
   }
 
-  // ---- 12-hour time picker: hour, minute, AM/PM ----------------------------------------------------------
-
-  WW.timePicker = function timePicker(value24, onChange) {
-    let [hh, mm] = value24.split(':').map(Number);
-    const hourSel = h('select', { class: 'sel-auto', 'aria-label': T('Hour') });
-    for (let i = 1; i <= 12; i++) hourSel.appendChild(h('option', { value: i, text: String(i) }));
-    const minSel = h('select', { class: 'sel-auto', 'aria-label': T('Minute') });
-    for (let i = 0; i < 60; i++) minSel.appendChild(h('option', { value: i, text: String(i).padStart(2, '0') }));
-    const ampmSel = h('select', { class: 'sel-auto', 'aria-label': T('AM or PM') }, h('option', { value: 'AM', text: T('AM') }), h('option', { value: 'PM', text: T('PM') }));
-
-    hourSel.value = String(hh % 12 === 0 ? 12 : hh % 12);
-    minSel.value = String(mm);
-    ampmSel.value = hh >= 12 ? 'PM' : 'AM';
-
-    function emit() {
-      let hour = Number(hourSel.value) % 12;
-      if (ampmSel.value === 'PM') hour += 12;
-      const text = `${String(hour).padStart(2, '0')}:${String(Number(minSel.value)).padStart(2, '0')}`;
-      onChange(text);
-    }
-    [hourSel, minSel, ampmSel].forEach((s) => s.addEventListener('change', emit));
-    return h('span', { class: 'row tight' }, hourSel, h('span', { text: ':' }), minSel, ampmSel);
-  };
-
   function offsetLabel(n) {
     if (n === 0) return T('At Start Time');
     if (n % 1440 === 0) return TP(n / 1440, '{n} day before', '{n} days before');
@@ -176,7 +152,7 @@
       startBox.appendChild(toggle);
 
       if (mode === 'fixed') {
-        startBox.appendChild(h('div', { class: 'row', style: { marginTop: '10px' } }, WW.timePicker(f.start.time, (t) => { f.start.time = t; changed(); })));
+        startBox.appendChild(h('div', { class: 'row', style: { marginTop: '10px' } }, WW.timePicker(f.start.time, (t) => { f.start.time = t; changed(); }, { label: T('Start Time') })));
       } else if (mode === 'prayer') {
         const prayerSel = h('select', { class: 'sel-auto', 'aria-label': T('Prayer'), onchange: (e) => { f.start.prayer = e.target.value; changed(); } },
           PRAYERS().map(([key, label]) => h('option', { value: key, text: label, selected: f.start.prayer === key })));
@@ -208,7 +184,7 @@
         startBox.appendChild(h('div', { style: { marginTop: '8px' } }, taskSel));
         startBox.appendChild(h('div', { class: 'row', style: { marginTop: '10px' } },
           h('span', { class: 'hint', text: T('Backup start time, used on days when that task is not there:') }),
-          WW.timePicker(f.start.fallbackTime, (t) => { f.start.fallbackTime = t; changed(); })));
+          WW.timePicker(f.start.fallbackTime, (t) => { f.start.fallbackTime = t; changed(); }, { label: T('Backup Start Time') })));
       }
       renderDate();
     }

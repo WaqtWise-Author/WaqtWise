@@ -3,6 +3,7 @@
 ## Date fields and moving between the days (1.11.0)
 
 - `src/renderer/date-picker.js` opens the app's own calendar (`.date-pop`, a `popover="manual"` in the top layer) for every `<input type="date">`, by one listener on the document; new date fields need nothing. The field stays the browser's own, and a chosen day arrives as `input` and `change`. `WW.calendarOpen()` keeps the page from being redrawn under it.
+- `src/renderer/time-picker.js` (after 1.11.0): `WW.timePicker(value, onChange, { id, label })` is the only time field: a text field and the face of a clock (`.date-pop.time-pop`), the owner's choice from three drawings. Its `value` is always a real "HH:MM". `WW.placePop` places both boxes.
 - `parts.nav` (`.day-nav` in `app.js`): the date, `‹ Today ›` and the seven days as one block, the owner's choice from drawings. It replaced `parts.weekStrip` and `parts.actions`.
 - Sky: `--pill*` are the colors of the buttons that stand on the sky; at night (`data-sky='5'`) they are white.
 
@@ -95,7 +96,7 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 | `src/core/settings.js`, `data.js`, `limits.js`, `i18n*.js`, `stats.js`, `prayer-trends.js` | Data codecs, defaults, localization, bounds and derived historical views. |
 | `src/main/planner` | (`custom-sounds.js`, 1.7.0: sound list and which sound an alert rings with.) Service methods for day view, form previews/edits, free tasks, routines, categories/settings, history, missed alerts, backgrounds, data transfer and undo. |
 | `src/main` | Entry point, filesystem, IPC, recovery, tray, backgrounds, `sound-files.js` (the person's sound files, 1.7.0), toast and full-screen window controllers. |
-| `src/renderer` | (`date-picker.js`, 1.11.0: the calendar of the date fields.) (`splash-boot.js`, 1.7.1: the splash's theme and language before the first frame.) Daily planner, form, settings, statistics, free tasks, routines, alert and city-picker views plus assets. |
+| `src/renderer` | (`date-picker.js`, `time-picker.js`: the calendar and the clock of the date and time fields.) (`splash-boot.js`, 1.7.1: the splash's theme and language before the first frame.) Daily planner, form, settings, statistics, free tasks, routines, alert and city-picker views plus assets. |
 | `tests`, `tools`, `.github/workflows` | Unit and service tests, frontend harness, generators, version tooling and CI/release/site automation. |
 | `site`, `docs`, `build` | Static bilingual site and source guides, version/release notes, Windows installer configuration and icon. |
 

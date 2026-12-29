@@ -58,9 +58,7 @@ const figure = (page, zone, label) =>
   }, label);
 
 async function setTime(page, hour, minute, ampm) {
-  await page.selectOption('select[aria-label="Hour"]', String(hour));
-  await page.selectOption('select[aria-label="Minute"]', String(minute));
-  await page.selectOption('select[aria-label="AM or PM"]', ampm);
+  await page.fill('.dialog .time-input', `${hour}:${String(minute).padStart(2, '0')} ${ampm}`);
 }
 
 (async () => {
@@ -2560,7 +2558,9 @@ async function setTime(page, hour, minute, ampm) {
         // a task of the morning, opened at night: its own sky, and its own close button
         await p.click('#add-btn');
         await p.waitForSelector('.sky-dialog');
-        assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.sky-dialog [data-sky], .sky-dialog[data-sky]')).getPropertyValue('--pill-ink').trim()), await p.evaluate(() => (document.querySelector('.sky-dialog [data-sky], .sky-dialog[data-sky]').dataset.sky === '5' ? '#1c2547' : '#fff')));
+        // read together: the sky of the form changes a moment after it opens, when its zone is known
+        const [ink, sky] = await p.evaluate(() => { const el = document.querySelector('.sky-dialog [data-sky], .sky-dialog[data-sky]'); return [getComputedStyle(el).getPropertyValue('--pill-ink').trim(), el.dataset.sky]; });
+        assert.equal(ink, sky === '5' ? '#1c2547' : '#fff', `sky ${sky}`);
         assert.deepEqual(realErrors(a.errors), []);
       } finally {
         await a.browser.close();
@@ -2688,6 +2688,83 @@ async function setTime(page, hour, minute, ampm) {
             assert.ok(seen.days.top >= seen.date.bottom, `${where}: the days are under them`);
           } else assert.equal(look, 'desk');
         }
+        assert.deepEqual(realErrors(a.errors), []);
+      } finally {
+        await a.browser.close();
+      }
+    }));
+  });
+  await step('The clock of the time fields, in every theme: hour then minute by mouse and keyboard, typing, whole inside the window', async () => {
+    const { at } = require('./ui-harness');
+    const seed = require('./ui-seed');
+    await Promise.all(['breeze', 'sky', 'desk', 'dial', 'columns'].map(async (look) => {
+      const own = createService({ now: at('2026-10-04', '10:00') });
+      seed(own);
+      own.saveSettings({ look });
+      const a = await openApp({ playwright, service: own, executablePath, width: 700, height: 760 });
+      const p = a.page;
+      const field = '.time-input[aria-label="Start Time"]';
+      const value = () => p.inputValue(field);
+      const shut = () => p.waitForSelector('.time-pop', { state: 'detached' });
+      const at12 = async (part, of) => { // a press on the face, at a place of twelve or sixty
+        const r = await p.locator('.time-face').boundingBox();
+        const turn = (part / of) * 2 * Math.PI;
+        return [r.x + r.width / 2 + Math.sin(turn) * r.width * 0.4, r.y + r.height / 2 - Math.cos(turn) * r.height * 0.4];
+      };
+      const press = async (part, of) => p.mouse.click(...await at12(part, of));
+      try {
+        await p.click('#add-btn');
+        await p.waitForSelector(field);
+        assert.equal(await p.locator('.dialog input[type="time"]').count(), 0, 'none of the browser\'s own');
+        await p.click(field);
+        await p.waitForSelector('.time-pop');
+        const inside = () => p.$eval('.time-pop', (el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
+        assert.equal(await inside(), true, look);
+        await press(2, 12);
+        assert.equal(await p.getAttribute('.time-face', 'aria-label'), 'Minute', `${look}: the minute comes after the hour`);
+        await press(9, 12);
+        await p.click('.time-half button:text-is("PM")');
+        assert.equal(await value(), '2:45 PM', look);
+        await p.click('[data-nudge="1"]');
+        assert.equal(await value(), '2:46 PM', look);
+        const [x, y] = await at12(46, 60); // a drag stops at every minute
+        const [x2, y2] = await at12(37, 60);
+        await p.mouse.move(x, y);
+        await p.mouse.down();
+        await p.mouse.move(x2, y2, { steps: 4 });
+        await p.mouse.up();
+        assert.equal(await value(), '2:37 PM', look);
+        await p.click('.time-pop .btn.primary');
+        await shut();
+        await p.waitForFunction(() => [...document.querySelectorAll('.dialog *')].some((el) => !el.children.length && el.textContent.trim() === '3:07 PM')); // the end follows
+        // the keyboard; Escape takes everything back and leaves the dialog open
+        await p.keyboard.press('Alt+ArrowDown');
+        await p.waitForSelector('.time-pop');
+        await p.keyboard.press('ArrowUp');
+        await p.keyboard.press('Enter');
+        await p.keyboard.press('ArrowDown');
+        assert.equal(await value(), '3:36 PM', look);
+        await p.keyboard.press('Escape');
+        await shut();
+        assert.equal(await value(), '2:37 PM', look);
+        assert.equal(await p.locator('.dialog').count(), 1, look);
+        // typing
+        for (const [typed, shown] of [['930', '9:30 PM'], ['9:05 am', '9:05 AM'], ['21:30', '9:30 PM'], ['08:00', '8:00 AM'], ['12:15 am', '12:15 AM'], ['٤:٢٠ م', '4:20 PM'], ['99', '4:20 PM'], ['', '4:20 PM']]) {
+          await p.fill(field, typed);
+          await p.focus('#f-title');
+          assert.equal(await value(), shown, `${look}: "${typed}"`);
+        }
+        // the days of a routine can be read: a chosen one is in the color of the theme
+        await p.keyboard.press('Escape');
+        await p.evaluate(() => window.WW.showRoutines());
+        await p.click('#routine-add');
+        await p.waitForSelector('#rf-days button.on');
+        assert.equal(await p.$eval('#rf-days button.on', (el) => {
+          const probe = document.createElement('i');
+          probe.style.background = 'var(--accent)';
+          el.append(probe);
+          return getComputedStyle(probe).backgroundColor === getComputedStyle(el).backgroundColor;
+        }), true, `${look}: the chosen days`);
         assert.deepEqual(realErrors(a.errors), []);
       } finally {
         await a.browser.close();

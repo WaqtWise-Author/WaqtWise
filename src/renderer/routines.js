@@ -27,8 +27,8 @@
     const category = h('select', { id: 'rf-category', onchange: (e) => { f.categoryId = e.target.value || null; } },
       h('option', { value: '', text: T('No Category') }),
       WW.state.categories.map((c) => h('option', { value: c.id, text: c.name, selected: f.categoryId === c.id })));
-    const from = h('input', { type: 'time', id: 'rf-from', value: f.from, required: 'true', 'aria-label': T('From') });
-    const to = h('input', { type: 'time', id: 'rf-to', value: f.to, required: 'true', 'aria-label': T('To') });
+    const from = WW.timePicker(f.from, () => update(), { id: 'rf-from', label: T('From') });
+    const to = WW.timePicker(f.to, () => update(), { id: 'rf-to', label: T('To') });
     const hours = h('input', { type: 'number', class: 'num', id: 'rf-hours', min: '0', max: '24', value: String(f.hours), 'aria-label': T('Hours') });
     const minutes = h('input', { type: 'number', class: 'num', id: 'rf-minutes', min: '0', max: '59', value: String(f.minutes), 'aria-label': T('Minutes') });
     const quiet = h('select', { id: 'rf-quiet', onchange: (e) => { f.quietMinutes = Number(e.target.value); } },
@@ -76,7 +76,7 @@
       const shown = slots.length > 8 ? `${slots.slice(0, 6).map(fmt).join(T(', '))}${T(', …, ')}${fmt(slots[slots.length - 1])}` : slots.map(fmt).join(T(', '));
       preview.textContent = `${TP(slots.length, '{n} time a day: ', '{n} times a day: ')}${shown}`;
     };
-    for (const el of [from, to, hours, minutes]) el.addEventListener('input', update);
+    for (const el of [hours, minutes]) el.addEventListener('input', update);
 
     dlg.body.append(
       errors,

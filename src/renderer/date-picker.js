@@ -45,9 +45,9 @@
 
   // Under the field, at its beginning; above it when there is no room below; beside it when there is none above either. Always whole
   // inside the window.
-  function place() {
-    const field = open.input.getBoundingClientRect();
-    const { offsetWidth: w, offsetHeight: tall } = open.box;
+  WW.placePop = function placePop(box, input) {
+    const field = input.getBoundingClientRect();
+    const { offsetWidth: w, offsetHeight: tall } = box;
     let left = i18n.isRtl() ? field.right - w : field.left;
     let top = field.bottom + 6;
     if (top + tall > innerHeight - 8) {
@@ -58,9 +58,10 @@
         top = innerHeight - tall - 8;
       }
     }
-    open.box.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
-    open.box.style.top = `${Math.max(38, Math.min(top, innerHeight - tall - 8))}px`; // 38: under the bar of the window
-  }
+    box.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
+    box.style.top = `${Math.max(38, Math.min(top, innerHeight - tall - 8))}px`; // 38: under the bar of the window
+  };
+  const place = () => WW.placePop(open.box, open.input);
 
   // Draws the month (or the twelve months). `focus`: a selector of what the keyboard goes to.
   function draw(focus) {

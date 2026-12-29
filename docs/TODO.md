@@ -19,7 +19,7 @@ Still open:
 
 ## Small Ideas
 
-- The time fields of the task form and Routines still open the browser's own list of hours; only the date fields have the app's calendar.
+- The drop-down lists (category, priority and others) still open in the look of Windows.
 
 ## Public Release (Next Steps for the Owner)
 

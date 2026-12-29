@@ -3,6 +3,14 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
+## Next version (not released yet)
+
+New
+- **A clock for every time field** (the start time and the backup start time of a task, From and To of a routine), in the look of the theme: choose the hour on its face, then the minute; drag for any minute, or use − and +. You can also type the time: 9:30, 930, 9:30 pm or 21:30. The task window has one field in place of three lists, and in Arabic the routine window says ص and م.
+
+Fixed
+- Dial: the chosen days in the routine window and in Settings could not be read.
+
 ## 1.11.0
 
 New

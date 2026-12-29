@@ -8,6 +8,11 @@
   else root.WWI18nAr = factory(root.WWI18n);
 })(typeof self !== 'undefined' ? self : this, function (i18n) {
   const dictionary = {
+  "Clock": "الساعة",
+  "Choose the Hour": "اختر الساعة",
+  "Choose the Minute": "اختر الدقيقة",
+  "One Minute Earlier": "دقيقة أقل",
+  "One Minute Later": "دقيقة أكتر",
   "Previous Year": "السنة السابقة",
   "Next Year": "السنة التالية",
   "Choose a Month": "اختر الشهر",

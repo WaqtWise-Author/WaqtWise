@@ -113,7 +113,8 @@ Click **+ New Task**. Fill in:
 
 - **Title** (up to 200 characters) and optional **notes**.
 - **Start Time** (three ways):
-  - **Fixed Time**: for example 9:00 AM.
+  - **Fixed Time**: for example 9:00 AM. A click on the time opens a clock: choose the hour, then the minute (drag for any minute, or
+    use − and +), and AM or PM. You can also type it: 9:30, 930, 9:30 pm or 21:30.
   - **Relative to Prayer**: for example "10 minutes after Asr".
   - **Relative to Task**: for example "15 minutes after the end of *another task*". If that task is not on the
     day, a **backup start time** you choose is used and a warning is shown.
@@ -413,6 +414,8 @@ More: [PRIVACY](../PRIVACY.md) and the technical [data format](DATA_FORMAT.md).
 
 - In a date field, **Space** or **Alt + Down** opens the calendar: the arrow keys choose a day, Page Up and Page Down the month, Enter takes
   it and Esc closes it. You can also type the date.
+- In a time field, **Alt + Down** opens the clock: the arrow keys change the hour, Enter goes on to the minute and then closes it, and Esc
+  brings back the time it had.
 - Tab stays inside dialogs; Enter and Space work on every list item; Enter on the tick button only ticks.
 - Focus stays on the same task when the day is redrawn.
 - Text is never smaller than 12 px, contrast follows common guidelines, and the whole app mirrors for Arabic.

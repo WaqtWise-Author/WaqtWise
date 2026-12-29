@@ -45,7 +45,7 @@ English and Arabic (Settings -> Language). Arabic is a full right-to-left screen
 
 `settings.look` is the theme (`src/core/looks.js`); Breeze is the original look and has no file of its own. Every page works in all five themes, in both languages, in light and dark: check a change in each. `settings.theme` is light, dark, `system` (Windows) or `sun` (`src/core/daylight.js`: sunrise to sunset in the chosen city). How a theme is built, and how to add one: *Themes* in `WaqtWise-Context.md`.
 
-Every `<input type="date">` opens the app's own calendar (`src/renderer/date-picker.js`) in the look of the theme; a new date field needs nothing more.
+Every `<input type="date">` opens the app's own calendar (`src/renderer/date-picker.js`) in the look of the theme; a new date field needs nothing more. A time field is `WW.timePicker` (`src/renderer/time-picker.js`).
 
 ## Routines
 
