@@ -1,6 +1,6 @@
 # WaqtWise — Project Context
 
-## One daily copy, and starting again (after 1.11.0)
+## One daily copy, and starting again (1.12.0)
 
 Asked for by the owner on 29 December 2026: no pile of old copies, a Delete beside Restore, and a way to begin the statistics again.
 
@@ -11,7 +11,7 @@ Asked for by the owner on 29 December 2026: no pile of old copies, a Delete besi
 ## Date fields and moving between the days (1.11.0)
 
 - `src/renderer/date-picker.js` opens the app's own calendar (`.date-pop`, a `popover="manual"` in the top layer) for every `<input type="date">`, by one listener on the document; new date fields need nothing. The field stays the browser's own, and a chosen day arrives as `input` and `change`. `WW.calendarOpen()` keeps the page from being redrawn under it.
-- `src/renderer/time-picker.js` (after 1.11.0): `WW.timePicker(value, onChange, { id, label })` is the only time field: a text field and the face of a clock (`.date-pop.time-pop`), the owner's choice from three drawings. Its `value` is always a real "HH:MM". `WW.placePop` places both boxes.
+- `src/renderer/time-picker.js` (1.12.0): `WW.timePicker(value, onChange, { id, label })` is the only time field: a text field and the face of a clock (`.date-pop.time-pop`), the owner's choice from three drawings. Its `value` is always a real "HH:MM". `WW.placePop` places both boxes.
 - `parts.nav` (`.day-nav` in `app.js`): the date, `‹ Today ›` and the seven days as one block, the owner's choice from drawings. It replaced `parts.weekStrip` and `parts.actions`.
 - Sky: `--pill*` are the colors of the buttons that stand on the sky; at night (`data-sky='5'`) they are white.
 

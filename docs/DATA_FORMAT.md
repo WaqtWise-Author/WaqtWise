@@ -89,7 +89,7 @@ In the task form, with the full-screen alert on, **Show One Note at Random** is 
 
 `{ through: 'YYYY-MM-DD', days: { 'YYYY-MM-DD': [[taskId, dateKey, title, categoryId, minutes, done, startMs, zone, completedMs], ...] } }` keeps the numbers of finished days, so the past stays fixed when tasks are edited or deleted. It is part of the export file. On import, a file that has it **replaces** the saved statistics on this computer (they belong to the imported tasks); an older file without it leaves them as they are. `completedMs` (the moment the task was ticked, or `null`) is the 9th item; rows saved by older versions have 8 items and the app then reads the tick time from the task. Damaged days are skipped.
 
-`since` (`'YYYY-MM-DD'`, only there after **Erase the Completion History**) is the first day that counts: days before it are never worked out again from the tasks, for tasks and for routines. Restoring an automatic copy with another `since` than this computer has brings the statistics of the copy; otherwise the statistics of this computer stay.
+`since` (`'YYYY-MM-DD'`, since 1.12.0, only there after **Erase the Completion History**) is the first day that counts: days before it are never worked out again from the tasks, for tasks and for routines. Restoring an automatic copy with another `since` than this computer has brings the statistics of the copy; otherwise the statistics of this computer stay.
 
 ## Routine
 
