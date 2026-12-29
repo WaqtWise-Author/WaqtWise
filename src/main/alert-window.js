@@ -20,7 +20,7 @@ const GUARD_NEXT_MS = 700; // shorter pause when the next task comes up
 const SHOW_FALLBACK_MS = 2500; // a window whose page has not reported its first full picture by now is shown anyway
 const PREPARE_AGAIN_MS = 2000; // after an alert closes, the next window is made ready again after this pause
 
-const ACTIONS = ['dismiss', 'snooze', 'done', 'open', 'next', 'stop']; // next / stop: the Pomodoro alert (start the next part, stop the timer)
+const ACTIONS = ['dismiss', 'snooze', 'done', 'open'];
 
 // getBackground(item): the picture behind an alert ({ url, blur, dim, panel, glassBlur, position }) or null for the solid color.
 function createAlertManager({ BrowserWindow, screen, preloadPath, pagePath, getConfig, getBackground = () => null, onAbandoned = () => {}, log = () => {}, info = () => {} }) {

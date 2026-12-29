@@ -16,7 +16,7 @@ function bootInfo() {
   return { theme: read('theme', /^(light|dark|system)$/), language: read('lang', /^[a-z]{2}$/) };
 }
 
-const EVENTS = ['data-changed', 'missed', 'open-task', 'show-daily', 'show-routines', 'pause-changed', 'show-pomodoro', 'pomodoro-changed'];
+const EVENTS = ['data-changed', 'missed', 'open-task', 'show-daily', 'show-routines', 'show-settings', 'pause-changed', 'update-changed'];
 
 contextBridge.exposeInMainWorld('api', {
   boot: bootInfo(),
@@ -35,6 +35,11 @@ contextBridge.exposeInMainWorld('api', {
   removeCustomSound: (id) => ipcRenderer.invoke('remove-custom-sound', String(id)),
   getCustomSoundData: (id) => ipcRenderer.invoke('custom-sound-data', String(id)),
   openLogsFolder: () => ipcRenderer.invoke('open-logs-folder'),
+  // Updates (Settings -> Application): each step is a button of its own; every answer is the state (see src/main/updater.js).
+  getUpdateState: () => ipcRenderer.invoke('update-state'),
+  checkForUpdates: () => ipcRenderer.invoke('update-check'),
+  downloadUpdate: () => ipcRenderer.invoke('update-download'),
+  installUpdate: () => ipcRenderer.invoke('update-install'),
   getPauseState: () => ipcRenderer.invoke('pause-state'),
   resumePause: (kind) => ipcRenderer.invoke('resume-pause', kind),
   // How many dialogs are open: the main process darkens the window buttons like the page behind them.

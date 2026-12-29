@@ -3,8 +3,12 @@
 **Short version: WaqtWise keeps everything on your computer. It collects nothing and sends nothing.**
 
 - **Program privacy statement.** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
-- **No network.** The app does not connect to the internet. Prayer times are calculated on your computer. There is
-  no update check, no analytics, no crash reporting, no advertising and no account.
+- **No network, except for updates you ask for.** Prayer times are calculated on your computer. The app connects to the
+  internet only when you press **Check for Updates** or **Download the Update** (Settings → Application), or once a day if
+  you switch on **Check once a day** there. That switch is off at first. The app then asks GitHub for the newest release of this project and,
+  when you say so, downloads its installer. GitHub sees this like any visit to its website (your IP address, and that it
+  is an update check). Nothing about you, your tasks or your settings is sent, and no number that identifies your computer.
+- **Nothing else.** No analytics, no crash reporting, no advertising and no account.
 - **Where your data is.** Your tasks, settings and statistics are stored in files in the app's data folder on your
   computer: `%APPDATA%\WaqtWise` (`data.json` and `state.json`, plus a `backups` folder). Nothing else leaves it.
 - **Location.** The app does not ask Windows for your location. You choose your country and city yourself (or type

@@ -35,7 +35,7 @@ to the file (and a `SHA256SUMS.txt` file). To compare it:
    PowerShell window here*).
 2. Run (change the name to match your file):
    ```
-   Get-FileHash .\WaqtWise-Setup-1.7.3.exe -Algorithm SHA256
+   Get-FileHash .\WaqtWise-Setup-1.8.0.exe -Algorithm SHA256
    ```
 3. The long value in the **Hash** column must be **identical** to the one on the Releases page. If it is
    different, do not run the file; download it again.
@@ -45,7 +45,7 @@ A single "unknown" or a very rare false alarm from one engine can happen with ne
 
 ## Other Things Worth Knowing
 
-- The app does not connect to the internet and needs no administrator rights.
+- The app uses the internet only for updates, when you ask for them, and needs no administrator rights.
 - All the source code is public. You can read it, or build the installer yourself (see
   [DEVELOPMENT](DEVELOPMENT.md)). The release installer is built by an automatic GitHub workflow from the public code.
 - If your antivirus quarantines the file, please [report it](../../../issues/new/choose) so that we can ask the

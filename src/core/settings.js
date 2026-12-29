@@ -64,9 +64,9 @@ const STATS_CHARTS = [
   { id: 'prayertimes', title: 'Prayer Time Over Time', about: 'At what time a prayer falls, day by day' },
   { id: 'zonelength', title: 'Zone Length Over Time', about: 'How long a zone lasts, day by day, in total or as free time' },
   { id: 'routines', title: 'Routines', about: 'How steadily you keep each routine, with its streak' },
-  { id: 'pomodoro', title: 'Pomodoro', about: 'How much time you focused with your Pomodoros' },
 ];
 const STATS_CHART_IDS = STATS_CHARTS.map((c) => c.id);
+const REMOVED_STATS_CHARTS = ['pomodoro']; // cards of earlier versions (1.3.0 to 1.7.3), still named in saved settings
 
 const DONE_SOUNDS = ['chime', 'pop', 'ding', 'sparkle', 'off'];
 const ALERT_SOUNDS = ['bell', 'alarm', 'rising', 'pulse', 'off'];
@@ -199,6 +199,7 @@ const DEFAULT_SETTINGS = {
   hijriAdjustment: 0, // -1, 0 or +1 day
   // Application
   startWithWindows: false,
+  autoUpdateCheck: false, // ask GitHub once a day for a newer version; off: only when the person presses the button
   showBackgroundMessage: true, // the "still running in the background" message on first close
   backgroundMessageShown: false,
   welcomeShown: false, // the first-run "choose your city" screen
@@ -294,7 +295,7 @@ function validateSettings(settings) {
   if ('trayIcon' in s && !TRAY_ICONS.includes(s.trayIcon)) errors.push(t('Choose the normal or the monochrome tray icon'));
   if ('alertAppearance' in s) errors.push(...validateAppearance(s.alertAppearance));
   if ('alertBackground' in s) errors.push(...validateAlertBackground(s.alertBackground));
-  for (const key of ['notificationsEnabled', 'soundEnabled', 'zoneStartNotifications', 'startWithWindows', 'showBackgroundMessage', 'backgroundMessageShown', 'welcomeShown', 'fullScreenAlerts', 'fullScreenDefaultForNewTasks', 'alertSoundRepeat', 'useCustomCity', 'collapseZones', 'showPageScrollbar', 'showListScrollbars']) {
+  for (const key of ['notificationsEnabled', 'soundEnabled', 'zoneStartNotifications', 'startWithWindows', 'autoUpdateCheck', 'showBackgroundMessage', 'backgroundMessageShown', 'welcomeShown', 'fullScreenAlerts', 'fullScreenDefaultForNewTasks', 'alertSoundRepeat', 'useCustomCity', 'collapseZones', 'showPageScrollbar', 'showListScrollbars']) {
     if (key in s && typeof s[key] !== 'boolean') errors.push(`${key} must be on or off`);
   }
   return errors;
@@ -331,6 +332,12 @@ function sanitizeSettings(raw) {
     }
     if (key === 'customSounds') {
       clean.customSounds = sanitizeCustomSounds(raw.customSounds);
+      continue;
+    }
+    if (key === 'statsCharts' && Array.isArray(raw.statsCharts)) {
+      // Without this a removed card would make the whole choice invalid, and the person's cards and their order would be reset.
+      const kept = raw.statsCharts.filter((id) => !REMOVED_STATS_CHARTS.includes(id));
+      if (validateSettings({ statsCharts: kept }).length === 0) clean.statsCharts = kept;
       continue;
     }
     const candidate = key === 'adjustments' ? { adjustments: { ...clean.adjustments, ...raw.adjustments } }

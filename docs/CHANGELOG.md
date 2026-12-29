@@ -3,6 +3,22 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
+## 1.8.0
+
+New
+- **Update from inside WaqtWise (Settings → Application → Updates).** **Check for Updates** asks GitHub for the newest version and shows what is new; **Download the Update** and **Restart and Update** are separate buttons, so nothing is downloaded or installed without you. Your tasks and settings stay.
+- **Check once a day** is a switch beside it, off at first: a notification tells you when there is a newer version.
+- WaqtWise uses the internet for this only, and only when you ask. Nothing about you or your computer is sent. Importing a backup never switches the daily check on.
+- This version has to be installed by hand once; the ones after it can come from the button.
+
+Improved
+- **A clearer Monochrome Icon near the clock** (Settings → Application → Tray Icon): a ring in five parts, one for each zone, with clock hands inside. In the earlier one the clock hand ran into the W at small sizes. The Normal Icon is unchanged.
+
+Removed
+- **Pomodoro is gone** (new in 1.3.0): its page in the menu, the timer at the top of the window and in the tray, its alerts, its card in Statistics and its choice under Full-Screen Reminder → Background.
+- The other Statistics cards stay as you chose and ordered them.
+- Saved data: the Pomodoros and their focus time are not kept. They leave `data.json` at the first save after the update; the daily copies in the `backups` folder still have them until those are replaced (7 days). Older files and exports load as before (see `docs/DATA_FORMAT.md`).
+
 ## 1.7.3
 
 New

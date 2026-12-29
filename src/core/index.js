@@ -17,7 +17,6 @@ module.exports = {
   ...require('./routines'),
   ...require('./routine-engine'),
   ...require('./routine-stats'),
-  ...require('./pomodoro'),
   ...require('./alert-background'),
   ...require('./snooze'),
   ...require('./prayer-trends'),

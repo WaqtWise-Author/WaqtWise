@@ -154,6 +154,14 @@ test('Settings: unknown keys are refused', () => {
   assert.equal('notASetting' in service.getSettings(), false);
 });
 
+test('Importing a backup does not switch on the automatic update check', () => {
+  const service = makeService();
+  const file = JSON.parse(JSON.stringify(service.exportData()));
+  file.settings.autoUpdateCheck = true;
+  service.importData(JSON.stringify(file));
+  assert.equal(service.getSettings().autoUpdateCheck, false);
+});
+
 test('Importing a backup does not change "start with Windows" and caps the dates of one task', () => {
   const service = makeService();
   service.saveSettings({ startWithWindows: false });

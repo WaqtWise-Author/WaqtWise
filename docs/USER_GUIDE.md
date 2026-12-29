@@ -31,7 +31,7 @@ grid, your day is split into **five zones** (Fajr to Dhuhr, Dhuhr to Asr, Asr to
 Fajr). You add tasks, and each task lands in the right zone by itself, so you always see how much room you have
 before the next prayer.
 
-- Works **without internet**. Prayer times are calculated on your computer.
+- Works **without internet**. Prayer times are calculated on your computer. Only updates use the internet, when you ask for them.
 - Everything stays **on your computer**. No account, no sign-in, no tracking. See [PRIVACY](../PRIVACY.md).
 - English and Arabic (full right-to-left), light and dark themes.
 - Free and open source under the GNU GPL v3 or later. See [NOTICE](../NOTICE.md).
@@ -168,21 +168,6 @@ Routines are kept apart from your tasks: they do not appear in the five zones, b
 
 ![Routines](images/routines.webp)
 
-### Pomodoro
-
-For working in **focused sessions with breaks in between**. Open the menu and choose **Pomodoro**, then **Add Pomodoro**.
-You can make as many Pomodoros as you like (for example *Study* 25 / 5 and *Deep Work* 50 / 10), each with its own times.
-
-- **Name**, **Focus Time** (1 to 240 minutes) and **Short Break** (1 to 120 minutes). The small buttons under each box fill in the usual lengths.
-- **Long Break** (on or off): a longer rest (for example 15 minutes) after every few rounds (2 to 12; the classic is 4).
-- **When a Part Ends**: a **Full-Screen Alert** or a **Notification**, chosen for each Pomodoro. (The switches in Settings → Reminders and the pauses in the tray do not apply to Pomodoros: you start them yourself.)
-- **Stop the Timer at Prayer Time** (for each Pomodoro): when a prayer time comes while the timer runs, it stops, a notification says so, and it waits for you to **Resume** it. While a part runs, a line on the page says when the next prayer falls inside it.
-- Press **Start** on a Pomodoro. The page shows the time left in a ring, the round, and **Pause**, **Skip to Break** (or **Skip Break**) and **Stop**. The time left is also shown at the top of every screen and beside **Pomodoro** in the menu; the tray menu has **Pause Pomodoro** / **Resume Pomodoro** and **Stop Pomodoro**.
-- **The next part never starts by itself.** When a part ends you are told (as you chose), and you press **Start Break** or **Start Focus** when you are ready. After a focus part you can also choose **5 More Minutes of Focus**. **Later** on the alert just closes it; the timer waits.
-- Only one Pomodoro runs at a time: starting another one stops the first. The timer is not saved: closing the app stops it.
-
-The focus time you do (also the minutes of a part you skipped or stopped) is written down for **Statistics**: the **Pomodoro** card shows the total focus time of the range, the full sessions, a bar for each day and each Pomodoro (add it with **Manage** if you updated from an older version). Pomodoros and their focus time travel with export, import and backups.
-
 ## 8. Reminders and Full-Screen Alerts
 
 **Reminders (notifications).** New tasks have a reminder switched on. With no times added, it reminds you
@@ -215,7 +200,7 @@ the start time the whole screen (all screens, if you have several) shows the tas
   - **Text Position**: **Center** or **Bottom** (with a dark fade at the bottom).
   - **Use Pictures For**: **Every Reminder**, or **Only Tasks I Choose**. Each task can also choose for itself in its
     form, under the full-screen switch: **Alert Background** = *As in Settings*, *Picture* or *Solid Color*.
-    **Routine Alerts** and **Pomodoro Alerts**: **Follow This Setting** or always **Solid Color**. The small preview and **Preview Full Screen** show the result.
+    **Routine Alerts**: **Follow This Setting** or always **Solid Color**. The small preview and **Preview Full Screen** show the result.
   - Pictures are not part of **Export Data** (the file would get very big): after importing on another computer, add
     them again; until then the solid color is used.
 
@@ -250,7 +235,6 @@ The charts (use **Manage** to show, hide or reorder them):
 | Lateness by Zone and Category | Average delay in each |
 | Lateness Over Time | Average delay per day, week or month |
 | Routines | For each routine: the share of its times done, the current streak, the last days as small squares, and the time you miss most often |
-| Pomodoro | The focus time of your Pomodoros in the range, the full sessions, a bar for each day, and the time of each Pomodoro |
 
 Statistics of days that are over are saved, so editing or deleting a task later does not change the past.
 A task counts as **late** if you tick it more than a chosen time after its start (Settings → Application →
@@ -274,7 +258,7 @@ Open the menu → **Settings**. A row of buttons at the top jumps to each sectio
 | **Language** | English or العربية, applied immediately. Your own text (task names, notes, your categories) is never translated. Numbers always use 0123456789. |
 | **Prayer Times** | Country and city (or a custom city), calculation method (12 are offered), minutes to add or subtract for each prayer, and the Hijri date adjustment. |
 | **Reminders & Notifications** | Windows notifications on/off, a sound, the default reminder time (10 minutes before), the snooze length, an optional notification at the start of each zone, and a **Send a Test Notification** button. |
-| **Application** | **Start with Windows**, the background message, theme (system, light or dark), **Tray Icon** (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself), **Scroll Bars** (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works), first day of the week, **late tasks** (after how long a ticked task counts as late) and working days (used by "last working day" repeats). |
+| **Application** | **Updates** (see section 13), **Start with Windows**, the background message, theme (system, light or dark), **Tray Icon** (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself), **Scroll Bars** (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works), first day of the week, **late tasks** (after how long a ticked task counts as late) and working days (used by "last working day" repeats). |
 | **Daily View** | Which details each task row shows (with *Show Everything*, *Standard* and *Name Only* presets and a live preview), and whether empty and finished zones are collapsed. |
 | **Full-Screen Reminder** | Whether new tasks get it, which screens, colours, font, name and note sizes, details and buttons shown, and ready-made looks. |
 | **Sounds** | The sound for finishing a task and for the full-screen alert (or off), and **My Sounds**: your own sound files. |
@@ -295,7 +279,8 @@ Changing it can move such tasks to other weeks.
 ## 11. Your Data, Backups and Privacy
 
 - Everything is stored **only on your computer**, in the app's data folder
-  (`%APPDATA%\WaqtWise`, files `data.json` and `state.json`). WaqtWise does not use the network.
+  (`%APPDATA%\WaqtWise`, files `data.json` and `state.json`). WaqtWise uses the internet only for updates, and only
+  when you ask (see section 13).
 - **Export Data** (Settings → Data) saves a backup file. **Import Data** restores one;
   it replaces what is in the app, so export first if unsure. Backups also carry the saved statistics, so they
   move with you to another computer. Both export and import accept portable backups up to 32 MiB.
@@ -324,8 +309,14 @@ More: [PRIVACY](../PRIVACY.md) and the technical [data format](DATA_FORMAT.md).
 
 ## 13. Updating and Uninstalling
 
-- **Update:** WaqtWise does not update itself (it never connects to the internet). Download the newer installer
-  from the [releases page](../../../releases) and run it. Your tasks and settings are kept.
+- **Update from inside WaqtWise** (in versions after 1.7.3): Settings → Application → **Check for Updates**. If there is a newer
+  version, its number and what is new are shown. Press **Download the Update** (you can keep working meanwhile), then
+  **Restart and Update**: WaqtWise closes, updates and opens again. Your tasks and settings are kept. Nothing is downloaded
+  or installed until you press the button; an update that was downloaded and not installed is offered again after the next check.
+- **Check once a day** (off at first): WaqtWise asks GitHub by itself once a day and shows a notification when there is a newer version.
+  It still downloads nothing by itself. With this off, WaqtWise uses the internet only when you press the buttons.
+- **Update by hand:** download the newer installer from the [releases page](../../../releases) and run it. This is the way
+  from 1.7.3 or earlier.
 - **Uninstall:** Windows Settings → Apps → WaqtWise → Uninstall. It asks whether to delete your data too;
   choose **No** to keep it for a later reinstall.
 
@@ -342,6 +333,7 @@ More: [PRIVACY](../PRIVACY.md) and the technical [data format](DATA_FORMAT.md).
 | Clicking a notification does not open WaqtWise | Please [report it](../../../issues/new/choose). |
 | The full-screen alert is hidden by a game or video | The program runs in exclusive full-screen. Use its windowed or borderless mode. |
 | The window disappeared | It is in the tray. Click the tray icon. |
+| The update check or download fails | Check the internet connection and try again later. A company network may block GitHub. You can always download the installer from the [releases page](../../../releases). |
 | After Windows starts, the window only flashes in the taskbar | Click it. If it keeps happening, please report it. |
 | Prayer times look wrong | Check the city and calculation method, then adjust minutes for the prayer that differs. |
 | A task shows "Backup Start Time" | It follows another task that is not on that day. Change the task it follows, or accept the backup time. |

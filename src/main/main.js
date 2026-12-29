@@ -39,6 +39,7 @@ const { MAX_CUSTOM_SOUNDS } = require('../core/custom-sounds');
 const { createLogger } = require('./logger');
 const { createRecovery } = require('./recovery');
 const { createTaskbarTheme } = require('./taskbar-theme');
+const { createUpdater } = require('./updater');
 
 const ICON = path.join(__dirname, 'icon.ico'); // window / taskbar icon (the .ico holds the small bold version Windows needs at 16-32 px)
 // Tray icon: tray-icon.png is 16x16; Electron also picks up tray-icon@1.5x / @2x / @3x for sharper icons on scaled screens.
@@ -113,7 +114,7 @@ function sendToWindow(channel, payload) {
       // The page went away at this very moment: the recovery handles it.
       diag.warn('Could not send to the window', channel);
     }
-  } else if (channel !== 'data-changed' && channel !== 'pause-changed' && channel !== 'pomodoro-changed') {
+  } else if (channel !== 'data-changed' && channel !== 'pause-changed' && channel !== 'update-changed') {
     // While the page is not ready the same event is kept once, and only the newest ones are kept.
     // The missed list always holds everything that is waiting, so only the newest one is needed (never two lists).
     if (channel === 'missed') {
@@ -529,9 +530,6 @@ function refreshTrayTooltip() {
   sendToWindow('pause-changed', pauseState());
   if (!trayController) return;
   const parts = ['reminders', 'routines'].filter(isPaused).map(pausedLabel);
-  const timer = service ? service.getPomodoroTimer() : null;
-  // (The tooltip is not redrawn every second, so it names the part without the time left.)
-  if (timer) parts.push(timer.status === 'running' ? t('Pomodoro: {part}', { part: timer.partName }) : pomodoroLine(timer));
   trayController.setTooltip(['WaqtWise', ...parts].join(' · '));
 }
 
@@ -627,83 +625,45 @@ function pruneBackgroundImages() {
   }
 }
 
-// ---- Pomodoro ----------------------------------------------------------------------------------------------------------------
-// The timer itself is in the service (see planner/pomodoros.js); here it gets a clock: one timeout aimed at the moment
-// the service asks for (the end of the part, or the next prayer when the Pomodoro stops for prayer).
+// ---- Updates -------------------------------------------------------------------------------------------------------------
+// The steps are in updater.js. With the automatic check on (Settings), it is asked a little after the start and then every
+// hour whether a day has passed; the time of the last check is kept in update.json, so a restart does not ask again.
 
-let pomodoroTimeout = null;
+const UPDATE_FIRST_MS = 60000;
+const UPDATE_EVERY_MS = 60 * 60 * 1000;
+let updater = null;
+let updateTimer = null;
 
-function schedulePomodoro() {
-  if (pomodoroTimeout) clearTimeout(pomodoroTimeout);
-  pomodoroTimeout = null;
-  if (!service) return;
-  const due = service.pomodoroDueMs();
-  if (due === null) return;
-  pomodoroTimeout = setTimeout(() => {
-    pomodoroTimeout = null;
-    try {
-      service.pomodoroTick();
-    } catch (error) {
-      log('Pomodoro:', error);
-    }
-    schedulePomodoro();
-  }, Math.min(Math.max(0, due - service.now().getTime()) + 50, 2 ** 31 - 1));
-  if (pomodoroTimeout.unref) pomodoroTimeout.unref();
-}
-
-// A part ended (or the timer stopped for prayer): a full-screen alert or a notification, as the Pomodoro asks.
-function signalPomodoro(signal) {
-  if (signal.alert === 'fullScreen' && alertManager) {
-    alertManager.show([service.buildPomodoroAlertItem(signal)]);
-    return;
-  }
-  if (!notify) return;
-  notify({
-    kind: 'pomodoro',
-    id: `pomodoro-${Date.now()}`,
-    title: signal.title,
-    body: signal.lines.join('\n'),
-    lines: signal.lines,
-    silent: !service.getSettings().soundEnabled,
-    taskId: null,
-    dateKey: null,
-    actions: [],
+function startUpdates() {
+  const file = path.join(app.getPath('userData'), 'update.json');
+  updater = createUpdater({
+    supported: app.isPackaged,
+    isAutomatic: () => service.getSettings().autoUpdateCheck,
+    readLast: () => {
+      try { return Number(JSON.parse(fs.readFileSync(file, 'utf8')).checkedAt) || 0; } catch (error) { return 0; }
+    },
+    writeLast: (checkedAt) => {
+      try { fs.writeFileSync(file, JSON.stringify({ checkedAt })); } catch (error) { log('Update check time:', error); }
+    },
+    onChange: (state) => sendToWindow('update-changed', state),
+    onFound: (version) => {
+      const settings = service.getSettings();
+      if (!notify || !settings.notificationsEnabled) return;
+      const lines = [t('Click to see what is new and to download it.')];
+      notify({
+        kind: 'update', id: `update-${version}`, title: t('WaqtWise {version} Is Available', { version }), body: lines.join('\n'), lines,
+        silent: !settings.soundEnabled, taskId: null, dateKey: null, actions: [],
+      });
+    },
+    log,
   });
-}
-
-function onPomodoroChanged(view) {
-  schedulePomodoro();
-  sendToWindow('pomodoro-changed', view);
-  refreshTrayTooltip();
-}
-
-// "Pomodoro: Focus 18:42" (or "Paused", or what comes next while it waits).
-function pomodoroLine(timer) {
-  if (timer.status === 'waiting') return t('Pomodoro: {part} Next', { part: timer.next ? timer.next.name : '' });
-  if (timer.status === 'paused') return t('Pomodoro: {part} Paused at {time}', { part: timer.partName, time: timer.remainingLabel });
-  return t('Pomodoro: {part} {time}', { part: timer.partName, time: timer.remainingLabel });
-}
-
-function pomodoroDo(action, extra) {
-  try {
-    service.pomodoroAction({ action, ...extra });
-  } catch (error) {
-    log('Pomodoro:', error);
-  }
-}
-
-// The Pomodoro lines of the tray menu: only while one is running (or waiting for its next part).
-function pomodoroItems() {
-  const timer = service.getPomodoroTimer();
-  if (!timer) return [];
-  const items = [{ id: 'pomodoro-now', label: pomodoroLine(timer), enabled: false, separatorBefore: true }];
-  if (timer.status === 'running') items.push({ id: 'pomodoro-pause', label: t('Pause Pomodoro'), click: () => pomodoroDo('pause') });
-  if (timer.status === 'paused') items.push({ id: 'pomodoro-resume', label: t('Resume Pomodoro'), click: () => pomodoroDo('resume') });
-  if (timer.status === 'waiting' && timer.next) {
-    items.push({ id: 'pomodoro-next', label: timer.next.part === 'focus' ? t('Start Focus') : t('Start Break'), click: () => pomodoroDo('next') });
-  }
-  items.push({ id: 'pomodoro-stop', label: t('Stop Pomodoro'), click: () => pomodoroDo('stop') });
-  return items;
+  const next = (ms) => {
+    updateTimer = setTimeout(() => {
+      updater.automaticCheck().catch((error) => log('Update check:', error)).finally(() => next(UPDATE_EVERY_MS));
+    }, ms);
+    if (updateTimer.unref) updateTimer.unref();
+  };
+  next(UPDATE_FIRST_MS);
 }
 
 // ---- Tray ----------------------------------------------------------------------------------------------------------------
@@ -758,7 +718,6 @@ function pauseItems(kind) {
 function trayActions() {
   return [
     { id: 'next-prayer', label: nextPrayerLine(), enabled: false },
-    ...pomodoroItems(),
     ...pauseItems('reminders'),
     ...pauseItems('routines'),
     pauseAllItem(),
@@ -864,7 +823,7 @@ function handleAction(action) {
   showWindow();
   if (action.type === 'open') sendToWindow('show-daily', {});
   if (action.type === 'open-routines' || action.type === 'routines') sendToWindow('show-routines', {});
-  if (action.type === 'pomodoro') sendToWindow('show-pomodoro', {});
+  if (action.type === 'settings') sendToWindow('show-settings', {});
   if (action.type === 'open-task' && action.taskId && action.dateKey) {
     sendToWindow('open-task', { taskId: action.taskId, dateKey: action.dateKey });
   }
@@ -881,7 +840,7 @@ function startAlerts() {
     getConfig: () => service.getAlertConfig(),
     getBackground: (item) => alertPictureWithoutWaiting(item.backgroundId),
     onAbandoned: (left) => {
-      const real = left.filter((i) => i.taskId !== '__sample__' && i.kind !== 'routine' && i.kind !== 'pomodoro'); // a routine time (or a Pomodoro alert) that was not answered is just skipped
+      const real = left.filter((i) => i.taskId !== '__sample__' && i.kind !== 'routine'); // a routine time that was not answered is just skipped
       if (real.length === 0) return;
       announceMissed(real.map((i) => ({ ...i, start: new Date(i.startMs), alreadyStarted: true })), { toast: false });
     },
@@ -901,14 +860,6 @@ function handleAlertAction(sender, { type, itemId, option }) {
   alertManager.remove(itemId); // closes the screens when it was the last one
 
   const sample = item.taskId === '__sample__'; // the preview from Settings does nothing for real
-  if (item.kind === 'pomodoro') {
-    if (type === 'next') pomodoroDo('next');
-    else if (type === 'snooze') pomodoroDo('extend', { minutes: Number.isInteger(option) ? option : undefined });
-    else if (type === 'stop') pomodoroDo('stop');
-    else if (type === 'open') handleAction({ type: 'pomodoro' });
-    return;
-  }
-  if (type === 'next' || type === 'stop') return; // only the Pomodoro alert has these
   if (item.kind === 'routine') {
     const target = { routineId: item.routineId, dateKey: item.dateKey, slot: item.slot };
     if (type === 'snooze') routineEngine.handleAction({ type: 'snooze', ...target, fullScreen: true, option });
@@ -983,10 +934,6 @@ function startEngine() {
 
 // After wake from sleep, unlock, or a clock / time zone change: recalculate and check at once.
 function onSystemChange() {
-  if (service) {
-    try { service.pomodoroTick(); } catch (error) { log('Pomodoro:', error); }
-    schedulePomodoro();
-  }
   if (engine) engine.onSystemChange();
   if (routineEngine) routineEngine.onSystemChange();
   sendToWindow('data-changed');
@@ -1198,6 +1145,16 @@ function registerIpc() {
     return { ok: true };
   });
 
+  // Each step answers with the state (see updater.js).
+  const updateStep = (channel, step) => ipcMain.handle(channel, async (event) => {
+    refuseOutsiders(event);
+    return step();
+  });
+  updateStep('update-state', () => updater.getState());
+  updateStep('update-check', () => updater.check());
+  updateStep('update-download', () => updater.download());
+  updateStep('update-install', () => updater.install());
+
   ipcMain.handle('pause-state', async (event) => {
     refuseOutsiders(event);
     return pauseState();
@@ -1296,8 +1253,6 @@ function start() {
           if (routineEngine) routineEngine.reschedule();
         },
         onSettingsChanged: (settings) => { applyStartWithWindows(settings); applyTitleBarTheme(); refreshTrayTooltip(); syncTrayIcon(); },
-        onPomodoroChanged,
-        onPomodoroSignal: signalPomodoro,
       });
       backgrounds = createBackgrounds({ dir: path.join(app.getPath('userData'), 'backgrounds'), fs, nativeImage, log });
       soundFiles = createSoundFiles({ dir: path.join(app.getPath('userData'), 'sounds'), fs, log });
@@ -1323,6 +1278,7 @@ function start() {
     if (startedHidden) diag.info('Started hidden: the window is created when it is first opened');
     else createWindow({ visible: true });
     pruneBackgroundImages();
+    startUpdates();
     registerIpc();
     if (app.isPackaged) app.setAsDefaultProtocolClient(PROTOCOL);
     applyStartWithWindows(service.getSettings());
@@ -1363,7 +1319,7 @@ function start() {
   });
   app.on('will-quit', () => {
     for (const p of Object.values(pauses)) if (p.timer) clearTimeout(p.timer);
-    if (pomodoroTimeout) clearTimeout(pomodoroTimeout);
+    if (updateTimer) clearTimeout(updateTimer);
     if (trayController) trayController.destroy();
   });
 }
@@ -1373,6 +1329,6 @@ start();
 module.exports = {
   announceMissed, // for the tests
   warmAlert, // for the tests
-  handleAction, getEngine: () => engine, getRoutineEngine: () => routineEngine, getService: () => service, getRecovery: () => recovery,
+  handleAction, getEngine: () => engine, getRoutineEngine: () => routineEngine, getService: () => service, getUpdater: () => updater, getRecovery: () => recovery,
   getTaskbarTheme: () => taskbarTheme, // for the tests: the reader of the taskbar's mode
 };

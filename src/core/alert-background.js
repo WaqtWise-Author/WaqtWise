@@ -15,7 +15,6 @@
 //   position: 'center' | 'bottom',   where the text sits
 //   useFor: 'all' | 'chosen',        every reminder, or only the tasks whose form says "Image"
 //   routines: 'default' | 'color',   routine alerts follow the setting above, or always keep the solid color (1.5.0)
-//   pomodoro: 'default' | 'color',   the same for Pomodoro alerts (1.5.0)
 // }
 // Each task can choose for itself (task.reminders.background): 'default' (as in Settings), 'image' or 'color'.
 // The preview follows the Settings.
@@ -39,7 +38,6 @@ const DEFAULT_ALERT_BACKGROUND = {
   position: 'center',
   useFor: 'all',
   routines: 'default',
-  pomodoro: 'default',
 };
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -57,7 +55,6 @@ const RULES = {
   glassBlur: step10(100),
   glassDim: step10(80),
   routines: (v) => v === 'default' || v === 'color',
-  pomodoro: (v) => v === 'default' || v === 'color',
   position: (v) => v === 'center' || v === 'bottom',
   useFor: (v) => v === 'all' || v === 'chosen',
 };

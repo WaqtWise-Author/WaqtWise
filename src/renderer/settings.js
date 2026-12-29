@@ -427,8 +427,7 @@
               h('option', { value: 'all', text: T('Every Reminder'), selected: bg.useFor === 'all' }),
               h('option', { value: 'chosen', text: T('Only Tasks I Choose'), selected: bg.useFor === 'chosen' })),
             h('p', { class: 'hint', text: T('Each task can also choose for itself in its form (Reminders → Alert Background).') }))),
-          row(T('Routine Alerts'), choices(T('Routine Alerts'), 'routines', [['default', T('Follow This Setting')], ['color', T('Solid Color')]])),
-          row(T('Pomodoro Alerts'), choices(T('Pomodoro Alerts'), 'pomodoro', [['default', T('Follow This Setting')], ['color', T('Solid Color')]])));
+          row(T('Routine Alerts'), choices(T('Routine Alerts'), 'routines', [['default', T('Follow This Setting')], ['color', T('Solid Color')]])));
       }
       // Keep the keyboard where it was (the controls are drawn again after each change).
       const active = document.activeElement;
@@ -760,6 +759,9 @@
       section(T('Application'),
         h('div', { class: 'settings-grid' },
           row(T('Version'), h('div', { class: 'app-version', text: `WaqtWise ${WW.state.version || ''}` })),
+          row(T('Updates'), h('div', {},
+            WW.updateBox(),
+            toggle(T('Check once a day'), s.autoUpdateCheck, (v) => save({ autoUpdateCheck: v }), T('Asks GitHub whether there is a newer version. With this off, WaqtWise uses the internet only when you press the buttons here.')))),
           row(T('Start with Windows'), toggle(T('Start WaqtWise when Windows starts (in the tray)'), s.startWithWindows, (v) => save({ startWithWindows: v }))),
           row(T('Background Message'), toggle(T('Show the "still running in the background" message'), s.showBackgroundMessage, (v) => save({ showBackgroundMessage: v }), T('Shown once, the next time the window is closed. Closing the window keeps WaqtWise running in the tray so reminders keep working.'))),
           row(T('Theme'), theme),

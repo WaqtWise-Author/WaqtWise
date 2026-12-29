@@ -1,8 +1,26 @@
 # WaqtWise — Project Context
 
+## Updates from inside the app (1.8.0)
+
+Asked for by the owner on 29 December 2026, who chose a button plus an automatic daily check that is **off at first** (rather than on), to keep the privacy promise and the statement in the code signing policy ("unless specifically requested by the user").
+
+- `src/main/updater.js` is a state machine around `electron-updater` and the only file allowed to use the network (`tests/docs.test.js`). Check, download and install are separate presses. `autoInstallOnAppQuit` is off. The library is loaded at the first check. Its persistent per-computer id (`x-user-staging-id`) is overwritten with zeros.
+- `main.js` (`startUpdates`) asks one minute after the start and then hourly whether a day has passed; the last check is in `update.json`. `autoUpdateCheck` is kept from this computer on import and restore.
+- `src/renderer/updates.js` draws the row in Settings. Release notes are turned into plain text.
+- `package.json` `build.publish` makes electron-builder write `latest.yml` and `app-update.yml`; `release.yml` checks and uploads `latest.yml` and the blockmap. Releases up to 1.7.3 have no `latest.yml`, so a build that is newer than every published release reports *Could not check* until the first release with it is published.
+- When signing is added, `latest.yml` must be written again after signing. Checklist item 60 needs Windows and two releases.
+
+## Pomodoro removed (1.8.0)
+
+The owner asked for it on 28 December 2026, to drop features that are not used. Its three source files (`src/core/pomodoro.js`, `src/main/planner/pomodoros.js`, `src/renderer/pomodoro.js`), its test file, page, top-bar chip, tray lines, alerts, Statistics card and background choice are gone. `nextPrayerAfter`, which the tray's Next Prayer line uses, moved to `src/main/planner/day-view.js`. Old data and exports still load: `REMOVED_STATS_CHARTS` in `src/core/settings.js` drops only the removed card, because one unknown id would otherwise reset the whole `statsCharts` choice (`tests/pomodoro-removed.test.js`). Pomodoro notes in sections 10 to 14 and in Appendix A are history.
+
 ## Desktop performance review on top of Calendar
 
 See docs/Windows-Performance.ar.md for the measured scope, Windows checks and UI proposal. Run node tools/desktop-benchmark.js with an optional source directory for the previous version. No version or data schema bump. The proposed Daily View is a separate prototype.
+
+## Monochrome tray icon (1.8.0)
+
+The owner chose a ring in five parts (the five zones) with clock hands, white and black, in place of the one-colour W. Only the eight `src/main/tray-icon-white*.png` and `tray-icon-black*.png` files changed. Each size is drawn on its own pixel grid; the coloured icon keeps the W.
 
 ## Local update to 1.7.2 — Prayer Times & Zones
 
@@ -21,7 +39,7 @@ Source snapshot **WaqtWise 1.7.2** (`package.json`), prepared as the changed-fil
 
 ## 1. Project overview
 
-WaqtWise is a local Windows planner that uses the five daily Islamic prayer times to organize a day. It supports one-off and recurring scheduled tasks, flexible unscheduled tasks, interval routines, Pomodoro templates and a timer, statistics, and task reminders delivered through Windows notifications or full-screen alerts. Users can choose a city, tune prayer calculations, and plan with fixed times or with starts relative to a prayer or another task. The desktop UI supports English and Arabic, including right-to-left layout. The archive also contains a separate bilingual documentation site.
+WaqtWise is a local Windows planner that uses the five daily Islamic prayer times to organize a day. It supports one-off and recurring scheduled tasks, flexible unscheduled tasks, interval routines, statistics, and task reminders delivered through Windows notifications or full-screen alerts. Users can choose a city, tune prayer calculations, and plan with fixed times or with starts relative to a prayer or another task. The desktop UI supports English and Arabic, including right-to-left layout. The archive also contains a separate bilingual documentation site.
 
 ## 2. Technology stack
 
@@ -47,12 +65,12 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 | `src/core/time.js`, `zones.js`, `prayer-adapter.js`, `cities.js`, `world.js`, `world-cities.json` | Calendar keys, planning-day boundaries, prayer provider, built-in and bundled city data. |
 | `src/core/tasks.js`, `recurrence.js`, `task-info.js`, `layout.js` | Task model, recurrence, occurrence expansion, details and time layout. |
 | `src/core/reminder-engine.js`, `reminders.js`, `snooze.js`, `random-notes.js` | Reminder timing, lifecycle, normalization and note rotation. |
-| `src/core/routines.js`, `routine-engine.js`, `routine-stats.js`, `pomodoro.js`, `free-tasks.js` | Supporting productivity models and state machines. |
+| `src/core/routines.js`, `routine-engine.js`, `routine-stats.js`, `free-tasks.js` | Supporting productivity models and state machines. |
 | `src/core/custom-sounds.js` | The person's own alert sounds and each task's sound choice (1.7.0): constants, validation, sanitizing, `resolveAlertSound`. |
 | `src/core/settings.js`, `data.js`, `limits.js`, `i18n*.js`, `stats.js`, `prayer-trends.js` | Data codecs, defaults, localization, bounds and derived historical views. |
-| `src/main/planner` | (`custom-sounds.js`, 1.7.0: sound list and which sound an alert rings with.) Service methods for day view, form previews/edits, free tasks, routines, Pomodoro, categories/settings, history, missed alerts, backgrounds, data transfer and undo. |
+| `src/main/planner` | (`custom-sounds.js`, 1.7.0: sound list and which sound an alert rings with.) Service methods for day view, form previews/edits, free tasks, routines, categories/settings, history, missed alerts, backgrounds, data transfer and undo. |
 | `src/main` | Entry point, filesystem, IPC, recovery, tray, backgrounds, `sound-files.js` (the person's sound files, 1.7.0), toast and full-screen window controllers. |
-| `src/renderer` | (`splash-boot.js`, 1.7.1: the splash's theme and language before the first frame.) Daily planner, form, settings, statistics, free tasks, routines, Pomodoro, alert and city-picker views plus assets. |
+| `src/renderer` | (`splash-boot.js`, 1.7.1: the splash's theme and language before the first frame.) Daily planner, form, settings, statistics, free tasks, routines, alert and city-picker views plus assets. |
 | `tests`, `tools`, `.github/workflows` | Unit and service tests, frontend harness, generators, version tooling and CI/release/site automation. |
 | `site`, `docs`, `build` | Static bilingual site and source guides, version/release notes, Windows installer configuration and icon. |
 
@@ -66,11 +84,10 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 
 `src/core/tasks.js` validates fixed-clock, prayer-relative and task-relative starts and derives occurrences using `src/core/recurrence.js`. `resolveStart` finds the matching reference occurrence and applies offsets, with a fallback for missing/invalid references and a bounded chain. The dependency helpers detect invalid links and cycles. `freezeDependents` preserves timing when a referenced task is removed. `getOccurrences` combines recurrence, explicit additions, omissions and per-date overrides, resolves start/end/zone, and incorporates completion. `occurrencesForPlanningDay` uses the planning interval to select displayed instances. `editTask` and `deleteOccurrences` take `this`, `following` or `all` scopes. “Following” can split a series, preserving distinct date-scoped state. `recurrence.js` normalizes/validates rules, handles date periods and month positional rules, with bounds from `limits.js`. Form preview, save and undo orchestration live in `src/main/planner/task-form.js` and `undo.js`.
 
-### Reminders, routines, and focus timers
+### Reminders and routines
 
 - `ReminderEngine` in `src/core/reminder-engine.js` uses an injected clock, occurrence provider, state and delivery callbacks. `src/core/reminders.js` turns task occurrences into reminder items. The engine schedules the next due event, deduplicates using saved bookkeeping, handles lateness and snooze, and surfaces missed items via `src/main/planner/missed-alerts.js`. Main process OS wake/unlock events drive rechecks. `src/core/random-notes.js` tracks rotation when only one of multiple notes should display.
 - `src/core/routines.js` derives discrete interval slots from time windows and weekdays. Windows can cross midnight. `ringTime` and `notifyTime` apply prayer quiet periods and notification lead rules. `taskSpans`/`taskRunningAt` support suppressing routine alerts during selected tasks. `routine-engine.js` manages runnable events and durable routine state. `routine-stats.js` computes planned and completed routine slots. `src/main/planner/day-view.js` attaches those results to the Statistics response.
-- `src/core/pomodoro.js` normalizes templates, defines focus/short-break/long-break transitions and implements testable start/pause/resume/finish arithmetic. `src/main/planner/pomodoros.js` ties this to `PlannerService`. Active timer state is in memory. Templates and completion log survive restart.
 - `src/core/free-tasks.js` normalizes the independent backlog. `src/main/planner/free-tasks.js` views, edits and reorders it, and prepares an item to schedule as a timed task.
 
 ### Statistics and localization
@@ -81,7 +98,7 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 
 | Storage or model | Meaning |
 |---|---|
-| `data.json` | Data format version 1. Contains settings, category definitions, scheduled tasks, free tasks, routine definitions/completions, `routineState`, Pomodoro templates/log, note rotation, `reminderState`, missed reminders and `statsHistory` (`src/core/data.js`). |
+| `data.json` | Data format version 1. Contains settings, category definitions, scheduled tasks, free tasks, routine definitions/completions, `routineState`, note rotation, `reminderState`, missed reminders and `statsHistory` (`src/core/data.js`). |
 | Scheduled task | Stable ID, editable definition (title, start rule, duration, notes, priority, category, reminders), recurrence and date-specific changes/completion. Relationships use IDs. Dates use calendar keys or resolved instants as appropriate. |
 | `state.json` | Small frequently written reminder bookkeeping. A normalized readable state overlays the copy in `data.json`. |
 | `data.json.bak` and `backups/` | Previous main file and dated recovery copies. `FileStore` retains seven daily backups and five each of before-import and before-restore copies. Uses a flushed temporary file and rename, retries Windows-style sharing errors, then falls back to copying. Corrupt main data can be quarantined and recovered. |
@@ -94,10 +111,10 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 
 | Interface | Contract |
 |---|---|
-| `svc` | Method plus argument array. `PUBLIC_METHODS` in `src/main/service.js` includes bootstrap, day/stats/upcoming, task editing and details, city search, settings/categories, backups, free tasks, routines, Pomodoro, missed alerts, undo and save status. `checkRequest` validates allowlisting and selected identifier/date fields. |
+| `svc` | Method plus argument array. `PUBLIC_METHODS` in `src/main/service.js` includes bootstrap, day/stats/upcoming, task editing and details, city search, settings/categories, backups, free tasks, routines, missed alerts, undo and save status. `checkRequest` validates allowlisting and selected identifier/date fields. |
 | Native/renderer IPC | Separate import/export, own sounds (`add-custom-sounds`, `remove-custom-sound`, `custom-sound-data`; the alert page has `alert-sound`; all by id and only for listed sounds, 1.7.0), image selection, previews, test notification, pause/resume, page status/recovery and diagnostics handlers in `src/main/main.js`. Main sends change notifications when planner data or a timer changes. |
 | `waqtwise://` | Packaged protocol registered for OS navigation from notifications and app actions. The main process handles supported actions, including launching or focusing the app. Windows login, tray, notifications and display alerts use Electron. |
-| Network | Prayer and city logic is implemented locally. Site hosting and release downloads are represented in build/release material. No hosted planner API, user authentication flow or remote synchronization is in the source. |
+| Network | The update check (see the top of this file) is the only use of the network. Prayer and city logic is implemented locally. Site hosting and release downloads are represented in build/release material. No hosted planner API, user authentication flow or remote synchronization is in the source. |
 
 ## 8. Configuration and environment
 
@@ -156,7 +173,7 @@ Sources: `WaqtWise Handoff.md` (8 November 2026, 1.5.0), `WaqtWise-REFERENCE.md`
 - The tray’s disabled first line shows the next prayer and time remaining. It shows Pomodoro controls while relevant, retains Open / Show, Hide / Minimize and Exit, and omits New Task and a task counter. The launch splash blocks interaction behind it for three seconds by design, including with reduced-motion settings. Tests can override its timing.
 - Existing Statistics selections are respected when new cards are added. A new installation gets the default card set. The UI’s Manage list contains the card definitions. `getStats` adds dedicated routine statistics and only computes the optional Pomodoro or prayer/zone trend data when the corresponding cards are enabled. Free Time in Zone Length uses the current task layout. The two trend charts group ranges longer than 62 days by week and ranges longer than 400 days by month. The hand-offs note that high-latitude prayer times crossing midnight can affect the trend presentation. Bundled world city names are English; the date and timezone logic in section 5 remains authoritative.
 
-### Pomodoro and alert background details
+### Pomodoro (removed after 1.7.3) and alert background details
 
 | Topic | Contract and source |
 |---|---|

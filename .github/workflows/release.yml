@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, exactly as in package.json (for example 1.7.3)"
+        description: "Version to release, exactly as in package.json (for example 1.8.0)"
         required: true
         type: string
 
@@ -44,6 +44,9 @@ jobs:
         run: |
           cd dist
           sha256sum WaqtWise-Setup-*.exe > SHA256SUMS.txt
+          # The app reads latest.yml to find an update: it must name this version and this installer.
+          grep -qx "version: ${{ inputs.version }}" <(tr -d '\r' < latest.yml)
+          grep -qF "$(openssl dgst -sha512 -binary WaqtWise-Setup-${{ inputs.version }}.exe | base64 -w0)" latest.yml
           cd ..
           python - <<'PY'
           import re, pathlib
@@ -60,5 +63,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v${{ inputs.version }}" dist/WaqtWise-Setup-*.exe dist/SHA256SUMS.txt \
+          gh release create "v${{ inputs.version }}" dist/WaqtWise-Setup-*.exe dist/WaqtWise-Setup-*.exe.blockmap dist/latest.yml dist/SHA256SUMS.txt \
             --draft --title "WaqtWise ${{ inputs.version }}" --notes-file release-notes.md --target "${{ github.sha }}"
