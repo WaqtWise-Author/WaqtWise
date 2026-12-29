@@ -8,7 +8,7 @@
 .alert-page { margin: 0; overflow: hidden; background: #000; }
 .alert-page #alert-root { width: 100vw; height: 100vh; }
 
-.alert-frame { container-type: size; width: 100%; height: 100%; }
+.alert-frame { container-type: size; width: 100%; height: 100%; font-size: 16px; line-height: normal; } /* the preview in Settings takes nothing from the page around it */
 
 .alert-stage {
   --a-bg: #0f172a; --a-text: #e2e8f0; --a-accent: #fbbf24; --a-font: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
@@ -79,4 +79,4 @@
 
 /* The preview in Settings: the real thing, drawn 1280 x 720 and scaled down to fit */
 .alert-preview { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; border: 1px solid var(--border); }
-.alert-preview .alert-frame { position: absolute; top: 0; left: 0; width: 1280px; height: 720px; transform-origin: top left; pointer-events: none; }
+.alert-preview .alert-frame { position: absolute; top: 0; left: 0; width: 1280px; height: 720px; pointer-events: none; }

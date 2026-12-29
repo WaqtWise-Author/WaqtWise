@@ -158,11 +158,13 @@ async function openMenu(page, label) {
   for (const language of ['en', 'ar']) { // the Sky theme
     const service = createService({ now: at(DAY, '16:10') });
     if (language === 'ar') seedArabic(service); else seedEnglish(service);
-    service.saveSettings({ look: 'sky' });
-    const app = await openApp({ playwright, service, executablePath, width: 1280, height: 860 });
-    await app.page.waitForSelector('.sky-hero');
-    await shot(app.page, language === 'ar' ? 'daily-sky-arabic' : 'daily-sky');
-    await app.browser.close();
+    for (const [look, part] of [['sky', '.sky-hero'], ['desk', '.desk-pane:not([hidden]) h2'], ['dial', '.dial-hand'], ['columns', '.cols-now']]) {
+      service.saveSettings({ look });
+      const app = await openApp({ playwright, service, executablePath, width: 1280, height: 860 });
+      await app.page.waitForSelector(part);
+      await shot(app.page, language === 'ar' ? `daily-${look}-arabic` : `daily-${look}`);
+      await app.browser.close();
+    }
   }
   {
     const service = createService({ now: at(DAY, '13:10') });

@@ -151,6 +151,18 @@ test('Service: alert payload, config, presets and the sample', () => {
     soundId: 'bell', // the sound of the alert: the task's own, or the one in Settings (1.7.0)
   });
 
+  // The themes that draw the day on the reminder get it with the item: its five zones and where the start falls. Not with a picture.
+  service.saveSettings({ look: 'dial' });
+  const [{ day }] = service.buildAlertItems([{ id: 'x', taskId, dateKey: DAY, title: 'Study', notes: '', priority: 'High', categoryId: null, durationMinutes: 45, start: at(DAY, '12:00'), end: at(DAY, '12:45'), zoneName: 'Dhuhr → Asr', zoneIndex: 2 }]);
+  assert.equal(day.zone, 2);
+  assert.equal(day.zones.length, 5);
+  assert.equal(day.zones.reduce((n, z) => n + z.minutes, 0), 1440);
+  assert.equal(Math.round(day.at * 1440), 12 * 60 - service.getDay(DAY).zones[0].startMinute, 'minutes since Fajr');
+  assert.equal('day' in service.getAlertSample(), true);
+  service.saveSettings({ alertAppearance: { ...service.getSettings().alertAppearance, backgroundColor: '#102030' } });
+  assert.equal('day' in service.getAlertSample(), false, 'an own look: the theme does not draw it');
+  service.saveSettings({ look: 'breeze', alertAppearance: DEFAULT_ALERT_APPEARANCE });
+
   const config = service.getAlertConfig();
   assert.equal(config.screens, 'all');
   assert.equal(config.snoozeMinutes, 5);

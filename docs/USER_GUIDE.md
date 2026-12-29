@@ -33,7 +33,7 @@ before the next prayer.
 
 - Works **without internet**. Prayer times are calculated on your computer. Only updates use the internet, when you ask for them.
 - Everything stays **on your computer**. No account, no sign-in, no tracking. See [PRIVACY](../PRIVACY.md).
-- English and Arabic (full right-to-left), two themes (Breeze and Sky), each in light and dark.
+- English and Arabic (full right-to-left), five themes (Breeze, Sky, Desk, Dial and Columns), each in light and dark.
 - Free and open source under the GNU GPL v3 or later. See [NOTICE](../NOTICE.md).
 
 ![The Daily View](images/daily-light-top.webp)
@@ -257,7 +257,7 @@ and data. On a narrow window the list is above the page. (Themes and this divisi
 
 | Section | What you can change |
 | --- | --- |
-| **Themes** | **Breeze** (the original look) or **Sky**, and **Light or Dark** (or follow Windows). See below. |
+| **Themes** | **Breeze** (the original look), **Sky**, **Desk**, **Dial** or **Columns**, and **Light or Dark** (or follow Windows). See below. |
 | **General / اللغة** | **Language**: English or العربية, applied immediately. Your own text (task names, notes, your categories) is never translated. Numbers always use 0123456789. Also **Start with Windows**, the background message, **Tray Icon** (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself) and **Scroll Bars** (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works). |
 | **Prayer Times** | Country and city (or a custom city), calculation method (12 are offered), minutes to add or subtract for each prayer, and the Hijri date adjustment. |
 | **Reminders & Notifications** | Windows notifications on/off, a sound, the default reminder time (10 minutes before), the snooze length, an optional notification at the start of each zone, and a **Send a Test Notification** button. |
@@ -284,6 +284,26 @@ can change the theme whenever you like. Each one works in light and dark, in Eng
   menu button). In Statistics, **Done vs Planned** is drawn as suns: the higher the sun, the more you finished.
 
 ![The Sky theme](images/daily-sky.webp)
+
+- **Desk** is a quiet, compact list for work. The pages and a month calendar stand at the side; a click on a day opens it.
+  The day is one list, zone after zone, with a **+** on each zone. A click on a task shows its details beside the list
+  instead of in a window (**Esc** closes them), and at first the task happening now is shown there. In Statistics, the
+  zones are a table with the days.
+
+![The Desk theme](images/daily-desk.webp)
+
+- **Dial** draws the day around a 24-hour clock, with noon at the top. The outer ring is the five zones, the inner one your
+  tasks, and the hand is at now. Beside it are the zones as buttons: choose one there or on the clock to see its tasks. Under
+  them come the next task and what you missed today. In Statistics there is a ring for each zone and for each day.
+
+![The Dial theme](images/daily-dial.webp)
+
+- **Columns** gives each zone a column in a strong color, and the zone happening now a wider one with a line at the time. The
+  free time between the tasks is a button (**+ 45m free**): click it and the new task starts exactly there. In a narrow
+  window the zones stand one under the other, the one happening now first. In Statistics the bars show how much of each
+  zone you finished, and the striped part was not done.
+
+![The Columns theme](images/daily-columns.webp)
 
 The full-screen reminder follows the theme only while you have not changed its look. Once you change one of its colors,
 its font or its background, your own look is used in every theme.

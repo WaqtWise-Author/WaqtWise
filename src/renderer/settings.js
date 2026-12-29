@@ -273,7 +273,8 @@
         item: sampleItem(), remaining: 0, appearance,
         snoozeMinutes: WW.state.settings.snoozeMinutes, guardActive: false, background: previewBackground(),
       }, null);
-      const fit = () => { frame.style.transform = `scale(${preview.clientWidth / 1280})`; };
+      // zoom, not transform: a glass panel (backdrop-filter) inside a scaled box shows the picture behind it mirrored and out of place
+      const fit = () => { frame.style.zoom = String(preview.clientWidth / 1280); };
       fit();
       requestAnimationFrame(fit);
     }

@@ -5,7 +5,7 @@
 
 (function () {
   const WW = (window.WW = window.WW || {});
-  const { h } = WW;
+  const { h, T } = WW;
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   function svg(attrs, ...paths) {
@@ -56,7 +56,9 @@
       { class: 'dial-hand-edge', d: spoke(c, 556, 684, 0) }, { class: 'dial-hand', d: spoke(c, 556, 684, 0) });
   }
 
-  WW.art = { svg, band, dayOf, arc, spoke, point };
+  const duration = (m) => (m >= 60 ? T('{h}h {m}m', { h: Math.floor(m / 60), m: m % 60 }) : T('{m}m', { m }));
+
+  WW.art = { svg, band, dayOf, arc, spoke, point, duration };
 
   // What a theme adds to the full-screen reminder: given its frame and its stage (alert-view.js) and the day of the reminder.
   WW.alertScenes = {

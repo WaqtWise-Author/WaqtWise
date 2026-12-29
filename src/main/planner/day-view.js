@@ -207,6 +207,8 @@ class DayViewMethods {
         const to = Math.min(o.end.getTime(), z.end.getTime());
         const category = this.categoryOf(o.categoryId);
         return {
+          from: Math.round((from - z.start.getTime()) / 60000), // minutes from the start of the zone
+          minutes: Math.round((to - from) / 60000),
           leftPct: ((from - z.start.getTime()) / span) * 100,
           widthPct: Math.max(((to - from) / span) * 100, 0.8),
           color: category ? category.color : '',
@@ -265,6 +267,7 @@ class DayViewMethods {
     return {
       taskCount: listed,
       doneCount: listedDone,
+      nowLabel: this.zoneTimeLabel(nowDate),
       dayNowPct: planningKey === currentKey ? Math.min(100, Math.max(0, ((nowMs - dayStart) / (dayEnd - dayStart)) * 100)) : null,
       currentZone: currentZone
         ? { name: currentZone.name, timeLeftLabel: currentZone.minutesLeftLabel, freeLabel: currentZone.freeLabel, nextName: (zones[currentZone.index] || {}).name || '' }

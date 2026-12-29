@@ -233,28 +233,29 @@
 }
 
 /* ---- The full-screen reminder, while the person has not chosen a look of their own for it (looks.js) ---- */
-.alert-frame.scene-dial { position: relative; isolation: isolate; overflow: hidden; background: #10333b; }
-.alert-frame.scene-dial .dial-arch { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
-.alert-frame.scene-dial .dial-arch path { fill: none; }
-.alert-frame.scene-dial .dial-arch .z1 { stroke: #7cc4d8; }
-.alert-frame.scene-dial .dial-arch .z2 { stroke: #f4cc62; }
-.alert-frame.scene-dial .dial-arch .z3 { stroke: #f2925a; }
-.alert-frame.scene-dial .dial-arch .z4 { stroke: #df7597; }
-.alert-frame.scene-dial .dial-arch .z5 { stroke: #8f95e3; }
-.alert-frame.scene-dial .dial-hand-edge { stroke: #10333b; stroke-width: 18; stroke-linecap: round; }
-.alert-frame.scene-dial .dial-hand { stroke: #f2faf8; stroke-width: 7; stroke-linecap: round; }
-.alert-frame.scene-dial.z1 .alert-stage { --a-accent: #7cc4d8 !important; }
-.alert-frame.scene-dial.z2 .alert-stage { --a-accent: #f4cc62 !important; }
-.alert-frame.scene-dial.z3 .alert-stage { --a-accent: #f2925a !important; }
-.alert-frame.scene-dial.z4 .alert-stage { --a-accent: #df7597 !important; }
-.alert-frame.scene-dial.z5 .alert-stage { --a-accent: #a5aaf0 !important; }
-.alert-frame.scene-dial .alert-stage { background: transparent; justify-content: center; padding: 30cqh 18cqw 6cqh; gap: 2.2cqh; }
-.alert-frame.scene-dial .alert-label { color: inherit; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 3cqmin; }
-.alert-frame.scene-dial .alert-name { max-height: 27cqh; font-weight: 500 !important; letter-spacing: -0.02em; }
-.alert-frame.scene-dial .alert-notes { max-height: 13cqh; font-size: min(3.6cqmin, 34px) !important; }
-.alert-frame.scene-dial .alert-info .chip b { font-weight: 500; }
-.alert-frame.scene-dial .alert-actions button { border-color: transparent; border-radius: 99cqmin; background: #1d5361; font-weight: 500; }
-.alert-frame.scene-dial .alert-actions button:hover:not(:disabled) { background: #26647a; }
-.alert-frame.scene-dial .alert-actions button.primary { background: var(--a-accent); color: #1c0d06; font-weight: 600; }
-.alert-frame.scene-dial .alert-actions button:disabled { opacity: 0.6; }
-.alert-frame.scene-dial .alert-more { bottom: 1.5cqh; }
+/* The class is written three times: in the preview in Settings these rules must win over the rules of the pages above. */
+.alert-frame.scene-dial.scene-dial.scene-dial { position: relative; isolation: isolate; overflow: hidden; background: #10333b; }
+.alert-frame.scene-dial.scene-dial.scene-dial .dial-arch { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.alert-frame.scene-dial.scene-dial.scene-dial .dial-arch path { fill: none; }
+.alert-frame.scene-dial.scene-dial.scene-dial .dial-arch .z1 { stroke: #7cc4d8; }
+.alert-frame.scene-dial.scene-dial.scene-dial .dial-arch .z2 { stroke: #f4cc62; }
+.alert-frame.scene-dial.scene-dial.scene-dial .dial-arch .z3 { stroke: #f2925a; }
+.alert-frame.scene-dial.scene-dial.scene-dial .dial-arch .z4 { stroke: #df7597; }
+.alert-frame.scene-dial.scene-dial.scene-dial .dial-arch .z5 { stroke: #8f95e3; }
+.alert-frame.scene-dial.scene-dial.scene-dial .dial-hand-edge { stroke: #10333b; stroke-width: 18; stroke-linecap: round; }
+.alert-frame.scene-dial.scene-dial.scene-dial .dial-hand { stroke: #f2faf8; stroke-width: 7; stroke-linecap: round; }
+.alert-frame.scene-dial.scene-dial.scene-dial.z1 .alert-stage { --a-accent: #7cc4d8 !important; }
+.alert-frame.scene-dial.scene-dial.scene-dial.z2 .alert-stage { --a-accent: #f4cc62 !important; }
+.alert-frame.scene-dial.scene-dial.scene-dial.z3 .alert-stage { --a-accent: #f2925a !important; }
+.alert-frame.scene-dial.scene-dial.scene-dial.z4 .alert-stage { --a-accent: #df7597 !important; }
+.alert-frame.scene-dial.scene-dial.scene-dial.z5 .alert-stage { --a-accent: #a5aaf0 !important; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-stage { background: transparent; justify-content: center; padding: 30cqh 13cqw 6cqh; gap: 2.2cqh; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-label { color: inherit; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 3cqmin; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-name { max-width: 46cqw; max-height: 27cqh; font-weight: 500 !important; letter-spacing: -0.02em; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-notes { max-height: 13cqh; font-size: min(3.6cqmin, 34px) !important; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-info .chip b { font-weight: 500; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-actions button { border-color: transparent; border-radius: 99cqmin; background: #1d5361; font-weight: 500; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-actions button:hover:not(:disabled) { background: #26647a; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-actions button.primary { background: var(--a-accent); color: #1c0d06; font-weight: 600; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-actions button:disabled { opacity: 0.6; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-more { bottom: 1.5cqh; }

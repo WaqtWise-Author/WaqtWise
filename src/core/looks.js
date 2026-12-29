@@ -8,7 +8,7 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
   else root.WWLooks = factory();
 }(typeof window !== 'undefined' ? window : this, function () {
-  const LOOKS = ['breeze', 'sky', 'desk', 'dial']; // 'breeze' is the look the app always had
+  const LOOKS = ['breeze', 'sky', 'desk', 'dial', 'columns']; // 'breeze' is the look the app always had
 
   // Sky: the color at the top of the picture in each zone, 1 to 5. The title bar and the window buttons take it, so the picture
   // goes up to the edge of the window. The same colors are in look-sky.css (a test checks that).
@@ -21,6 +21,7 @@
   const TITLE_BARS = {
     desk: { light: { color: '#f2f4f4', symbolColor: '#191d1d' }, dark: { color: '#191b1c', symbolColor: '#f1f3f2' } },
     dial: { light: { color: '#ffffff', symbolColor: '#10333b' }, dark: { color: '#0c292f', symbolColor: '#f2faf8' } },
+    columns: { light: { color: '#ffffff', symbolColor: '#1b1526' }, dark: { color: '#15131f', symbolColor: '#f6f3ff' } },
   };
 
   // What each theme changes in the full-screen reminder. light-dark(a, b): a in light, b in dark.
@@ -31,6 +32,7 @@
       fontFamily: 'IBM Plex Sans', alignment: 'left', name: 'light-dark(#191d1d, #f1f3f2)', notes: 'light-dark(#5b6463, #a9b0af)',
     },
     dial: { backgroundColor: '#10333b', textColor: '#f2faf8', accentColor: '#f4cc62', fontFamily: 'Readex Pro', alignment: 'center', name: '#f2faf8', notes: '#c4dcdc' },
+    columns: { backgroundColor: 'var(--col)', textColor: 'var(--col-ink)', accentColor: 'var(--col-go)', fontFamily: 'Rubik', alignment: 'left', name: 'var(--col-ink)', notes: 'var(--col-ink)' }, // the colors of the zone (look-columns.css)
   };
 
   // The colors, letters and sizes of the full-screen reminder as they are before anyone changes them (settings.js; a test checks that).

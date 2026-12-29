@@ -2183,7 +2183,7 @@ async function setTime(page, hour, minute, ampm) {
     await p.click('#menu-btn');
     await p.click('.drawer-item:has-text("Settings")');
     await settingsPage(p, 'themes');
-    assert.deepEqual(await p.$$eval('.theme-card', (els) => els.map((e) => [e.dataset.look, e.getAttribute('aria-pressed'), Boolean(e.querySelector('svg'))])), [['breeze', 'true', true], ['sky', 'false', true], ['desk', 'false', true], ['dial', 'false', true]]);
+    assert.deepEqual(await p.$$eval('.theme-card', (els) => els.map((e) => [e.dataset.look, e.getAttribute('aria-pressed'), Boolean(e.querySelector('svg'))])), [['breeze', 'true', true], ['sky', 'false', true], ['desk', 'false', true], ['dial', 'false', true], ['columns', 'false', true]]);
     await shot(p, 'settings-themes');
     await p.click('.theme-card[data-look="sky"]');
     await p.waitForSelector('.theme-card[data-look="sky"][aria-pressed="true"]');
@@ -2270,6 +2270,7 @@ async function setTime(page, hour, minute, ampm) {
     sky: { wide: 1201, day: '.sky-columns', stats: '.sky-suns', form: '.sky-dialog :is(.sky-sun, .sky-moon)', note: '.sky-form-note' },
     desk: { wide: 1101, day: '.desk-body', stats: '.desk-table', form: '.desk-dialog .band-mark', note: '.desk-form-note' },
     dial: { wide: 1101, day: '.dial-body', stats: '.dial-rings', form: '.dial-dialog .dial-hand', note: '.dial-form-note' },
+    columns: { wide: 1201, day: '.cols', stats: '.cols-head', form: '.cols-dialog .cols-strip', note: '.cols-form-note' },
   };
   for (const [look, its] of Object.entries(THEMES)) {
     await step(`Theme ${look}: every page, English and Arabic, light and dark, wide and narrow: nothing runs off the screen or over its neighbour`, async () => {
@@ -2443,6 +2444,148 @@ async function setTime(page, hour, minute, ampm) {
     await p.waitForFunction(() => !document.querySelector('.dial-days') && document.querySelector('.dial-rings'));
     assert.deepEqual(realErrors(a.errors), []);
     await a.browser.close();
+  });
+
+  await step('Columns: Daily View: five columns, the free time as buttons that add a task there, and the line of now', async () => {
+    const { at } = require('./ui-harness');
+    const service = createService({ now: at('2026-10-04', '15:40') });
+    exampleSeed(service);
+    service.saveSettings({ look: 'columns' });
+    const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900 });
+    const p = a.page;
+    await p.waitForSelector('.cols-col.current .cols-now');
+    const widths = await p.$$eval('.cols-col', (els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+    assert.equal(widths.length, 5);
+    assert.ok(widths[2] > 1.8 * widths[0] && Math.abs(widths[0] - widths[4]) <= 1, `the zone of now is wider: ${widths}`);
+    assert.match(await p.textContent('.cols-col.z3 .cols-col-head'), /Asr → Maghrib2h 20m until Maghrib3:14 PM – 6:00 PM0 of 1 done/);
+    assert.match(await p.textContent('.cols-col.z1 .cols-col-head'), /1 of 5 done4 not done1 conflict/);
+    // the tasks and the gaps between them, in the order of the day; the gaps and the tasks fill the zone
+    assert.deepEqual(await p.$$eval('.cols-col.z1 .cols-piece', (els) => els.map((e) => (e.querySelector('.cols-free, .task-title') || e).textContent)), ['1h 55m free', 'Morning Routine', '15m free', 'Study SQL', '30m free', 'Exercise', '45m free', 'Long call with the team', 'Review notes']);
+    assert.deepEqual(await p.$$eval('.cols-col.z3 .cols-piece', (els) => els.map((e) => (e.querySelector('.cols-free, .task-title') || e).textContent)), ['10m free', 'Read Quran', '2h 6m free']);
+    // the line of now is in the task in progress, under its words
+    assert.equal(await p.textContent('.cols-now'), '3:40 PM');
+    const clear = await p.evaluate(() => { const t = document.querySelector('.cols-lane').closest('.task'); const y = document.querySelector('.cols-now').getBoundingClientRect(); return t.querySelector('.task-title').textContent === 'Read Quran' && [...t.children].filter((c) => !c.matches('.cols-lane')).every((c) => c.getBoundingClientRect().bottom <= y.top); });
+    assert.equal(clear, true);
+    await shot(p, 'columns-daily');
+    // a gap adds a task exactly there: after Study SQL (8:00 – 9:30) comes 9:30
+    await p.click('.cols-col.z1 .cols-free:has-text("30m free")');
+    await p.waitForSelector('.cols-dialog .dialog-header.z1');
+    await p.waitForFunction(() => /Falls in Fajr → Dhuhr/.test(document.querySelector('.cols-form-note').textContent));
+    await p.fill('.cols-dialog input[type="text"]', 'In the gap');
+    await p.click('.cols-dialog .dialog-footer .btn.primary');
+    await p.waitForFunction(() => [...document.querySelectorAll('.cols-col.z1 .task')].some((t) => /In the gap/.test(t.textContent) && /9:30 AM/.test(t.textContent)));
+    assert.equal(await p.locator('.cols-col.z1 .cols-free:has-text("30m free")').count(), 0);
+    // now in a free hour: the button gives what is left of it
+    const later = createService({ now: at('2026-10-04', '16:58') });
+    exampleSeed(later);
+    later.saveSettings({ look: 'columns' });
+    const b = await openApp({ playwright, service: later, executablePath, width: 900, height: 900 });
+    await b.page.waitForSelector('.cols-now');
+    assert.equal(await b.page.textContent('.cols-col.current .cols-piece:has(.cols-now) .cols-free'), '1h 0m free'); // from 5:00 PM to Maghrib
+    assert.equal(await b.page.evaluate(() => { const box = document.querySelector('.cols-piece:has(> .cols-now)'); const range = document.createRange(); range.selectNodeContents(box.querySelector('.cols-free')); const words = range.getBoundingClientRect(); const line = box.querySelector('.cols-now').getBoundingClientRect(); return line.bottom <= words.top || line.top >= words.bottom; }), true, 'the line is not on the words');
+    assert.equal(await b.page.evaluate(() => [...document.querySelectorAll('.cols-col')].sort((x, y) => x.getBoundingClientRect().top - y.getBoundingClientRect().top)[0].matches('.current')), true, 'in a narrow window the zones stand one under the other, the zone of now first');
+    assert.deepEqual(realErrors(b.errors), []);
+    await b.browser.close();
+    assert.deepEqual(realErrors(a.errors), []);
+    await a.browser.close();
+  });
+
+  await step('Columns: Statistics: the big share, bars by zone, and the zones as blocks', async () => {
+    const { at } = require('./ui-harness');
+    const service = createService({ now: at('2026-10-10', '20:00') });
+    exampleSeed(service);
+    service.saveSettings({ look: 'columns' });
+    const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900 });
+    const p = a.page;
+    for (const range of ['week', 'day', 'month', 'year']) {
+      await p.evaluate((r) => WW.showStats({ range: r }), range);
+      await p.waitForFunction((r) => document.querySelector(`[data-range="${r}"].on`) && document.querySelector('.cols-top'), range);
+      const stats = service.getStats({ range });
+      assert.equal(await p.locator('.cols-bar').count(), stats.bars.items.length, range);
+      assert.equal(await p.textContent('.cols-big'), `${stats.kpis.find((k) => k.id === 'rate').value}%`);
+      assert.equal(await p.isVisible('.kpi[data-kpi="rate"]'), false, 'the share is not said twice');
+      assert.equal(await p.locator('.cols-block').count(), 5);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${range}: no sideways scrolling`);
+    }
+    assert.deepEqual(realErrors(a.errors), []);
+    await a.browser.close();
+  });
+
+  await step('Full-screen reminder with the person’s own picture: glass, blur and darkening are drawn the same in every theme', async () => {
+    const id = 'a'.repeat(24);
+    const effects = [{ panel: 'glass', position: 'center', blur: 20, dim: 30, glassBlur: 40, glassDim: 40 }, { panel: 'none', position: 'bottom', blur: 0, dim: 50 }, { panel: 'glass', position: 'bottom', blur: 80, dim: 0, glassBlur: 100, glassDim: 80 }];
+    const read = async (look, theme) => {
+      const service = createService();
+      service.saveSettings({ look, theme, alertBackground: { ...service.getSettings().alertBackground, mode: 'images', images: [{ id, name: 'Hills' }], fixedId: id } });
+      const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900, colorScheme: theme });
+      const seen = [];
+      for (const effect of effects) {
+        service.saveSettings({ alertBackground: { ...service.getSettings().alertBackground, ...effect } });
+        seen.push(JSON.stringify(service.getAlertConfig().appearance)); // what the real reminder gets
+        await a.page.evaluate(async () => { document.querySelectorAll('body > .alert-preview').forEach((e) => e.remove()); WW.state.settings = await WW.call('getSettings'); WW.showSettings('fullscreen'); });
+        await a.page.waitForSelector('.alert-preview .alert-picture');
+        assert.equal(await a.page.isVisible('#alert-theme-note'), false, `${look}: the theme does not draw it`);
+        // A glass panel inside a box shrunk with a transform shows the picture mirrored: the preview is shrunk with zoom.
+        const shrunk = await a.page.evaluate(() => { const f = document.querySelector('.alert-preview .alert-frame'); const x = f.getBoundingClientRect(); const y = f.parentElement.getBoundingClientRect(); return [getComputedStyle(f).transform, Math.abs(x.width - y.width) <= 3, Math.abs(x.height - y.height) <= 3]; });
+        assert.deepEqual(shrunk, ['none', true, true], look);
+        seen.push(await a.page.evaluate(() => { // every element of the preview at its full size: place and look
+          const box = document.querySelector('.alert-preview');
+          document.body.append(box);
+          Object.assign(box.style, { position: 'fixed', left: '0', top: '0', width: '1280px', height: '720px', border: '0' });
+          const frame = box.querySelector('.alert-frame');
+          frame.style.zoom = '1';
+          const keys = ['color', 'backgroundColor', 'backgroundImage', 'backgroundSize', 'filter', 'backdropFilter', 'opacity', 'fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight', 'textAlign', 'textShadow', 'textTransform', 'borderRadius', 'borderTopWidth', 'borderTopColor', 'boxShadow', 'padding', 'margin'];
+          // (the frame, the picture and its shade hold no words: only what is drawn of them counts)
+          return [frame, ...frame.querySelectorAll('*')].map((e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); const words = e.closest('.alert-stage'); return `${e.className} ${[r.left, r.top, r.width, r.height].map((n) => n.toFixed(1))} ${(words ? keys : ['backgroundColor', 'backgroundImage', 'backgroundSize', 'filter', 'opacity', 'zoom']).map((k) => c[k]).join('|')}`; });
+        }));
+      }
+      assert.deepEqual(realErrors(a.errors), [], look);
+      await a.browser.close();
+      return seen;
+    };
+    const looks = require('../src/core/looks').LOOKS;
+    const usual = await read('breeze', 'light');
+    const others = await Promise.all(looks.slice(1).flatMap((look) => [read(look, 'light'), ...(look === 'columns' ? [read(look, 'dark')] : [])]));
+    for (const seen of others) seen.forEach((part, i) => {
+      if (typeof part === 'string') assert.equal(part, usual[i]);
+      else part.forEach((line, k) => assert.equal(line.replace(/url\(.*\)/, 'url'), usual[i][k].replace(/url\(.*\)/, 'url')));
+    });
+  });
+
+  await step('Full-screen reminder drawn by a theme: the preview in Settings is the real one, and no words stand on the ring of Dial', async () => {
+    const service = createService();
+    exampleSeed(service);
+    await Promise.all(['desk', 'dial', 'columns'].map(async (look) => {
+      const measure = () => { // every part at its place, in the 1280 x 720 of the frame
+        const f = document.querySelector('.alert-frame');
+        const b = f.getBoundingClientRect();
+        return [...f.querySelectorAll('.alert-label, .alert-name, .alert-notes, .alert-info, .alert-actions, .band')].map((e) => { const r = e.getBoundingClientRect(); return [e.className, ...[r.left - b.left, r.top - b.top, r.width, r.height].map((n) => (n * 1280) / b.width)]; });
+      };
+      const own = createService();
+      own.saveSettings({ look, theme: 'light' });
+      const item = own.getAlertSample();
+      const a = await openApp({ playwright, service: own, executablePath, width: 1280, height: 900 });
+      const l = await openAlertPage({ playwright, executablePath, width: 1280, height: 720 });
+      await a.page.evaluate(() => WW.showSettings('fullscreen'));
+      await a.page.waitForSelector(`.alert-preview .scene-${look}`);
+      // the same task in both: the preview draws its own sample
+      await a.page.evaluate(([x, c]) => { WW.AlertView.render(document.querySelector('.alert-preview'), { item: x, remaining: 0, appearance: c, snoozeMinutes: 5, guardActive: false }, null); const f = document.querySelector('.alert-preview .alert-frame'); f.style.zoom = String(f.parentElement.clientWidth / 1280); }, [item, own.getAlertConfig().appearance]);
+      await l.page.evaluate(([x, c]) => window.__render({ items: [x], appearance: c, snoozeMinutes: 5, guardMs: 0 }), [item, own.getAlertConfig().appearance]);
+      await Promise.all([a.page.waitForTimeout(500), l.page.waitForTimeout(500)]);
+      const [inApp, real] = [await a.page.evaluate(measure), await l.page.evaluate(measure)];
+      assert.equal(inApp.length, real.length);
+      inApp.forEach(([name, ...box], i) => box.forEach((n, k) => assert.ok(Math.abs(n - real[i][k + 1]) <= 24, `${look} ${name}: ${box.map(Math.round)} in Settings, ${real[i].slice(1).map(Math.round)} on the screen`)));
+      if (look === 'dial') {
+        const inside = await l.page.evaluate(() => [...document.querySelectorAll('.alert-label, .alert-name, .alert-notes, .alert-info > *, .alert-actions > *')].every((e) => {
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          return [...range.getClientRects()].every((r) => [r.left, r.right].every((x) => Math.hypot(x - 640, r.top + r.height * 0.2 - 760) < 574));
+        }));
+        assert.equal(inside, true, 'the words are inside the ring');
+      }
+      await a.browser.close();
+      await l.browser.close();
+    }));
   });
 
   await step('Desk: Statistics: tasks by zone and day as a table; a range that does not suit it keeps the usual card', async () => {

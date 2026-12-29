@@ -62,6 +62,16 @@
           <rect x="70" y="73" width="36" height="10" rx="4" fill="#f2faf8"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="${158 + i * 15}" y="18" width="12" height="14" rx="4" fill="${i === 2 ? '#f2925a' : '#184550'}"/>`).join('')}${[42, 70, 98].map((y, i) => `<rect x="158" y="${y}" width="72" height="22" rx="8" fill="#184550"/><circle cx="168" cy="${y + 11}" r="4" fill="none" stroke="#a9c8c9" stroke-width="1.6"/><rect x="178" y="${y + 8}" width="${[34, 26, 38][i]}" height="6" rx="3" fill="#f2faf8" opacity=".85"/>`).join('')}`);
       },
     },
+    {
+      id: 'columns', name: T('Columns'), about: T('Five full-height columns in strong colors, one for each zone. The free time between the tasks is a button.'),
+      picture: () => {
+        const cols = [[0, 39, '#1d6a86'], [39, 39, '#f5bd2e'], [78, 78, '#f07a45'], [156, 42, '#b02a60'], [198, 42, '#2d2d7a']];
+        const card = (x, y, w, hgt) => `<rect x="${x}" y="${y}" width="${w}" height="${hgt}" rx="3" fill="#fff"/><rect x="${x + 4}" y="${y + 5}" width="${Math.min(30, w - 14)}" height="4" rx="1.5" fill="#1b1526"/>`;
+        return picture(`<rect width="240" height="150" fill="#fff"/><rect x="8" y="8" width="26" height="9" rx="2.5" fill="#1b1526"/><g fill="#1b1526" opacity=".45"><rect x="40" y="10.500" width="18" height="4" rx="2"/><rect x="64" y="10.500" width="18" height="4" rx="2"/><rect x="88" y="10.500" width="18" height="4" rx="2"/></g><rect x="198" y="8" width="34" height="9" rx="2.5" fill="#b02a60"/><rect x="8" y="25" width="72" height="9" rx="2" fill="#1b1526"/><rect x="190" y="24" width="12" height="12" rx="2.500" fill="#1b1526"/>
+          ${cols.map(([x, w, color]) => `<rect x="${x}" y="44" width="${w}" height="106" fill="${color}"/>`).join('')}<g fill="#fff"><rect x="6" y="51" width="24" height="5" rx="1.5"/><rect x="162" y="51" width="26" height="5" rx="1.5"/><rect x="204" y="51" width="24" height="5" rx="1.5"/></g><g fill="#1b1526"><rect x="45" y="51" width="24" height="5" rx="1.5"/><rect x="85" y="51" width="44" height="8" rx="2"/></g>
+          ${card(5, 66, 29, 20)}${card(5, 92, 29, 28)}${card(44, 66, 29, 20)}${card(84, 72, 66, 34)}${card(84, 114, 66, 24)}${card(161, 66, 32, 20)}${card(203, 66, 32, 20)}${card(203, 94, 32, 20)}<rect x="78" y="92" width="78" height="2.4" fill="#1b1526"/>`);
+      },
+    },
   ];
 
   // Puts the theme on the page. The style sheets do the rest; the pages are drawn again by the caller.

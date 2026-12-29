@@ -141,7 +141,7 @@ class MissedAlertMethods {
         categoryColor: category ? category.color : '',
         priority: i.priority,
         snoozed: Boolean(i.snoozed),
-        day: this.alertDay(new Date(i.start)),
+        ...this.alertDay(new Date(i.start)),
         backgroundId: this.takeAlertPicture(i), // the picture behind it ('' = the solid color), chosen a little before if it could be
         soundId: this.alertSoundFor(i.sound), // the sound it rings with: the task's own, or the one in Settings (1.7.0)
       };
@@ -151,15 +151,16 @@ class MissedAlertMethods {
   // The day around a moment, for the themes that draw it on the full-screen reminder: its five zones and where the moment falls.
   // Nothing (undefined) when the reminder is not drawn by such a theme.
   alertDay(moment) {
-    if (!['desk', 'dial', 'columns'].includes(alertLook(this.settings).scene)) return undefined;
+    if (!['desk', 'dial', 'columns'].includes(alertLook(this.settings).scene)) return {};
     const { zoneIndex, boundaries } = core.deriveZone(this.provider(), moment);
     const zones = core.getZones(boundaries);
     const start = zones[0].start.getTime();
-    return {
+    const day = {
       zone: zoneIndex,
       at: (moment.getTime() - start) / (zones[4].end.getTime() - start),
       zones: zones.map((z) => ({ name: t(z.name).split(/ [→←] /)[0], time: this.zoneTimeLabel(z.start), minutes: z.totalMinutes })),
     };
+    return { day };
   }
 
   // How the alert should look and behave right now.
@@ -199,7 +200,7 @@ class MissedAlertMethods {
       categoryColor: '#8b5cf6',
       priority: 'High',
       snoozed: false,
-      day: this.alertDay(now),
+      ...this.alertDay(now),
       backgroundId: this.pickAlertImageFor('image'), // the preview shows a picture whenever pictures are chosen
     };
   }

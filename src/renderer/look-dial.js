@@ -155,9 +155,7 @@
         hand = degrees(data.zones[0].startMinute + before + (data.zones[placement.zoneIndex - 1].minutes * placement.zonePct) / 100);
         tasks = [{ from: hand, to: hand + (Math.min(1430, times.minutes || 0) / 1440) * 360, state: 'live' }];
       }
-      const minutes = times ? times.minutes || 0 : 0;
-      const length = minutes % 60 === 0 && minutes ? T('{h}h {m}m', { h: minutes / 60, m: 0 }) : minutes > 60 ? T('{h}h {m}m', { h: Math.floor(minutes / 60), m: minutes % 60 }) : T('{m}m', { m: minutes });
-      clear(picture).appendChild(dial(data.zones, { on: placement ? placement.zoneIndex : 0, hand, tasks, center: placement ? [h('span', { text: T('Starts') }), h('b', { text: times.startLabel }), h('span', { text: T('for {time}', { time: length }) })] : [] }));
+      clear(picture).appendChild(dial(data.zones, { on: placement ? placement.zoneIndex : 0, hand, tasks, center: placement ? [h('span', { text: T('Starts') }), h('b', { text: times.startLabel }), h('span', { text: T('for {time}', { time: WW.art.duration(times.minutes || 0) }) })] : [] }));
       note.textContent = placement ? T('Falls in {zone}, {range}', { zone: placement.zoneName, range: placement.rangeLabel }) : '';
     };
   }

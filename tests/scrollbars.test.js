@@ -38,7 +38,7 @@ test('Every part of the page that scrolls up and down follows the setting for wi
   const hidden = css.match(/:root:not\(\[data-list-scrollbars\]\) :is\(([^)]*)\)/)[1].split(',').map((s) => s.trim());
   const scrolling = [...css.matchAll(/\n([^\n{}]+)\{([^}]*)\}/g)]
     .filter(([, , body]) => /overflow(-y)?: auto/.test(body))
-    .map(([, selector]) => selector.trim());
+    .map(([, selector]) => selector.trim().replace(/^:root\[data-nav='side'\] /, '').replace(':not([hidden])', '')); // the list of pages at the side
   assert.ok(scrolling.length >= 5);
   assert.deepEqual(scrolling.filter((s) => !hidden.includes(s)), []);
 });

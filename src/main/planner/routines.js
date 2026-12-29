@@ -228,7 +228,7 @@ class RoutineMethods {
         categoryColor: category ? category.color : '',
         priority: '',
         snoozed: Boolean(i.snoozed),
-        day: this.alertDay(i.at),
+        ...this.alertDay(i.at),
         backgroundId: this.pickAlertImageFor(this.settings.alertBackground.routines === 'color' ? 'color' : 'default'),
       };
     });

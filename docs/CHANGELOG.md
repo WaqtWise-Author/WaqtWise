@@ -8,6 +8,9 @@ Before a release: raise the number, add a section here, then build ("Build Windo
 New
 - **Themes (Settings → Themes).** A theme changes the look of every page and window at once. **Breeze** is the look WaqtWise always had and stays the default. **Sky** is new: the sky of the moment at the top of every page, your day as a line from Fajr to Fajr with the sun or the moon at now, the current zone open and the others as lines that open, the pages as a row at the top, and suns in Statistics that stand higher the more you finished. Each theme works in light and dark, in English and Arabic.
 - In Sky, **Add a Task to This Zone** starts a task inside that zone.
+- **Desk**, a third theme: a quiet, compact list. The pages and a month calendar at the side, the day as one list, and the chosen task's details beside it instead of in a window. The zones are a table with the days in Statistics.
+- **Dial**, a fourth theme: the day around a 24-hour clock with noon at the top, the zones as a ring, the tasks inside it and the hand at now. The clock is beside the New Task form too, and Statistics has a ring for each zone and each day.
+- **Columns**, a fifth theme: five full-height columns in strong colors. The free time between the tasks is a button that starts a task exactly there.
 - The full-screen reminder follows the theme only while you have not changed its look.
 
 Improved
@@ -16,6 +19,9 @@ Improved
 Fixed
 - The first-start screen ("Let's Set Up Your Day") covers the window again, with the logo beside the choices.
 - The box where you type your city looks like the other boxes.
+- Statistics in Arabic: the percentages of *Completion Trend* are inside the chart, and the times in *Lateness by Zone and Category* no longer run into the text beside them.
+- Settings → Full-Screen Reminder: with your own picture and a glass panel, the small preview showed the picture behind the glass mirrored. It now looks like the real reminder, in every theme.
+- The sample of the full-screen reminder in Settings writes its duration in Arabic when the app is in Arabic.
 
 ## 1.8.0
 

@@ -131,7 +131,7 @@ body {
 
 /* ---- Scroll bars (Settings, General): hidden unless switched on; scrolling itself always works ---- */
 :root:not([data-page-scrollbar]) { scrollbar-width: none; }
-:root:not([data-list-scrollbars]) :is(.overlay, .drawer, .settings-nav, .welcome, .city-results, .skip-list, .update-notes) { scrollbar-width: none; }
+:root:not([data-list-scrollbars]) :is(.overlay, .drawer, .settings-nav, .welcome, .city-results, .skip-list, .update-notes, .top-nav, .desk-pane) { scrollbar-width: none; }
 /* The dark layer of a dialog does not cover the bars at the side of the window, so they get dark colors of their own. */
 :root:has(.overlay), .overlay { scrollbar-color: light-dark(#444649, #4d4f54) light-dark(#77797e, #191c20); }
 :root:has(.overlay) body, .dialog { scrollbar-color: auto; }
@@ -805,7 +805,7 @@ input.onoff:checked ~ .onoff-state { color: var(--accent); }
 .lt-bar { background: var(--accent); max-width: 56px; }
 .lateby-head { font-size: var(--fs-xs); font-weight: 700; color: var(--text-soft); margin: 14px 0 6px; }
 .lateby-head:first-child { margin-top: 4px; }
-.late-by-line .cat-pct { white-space: nowrap; min-width: 58px; text-align: end; }
+.late-by-line .cat-pct { flex: none; width: auto; white-space: nowrap; min-width: 76px; text-align: end; }
 .lateby-head:first-child { margin-top: 12px; }
 
 /* Titles and notes keep the right word order for their own language (unicode-bidi: plaintext) but line up with
