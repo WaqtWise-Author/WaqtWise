@@ -113,6 +113,7 @@ class DayViewMethods {
       overlaps: Boolean(o.overlaps),
       conflictWith: conflictTitles || [],
       inProgress: !o.done && o.start.getTime() <= nowDate.getTime() && nowDate.getTime() < o.end.getTime(),
+      leftLabel: !o.done && o.start.getTime() <= nowDate.getTime() && nowDate.getTime() < o.end.getTime() ? formatDuration(Math.max(1, Math.ceil((o.end.getTime() - nowDate.getTime()) / 60000))) : '',
       extendsPastZoneEnd: Boolean(o.extendsPastZoneEnd),
       overdue: !o.done && o.end.getTime() <= nowDate.getTime(),
       followsTitle: this.followsTitle(o.startDefinition),

@@ -26,7 +26,7 @@ const { FileStore } = require('./store');
 const { ReminderEngine } = require('../core/reminder-engine');
 const { RoutineEngine } = require('../core/routine-engine');
 const { formatTime12 } = require('../core/time');
-const { SKY_TOP } = require('../core/looks');
+const { SKY_TOP, TITLE_BARS } = require('../core/looks');
 const { isValidSnoozeOption } = require('../core/snooze');
 const { createElectronNotifier, findActionUrlInArgv, APP_ID, PROTOCOL } = require('./toast');
 const { createTray } = require('./tray');
@@ -149,7 +149,8 @@ function titleBarColors() {
   const choice = service ? service.getSettings().theme : 'system';
   const dark = choice === 'dark' || (choice !== 'light' && nativeTheme.shouldUseDarkColors);
   if (service && service.getSettings().look === 'sky') return { color: SKY_TOP[dark ? 'dark' : 'light'][skyZone || nowZone()], symbolColor: '#ffffff' };
-  return dark ? TITLE_COLORS.dark : TITLE_COLORS.light;
+  const colors = (service && TITLE_BARS[service.getSettings().look]) || TITLE_COLORS;
+  return dark ? colors.dark : colors.light;
 }
 
 // Sky theme: the title bar has the color at the top of the sky that is on the page. The page says which zone that is; until then

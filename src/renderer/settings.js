@@ -244,7 +244,7 @@
     id: 'preview', taskId: '__sample__', dateKey: '2026-01-01', title: T('Study SQL: Joins and Subqueries'),
     notes: T('Open the exercises from yesterday.\nFinish chapter 4, then try the practice questions.'),
     startLabel: `12:00 ${T('PM')}`, endLabel: `12:45 ${T('PM')}`, durationLabel: T('{m}m', { m: 45 }), zoneName: 'Dhuhr → Asr', zoneIndex: 2,
-    categoryName: T('Study'), categoryColor: '#8b5cf6', priority: 'High', snoozed: false,
+    categoryName: T('Study'), categoryColor: '#8b5cf6', priority: 'High', snoozed: false, day: WW.state.day ? WW.art.dayOf(WW.state.day, { zoneIndex: 2, zonePct: 6 }) : undefined,
   });
 
   // setIn(object, ['name', 'size'], 90) -> a copy with that value changed

@@ -198,7 +198,7 @@
       const v = i === 3 ? hi : lo + step * i;
       root.append(
         svg('line', { x1: 40, x2: 632, y1: Y(v), y2: Y(v), class: 'tr-grid' }),
-        svg('text', { x: 0, y: Y(v) + 4, class: 'tr-axis' }, `${v}%`));
+        svg('text', { x: 0, y: Y(v) + 4, class: 'tr-axis tr-y' }, `${v}%`));
     });
     if (trend.thin) root.appendChild(svg('polyline', { points: poly(trend.thin), class: 'tr-thin' }));
     if (trend.compare) root.appendChild(svg('polyline', { points: poly(trend.compare), class: 'tr-compare' }));
@@ -470,6 +470,9 @@
     const chosen = WW.state.settings.statsCharts.filter((id) => !prayerChart(id));
     const kpiIds = chosen.filter((id) => id.startsWith('kpi-'));
     const builders = { bars: barsCard, zones: zonesCard, heat: heatCard, trend: trendCard, categories: categoriesCard, late: lateCard, lateness: latenessCard, lateby: latebyCard, latetrend: latetrendCard, routines: routinesCard };
+    // A theme may draw some of the cards in its own way (null: this range does not suit it, the usual card is drawn).
+    const own = WW.layout('statsCards') || {};
+    const card = (id) => (own[id] && own[id](data)) || builders[id](data);
     const arranged = WW.layout('statsHead'); // a theme may draw "Done vs Planned" as part of the top of the page
     const inHead = Boolean(arranged && chosen.includes('bars') && data.bars.items.length);
     const cards = chosen.filter((id) => builders[id] && !(inHead && id === 'bars'));
@@ -478,7 +481,7 @@
       ...(data.empty ? [h('div', { class: 'stats-intro', id: 'stats-empty', text: T('Nothing to count yet. Tasks appear here once they are done or their time has passed.') })] : []),
       ...(kpiIds.length ? [kpiCards(data, kpiIds)] : []),
       ...(cards.length
-        ? [h('div', { class: 'stats-grid' }, cards.map((id) => builders[id](data)))]
+        ? [h('div', { class: 'stats-grid' }, cards.map(card))]
         : (kpiIds.length ? [] : [h('div', { class: 'stats-intro', id: 'stats-nothing', text: T('No charts are shown. Use Manage to add some.') })])));
   };
 

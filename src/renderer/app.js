@@ -39,7 +39,9 @@
   // The parts that stick under the top bar need its real height (it wraps on narrow windows).
   function fitTopbar() {
     const bar = document.querySelector('.topbar');
-    if (bar) document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`);
+    if (!bar) return;
+    document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`);
+    document.documentElement.style.setProperty('--tools-w', `${bar.querySelector('.topbar-right').offsetWidth}px`); // the title of a page may stand beside them
   }
 
   // Settings -> General: the scroll bar of the main window, and the ones of windows, menus and lists (see styles.css).
@@ -102,7 +104,7 @@
       tags.push(h('span', { class: 'tag pill' }, h('span', { class: 'dot', style: { background: t.categoryColor } }), t.categoryName));
     }
     if (show.status && t.overdue) tags.push(h('span', { class: 'tag late', text: T('Not Done') }));
-    if (show.status && t.inProgress) tags.push(h('span', { class: 'tag live', text: T('In Progress') }));
+    if (show.status && t.inProgress) tags.push(h('span', { class: 'tag live', text: t.leftLabel && WW.layout('leftInRow') ? T('{time} left', { time: t.leftLabel }) : T('In Progress') }));
     if (show.conflicts && t.overlaps) {
       const names = (t.conflictWith || []).map((n) => `“${n}”`).join(T(', '));
       tags.push(h('span', { class: 'tag warn conflict', title: T('Overlaps Another Task') },
@@ -681,21 +683,24 @@
     ['settings', 'gear', T('Settings'), () => WW.showSettings()],
   ];
 
-  // In a theme that shows the pages as a row at the top, the row is drawn here (on a narrow window the menu button takes its place).
+  // In a theme that always shows the pages (a row at the top, or a list at the side), they are drawn here. On a narrow window the menu
+  // button takes their place.
   WW.refreshNav = async function refreshNav() {
     const nav = document.getElementById('top-nav');
     if (!nav) return;
     const draw = () => {
       const focused = nav.contains(document.activeElement) ? document.activeElement.dataset.view : null;
-      clear(nav).append(...PAGES().map(([view, , label, open]) => h('button', {
-        class: `top-nav-item ${WW.state.view === view ? 'on' : ''}`, type: 'button', 'data-view': view, 'aria-current': WW.state.view === view ? 'page' : null, text: label, onclick: () => open(),
-      })));
+      const side = WW.layout('topNav') === 'side';
+      clear(nav).append(...PAGES().map(([view, icon, label, open]) => h('button', {
+        class: `top-nav-item ${WW.state.view === view ? 'on' : ''}`, type: 'button', 'data-view': view, 'aria-current': WW.state.view === view ? 'page' : null, onclick: () => open(),
+      }, side ? WW.icon(icon, WW.layout('navIcon') || 20, 1.8) : null, h('span', { text: label }))), ...(WW.layout('navFoot') ? [WW.layout('navFoot')()] : []));
       const again = focused && nav.querySelector(`[data-view="${focused}"]`);
       if (again) again.focus({ preventScroll: true });
     };
     nav.hidden = !WW.layout('topNav');
     if (nav.hidden) { clear(nav); return; }
     draw();
+    fitTopbar();
     const before = WW.state.freeCount;
     if (WW.refreshFreeCount) await WW.refreshFreeCount();
     if (WW.state.freeCount !== before && !nav.hidden) draw();

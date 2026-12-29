@@ -71,7 +71,10 @@
     const frame = h('div', { class: 'alert-frame' });
     const bg = state.background && state.background.url ? state.background : null;
     if (bg) backdrop(frame, bg, Boolean(state.fadePicture));
-    else if (a.scene) frame.classList.add(`scene-${a.scene}`); // the theme's picture, drawn by its style sheet
+    else if (a.scene) { // the theme's picture, drawn by its style sheet, in the colors of the zone the task starts in
+      frame.classList.add(`scene-${a.scene}`, `z${(item.day && item.day.zone) || item.zoneIndex || 2}`);
+      if (a.mode === 'light' || a.mode === 'dark') frame.style.colorScheme = a.mode;
+    }
     const stage = h('div', { class: 'alert-stage', role: 'alertdialog', 'aria-modal': handlers ? 'true' : undefined, // the preview in Settings is not modal
       'aria-label': T('Reminder: {title}', { title: item.title }) });
     applyAppearance(stage, a);
@@ -148,6 +151,7 @@
     } else {
       stage.append(...parts);
     }
+    if (!bg && a.scene && item.day && WW.alertScenes && WW.alertScenes[a.scene]) WW.alertScenes[a.scene](frame, stage, item.day);
     frame.appendChild(stage);
     clear(root).appendChild(frame);
     if (watcher) { watcher.disconnect(); watcher = null; }

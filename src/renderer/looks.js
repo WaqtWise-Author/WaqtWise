@@ -12,6 +12,15 @@
   WW.layouts = {}; // { sky: { day(), statsHead(), ... } }, filled by the files of the themes
   WW.layout = (page) => (WW.layouts[WW.look()] || {})[page] || null;
 
+  // A new task for one zone of a day: `minutes` after the zone begins. Without them: at its beginning, or soon from now when it is the
+  // zone happening now.
+  WW.addToZone = async function addToZone(z, day, minutes) {
+    const form = await WW.call('newTaskDefaults', day.planningDayKey);
+    form.start = { mode: 'prayer', prayer: ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'][z.index - 1], direction: 'after', minutes: minutes || 0 };
+    if (minutes === undefined && z.isCurrent) form.start.minutes = Math.min(z.minutes - 1, Math.ceil((z.minutes * z.nowPct) / 100 / 5) * 5);
+    WW.openTaskForm({ mode: 'create', defaultKey: day.planningDayKey, prefill: form });
+  };
+
   // A small picture of the app in a theme (trusted constant markup).
   function picture(markup) {
     const box = h('span', { class: 'theme-pic', 'aria-hidden': 'true' });
@@ -34,6 +43,14 @@
         <rect width="240" height="150" fill="#fff"/><rect width="240" height="92" fill="url(#look-sky)"/><path d="M12 76Q90 -14 168 76" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/><path d="M12 76Q74 2 126 42" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
         <circle cx="126" cy="42" r="17" fill="#fff3cf" opacity=".4"/><circle cx="126" cy="42" r="8" fill="#fff6d8"/><path d="M0 78C40 62 80 74 120 78S200 62 240 72V94H0Z" fill="#9c5a55"/><path d="M0 88C50 76 90 86 130 88S200 78 240 84V94H0Z" fill="#5b3350"/><rect x="12" y="10" width="34" height="10" rx="5" fill="#fff"/><rect x="196" y="9" width="34" height="12" rx="6" fill="#ffcf6e"/>${task(110, '#8b5cf6', 90, '#1c2547')}${task(129, '#10b981', 64, '#1c2547')}`),
     },
+    {
+      id: 'desk', name: T('Desk'), about: T('A quiet, compact list for work: the pages and a calendar at the side, and the chosen task beside your day.'),
+      picture: () => picture(`<rect width="240" height="150" fill="#fff"/><rect width="50" height="150" fill="#f2f4f4"/><rect x="6" y="10" width="38" height="12" rx="4" fill="#d5ebe9"/><g fill="#5b6463"><rect x="10" y="14" width="24" height="4" rx="2" fill="#0b6f73"/><rect x="10" y="30" width="28" height="4" rx="2"/><rect x="10" y="43" width="20" height="4" rx="2"/><rect x="10" y="56" width="25" height="4" rx="2"/></g>
+        <g fill="#c3cbca">${[0, 1, 2, 3].map((r) => [0, 1, 2, 3, 4].map((c) => `<rect x="${8 + c * 7.4}" y="${106 + r * 9}" width="4.6" height="4.6" rx="1.4"${r === 1 && c === 2 ? ' fill="#0b6f73"' : ''}/>`).join('')).join('')}</g>
+        <g fill="#0b6f73"><rect x="60" y="14" width="42" height="6" rx="2" opacity=".45"/><rect x="104" y="14" width="22" height="6" rx="2" opacity=".45"/><rect x="128" y="14" width="18" height="6" rx="2"/><rect x="148" y="14" width="82" height="6" rx="2" opacity=".2"/></g><rect x="50" y="68" width="122" height="18" fill="#e4f1f0"/>
+        ${[38, 57, 77, 96, 115, 134].map((y, i) => `<rect x="60" y="${y - 4}" width="8" height="8" rx="2" fill="${i < 2 ? '#0b6f73' : 'none'}" stroke="${i < 2 ? '#0b6f73' : '#5b6463'}" stroke-width="1.4"/><rect x="76" y="${y - 3}" width="${[52, 38, 60, 44, 56, 34][i]}" height="6" rx="3" fill="#191d1d" opacity="${i < 2 ? 0.35 : 0.8}"/>`).join('')}
+        <path d="M172 30V150M50 30H240" stroke="#e2e6e5"/><rect x="180" y="40" width="46" height="7" rx="3" fill="#191d1d"/><rect x="180" y="56" width="34" height="5" rx="2" fill="#5b6463" opacity=".6"/><rect x="180" y="68" width="40" height="5" rx="2" fill="#5b6463" opacity=".6"/><rect x="180" y="126" width="50" height="14" rx="4" fill="#0b6f73"/>`),
+    },
   ];
 
   // Puts the theme on the page. The style sheets do the rest; the pages are drawn again by the caller.
@@ -41,6 +58,8 @@
     const root = document.documentElement;
     if (look && look !== 'breeze') root.dataset.look = look;
     else delete root.dataset.look;
+    if (WW.layout('topNav') === 'side') root.dataset.nav = 'side'; // the pages are a list at the side (styles.css)
+    else delete root.dataset.nav;
     if (WW.refreshNav) WW.refreshNav();
     if (WW.refreshSky) WW.refreshSky();
   };

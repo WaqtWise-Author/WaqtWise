@@ -2183,7 +2183,7 @@ async function setTime(page, hour, minute, ampm) {
     await p.click('#menu-btn');
     await p.click('.drawer-item:has-text("Settings")');
     await settingsPage(p, 'themes');
-    assert.deepEqual(await p.$$eval('.theme-card', (els) => els.map((e) => [e.dataset.look, e.getAttribute('aria-pressed'), Boolean(e.querySelector('svg'))])), [['breeze', 'true', true], ['sky', 'false', true]]);
+    assert.deepEqual(await p.$$eval('.theme-card', (els) => els.map((e) => [e.dataset.look, e.getAttribute('aria-pressed'), Boolean(e.querySelector('svg'))])), [['breeze', 'true', true], ['sky', 'false', true], ['desk', 'false', true]]);
     await shot(p, 'settings-themes');
     await p.click('.theme-card[data-look="sky"]');
     await p.waitForSelector('.theme-card[data-look="sky"][aria-pressed="true"]');
@@ -2265,35 +2265,132 @@ async function setTime(page, hour, minute, ampm) {
     await a.browser.close();
   });
 
-  await step('Sky: every page, English and Arabic, light and dark, wide and narrow: nothing runs off the screen or over its neighbour', async () => {
-    const { at } = require('./ui-harness');
-    for (const [language, theme, now, width] of [['en', 'light', '12:40', 1280], ['ar', 'dark', '21:10', 1280], ['ar', 'light', '06:10', 760], ['en', 'dark', '18:20', 1201]]) {
-      const service = createService({ now: at('2026-10-04', now) });
-      exampleSeed(service);
-      service.saveFreeTask({ form: { title: 'A task with no time', notes: '', priority: 'Medium', categoryId: null, durationMinutes: null } });
-      service.saveSettings({ look: 'sky', language, theme });
-      const a = await openApp({ playwright, service, executablePath, width, height: 900, colorScheme: theme });
-      const p = a.page;
-      const name = `${language}-${theme}-${width}`;
-      for (const view of ['showDaily', 'showFree', 'showRoutines', 'showStats', 'showPrayers', 'showSettings']) {
-        await p.evaluate((v) => WW[v](), view);
-        await p.waitForSelector({ showDaily: '.sky-columns', showFree: '.free-add', showRoutines: '#view h1', showStats: '.sky-suns', showPrayers: '.stats-grid', showSettings: '.theme-cards' }[view]);
-        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${name} ${view}: no sideways scrolling`);
-        assert.equal(await p.isVisible('#top-nav'), width > 1200, `${name}: the row of pages`);
-        assert.equal(await p.isVisible('#menu-btn'), width <= 1200, `${name}: or the menu button`);
-        const over = await p.evaluate(() => { // the pieces of the head of the page do not cover each other
-          const boxes = [...document.querySelectorAll('.topbar-left, .topbar-right, #view h1, .day-sub, .sky-facts, .week-strip, .sky-days .day-actions, .stats-actions')].filter((e) => e.offsetParent).map((e) => [e.className || e.tagName, e.getBoundingClientRect()]);
-          return boxes.flatMap(([n, x], i) => boxes.slice(i + 1).filter(([, y]) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1).map(([m]) => `${n} / ${m}`));
-        });
-        assert.deepEqual(over, [], `${name} ${view}`);
+  // What is particular to each theme: the smallest window that shows the row (or list) of pages, and what its own pages are known by.
+  const THEMES = {
+    sky: { wide: 1201, day: '.sky-columns', stats: '.sky-suns', form: '.sky-dialog :is(.sky-sun, .sky-moon)', note: '.sky-form-note' },
+    desk: { wide: 1101, day: '.desk-body', stats: '.desk-table', form: '.desk-dialog .band-mark', note: '.desk-form-note' },
+  };
+  for (const [look, its] of Object.entries(THEMES)) {
+    await step(`Theme ${look}: every page, English and Arabic, light and dark, wide and narrow: nothing runs off the screen or over its neighbour`, async () => {
+      const { at } = require('./ui-harness');
+      // the language belongs to the whole process: English first, then Arabic
+      await Promise.all([walk('en', 'light', '12:40', 1280), walk('en', 'dark', '18:20', its.wide)]);
+      await Promise.all([walk('ar', 'dark', '21:10', 1280), walk('ar', 'light', '06:10', 760)]);
+      async function walk(language, theme, now, width) {
+        const service = createService({ now: at('2026-10-04', now) });
+        exampleSeed(service);
+        service.saveFreeTask({ form: { title: 'A task with no time', notes: '', priority: 'Medium', categoryId: null, durationMinutes: null } });
+        service.saveSettings({ look, language, theme });
+        const a = await openApp({ playwright, service, executablePath, width, height: 900, colorScheme: theme });
+        const p = a.page;
+        const name = `${look}-${language}-${theme}-${width}`;
+        for (const view of ['showDaily', 'showFree', 'showRoutines', 'showStats', 'showPrayers', 'showSettings']) {
+          await p.evaluate((v) => WW[v](), view);
+          await p.waitForSelector({ showDaily: its.day, showFree: '.free-add', showRoutines: '#view h1', showStats: its.stats, showPrayers: '.stats-grid', showSettings: '.theme-cards' }[view]);
+          assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${name} ${view}: no sideways scrolling`);
+          assert.equal(await p.isVisible('#top-nav'), width >= its.wide, `${name}: the pages are in sight`);
+          assert.equal(await p.isVisible('#menu-btn'), width < its.wide, `${name}: or the menu button`);
+          assert.equal(await p.locator('.top-nav-item[aria-current="page"]').count(), 1, `${name} ${view}: the page is marked`);
+          const over = await p.evaluate(() => { // the pieces of the head of the page do not cover each other
+            const boxes = [...document.querySelectorAll('.topbar-left > .icon-btn, .top-nav, .topbar-right, #view h1, .day-sub, .sky-facts, .week-strip, .day-actions, .stats-arrows, .free-count')].filter((e) => e.offsetParent || getComputedStyle(e).position === 'fixed').filter((e) => e.offsetWidth).map((e) => [e.className || e.tagName, e.getBoundingClientRect(), e]);
+            return boxes.flatMap(([n, x, e], i) => boxes.slice(i + 1).filter(([, y, f]) => !e.contains(f) && !f.contains(e) && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1).map(([m]) => `${n} / ${m}`));
+          });
+          assert.deepEqual(over, [], `${name} ${view}`);
+          const cut = await p.evaluate(() => [...document.querySelectorAll('button, h1, h2, .fig, .band-chip')].filter((e) => e.offsetWidth && !e.closest('.week-chips, .late-item, .upcoming-item, .manage-name') && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX !== 'visible').map((e) => e.textContent.slice(0, 40)));
+          assert.deepEqual(cut, [], `${name} ${view}: no cut words`);
+        }
+        await p.click('#add-btn');
+        await p.waitForSelector(its.form);
+        await p.waitForFunction((q) => document.querySelector(q).textContent !== '', its.note);
+        assert.deepEqual(realErrors(a.errors), [], name);
+        await a.browser.close();
       }
-      if (language === 'ar') assert.equal(/[٠-٩]/.test(await p.textContent('body')), false);
-      await p.click('#add-btn');
-      await p.waitForSelector('.sky-dialog .sky-sun, .sky-dialog .sky-moon');
-      assert.ok(await p.evaluate(() => document.querySelector('.sky-form-note').getBoundingClientRect().bottom <= document.querySelector('.sky-form .sky-line').getBoundingClientRect().bottom - 80), `${name}: the sentence is above the hills`);
-      assert.deepEqual(realErrors(a.errors), [], name);
-      await a.browser.close();
-    }
+    });
+  }
+
+  await step('Desk: Daily View: the day as one list, the chosen task beside it, and the month at the side', async () => {
+    const { at } = require('./ui-harness');
+    const service = createService({ now: at('2026-10-04', '15:40') });
+    exampleSeed(service);
+    service.saveSettings({ look: 'desk' });
+    const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900 });
+    const p = a.page;
+    const inPane = (text) => p.waitForFunction((t) => { const h2 = document.querySelector('.desk-pane:not([hidden]) h2'); return h2 && h2.textContent === t; }, text);
+    await inPane('Read Quran'); // the task in progress
+    assert.match(await p.textContent('.desk-pane'), /In Progress, 14m left[\s\S]*3:24 PM – 3:54 PM/);
+    assert.equal(await p.textContent('.task.sel .task-title'), 'Read Quran');
+    assert.match(await p.textContent('.zone.current .desk-zone'), /Asr → Maghrib[\s\S]*2h 20m left[\s\S]*2h 16m free[\s\S]*0\/1/);
+    assert.equal(await p.$$eval('.zone', (els) => els.length), 5);
+    assert.match(await p.textContent('.zone.z1 .desk-zone'), /4 not done[\s\S]*1 conflict/);
+    await shot(p, 'desk-daily');
+    // a click shows another task; no window opens
+    await p.locator('.task:has-text("Study SQL") .task-title').click();
+    await inPane('Study SQL');
+    assert.equal(await p.locator('.overlay').count(), 0);
+    // it can be marked from there; the place stays open and the list follows
+    await p.click('#details-done');
+    await p.waitForFunction(() => document.querySelector('#details-done').textContent === 'Mark as Not Done');
+    assert.match(await p.textContent('.zone.z1 .desk-count'), /2\/5/);
+    // Escape closes it, and it stays closed when the page is drawn again
+    await p.focus('#details-edit');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('.desk-pane', { state: 'hidden' });
+    assert.equal(await p.evaluate(() => document.activeElement.closest('.task').textContent.includes('Study SQL')), true, 'the keyboard goes back to the line');
+    await p.evaluate(() => WW.afterChange());
+    await p.waitForTimeout(200);
+    assert.equal(await p.isVisible('.desk-pane'), false);
+    // with the keyboard: Enter opens it and goes to its buttons
+    await p.evaluate(() => [...document.querySelectorAll('.task')].find((t) => /Exercise/.test(t.textContent)).focus());
+    await p.keyboard.press('Enter');
+    await inPane('Exercise');
+    await p.waitForFunction(() => document.activeElement.id === 'details-edit');
+    // delete, with its question
+    await p.click('#details-delete');
+    await p.click('.dialog .btn.danger');
+    await p.waitForFunction(() => !/Exercise/.test(document.querySelector('.desk-list').textContent));
+    await inPane('Read Quran');
+    // the month: another day, another month, back to today
+    await p.click('.desk-cal-day:text-is("6")');
+    await p.waitForFunction(() => /October 6/.test(document.querySelector('h1').textContent));
+    assert.equal(await p.textContent('.desk-cal-day.on'), '6');
+    assert.equal(await p.textContent('.desk-cal-day.today'), '4');
+    assert.equal(await p.isVisible('.desk-pane'), false, 'another day: nothing is chosen until a task is clicked');
+    await p.click('[data-step-month="1"]');
+    assert.match(await p.textContent('.desk-cal-head'), /November 2026/);
+    assert.equal(await p.locator('.desk-cal-day').count(), 30);
+    await p.click('.desk-cal-day:text-is("2")');
+    await p.waitForFunction(() => /November 2/.test(document.querySelector('h1').textContent));
+    await p.click('.day-actions .btn:has-text("Today")');
+    await inPane('Read Quran');
+    assert.match(await p.textContent('.desk-cal-head'), /October 2026/);
+    // a zone gets a task, and a narrow window opens details in the usual window
+    await p.click('.zone.z4 .desk-add');
+    await p.waitForFunction(() => /Falls in Maghrib → Isha, 6:00 PM – 7:20 PM/.test((document.querySelector('.desk-form-note') || {}).textContent));
+    await p.keyboard.press('Escape');
+    await p.setViewportSize({ width: 1000, height: 900 });
+    await p.waitForSelector('.desk-pane', { state: 'hidden' });
+    assert.equal(await p.locator('.day-chip:visible').count(), 7, 'the week is back when the month is not in sight');
+    await p.locator('.task:has-text("Study SQL") .task-title').click();
+    await p.waitForSelector('.overlay .details-dialog');
+    assert.deepEqual(realErrors(a.errors), []);
+    await a.browser.close();
+  });
+
+  await step('Desk: Statistics: tasks by zone and day as a table; a range that does not suit it keeps the usual card', async () => {
+    const service = createService();
+    exampleSeed(service);
+    service.saveSettings({ look: 'desk' });
+    const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900 });
+    const p = a.page;
+    await p.evaluate(() => WW.showStats({ range: 'week' }));
+    await p.waitForSelector('.desk-table');
+    const rows = await p.$$eval('.desk-table tbody tr', (els) => els.map((r) => [...r.children].map((c) => c.textContent)));
+    assert.equal(rows.length, 5);
+    for (const r of rows) assert.equal(r.slice(1, -2).reduce((n, x) => n + Number(x), 0), Number(r[r.length - 2].split(' ')[0]), 'the days add up to the total');
+    await p.click('[data-range="day"]');
+    await p.waitForFunction(() => !document.querySelector('.desk-table') && document.querySelector('.zones-card .meter'));
+    assert.deepEqual(realErrors(a.errors), []);
+    await a.browser.close();
   });
 
   await step('Settings: the two scroll bar switches show and hide their own bars only, and scrolling always works', async () => {

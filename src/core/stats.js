@@ -331,7 +331,9 @@ function computeStats({ provider, tasks, categories, options, now, query, weekSt
   const bucket = (label, title, list, future) => {
     const t = totals(list);
     const d = delayStat(list, thresholdMs);
-    items.push({ label, title, done: t.done, total: t.total, pct: percentOf(t), future: Boolean(future), delayAvg: d.avg, delayN: d.n });
+    const zones = ZONE_NAMES.map(() => ({ done: 0, total: 0 })); // the same tasks, by zone (some themes draw them)
+    for (const e of list) if (zones[e.zone - 1]) { zones[e.zone - 1].total += 1; if (e.done) zones[e.zone - 1].done += 1; }
+    items.push({ label, title, zones, done: t.done, total: t.total, pct: percentOf(t), future: Boolean(future), delayAvg: d.avg, delayN: d.n });
   };
   if (unit === 'zone') {
     ZONE_SHORT.forEach((name, i) => bucket(tr(name), tr(ZONE_NAMES[i]), byZone[i]));

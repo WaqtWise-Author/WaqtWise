@@ -6,18 +6,7 @@
 (function () {
   const WW = (window.WW = window.WW || {});
   const { h, T, TP, arrowHead } = WW;
-  const SVG_NS = 'http://www.w3.org/2000/svg';
-
-  function svg(attrs, ...paths) {
-    const el = document.createElementNS(SVG_NS, 'svg');
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-    for (const p of paths) {
-      const path = document.createElementNS(SVG_NS, 'path');
-      for (const [k, v] of Object.entries(p)) path.setAttribute(k, String(v));
-      el.appendChild(path);
-    }
-    return el;
-  }
+  const { svg } = WW.art;
 
   // The zone happening now gives the sky its colors, on every page. It is asked for again as time passes (app.js).
   WW.refreshSky = async function refreshSky() {
@@ -68,14 +57,7 @@
 
   // ---- Daily View -----------------------------------------------------------------------------------------------------
 
-  // A new task for one zone: at the start of the zone, or soon from now when the zone is the one happening now.
-  async function addTo(z, day) {
-    const form = await WW.call('newTaskDefaults', day.planningDayKey);
-    form.start = { mode: 'prayer', prayer: ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'][z.index - 1], direction: 'after', minutes: 0 };
-    if (z.isCurrent) form.start.minutes = Math.min(z.minutes - 1, Math.ceil((z.minutes * z.nowPct) / 100 / 5) * 5);
-    WW.openTaskForm({ mode: 'create', defaultKey: day.planningDayKey, prefill: form });
-  }
-  const addButton = (z, day) => h('button', { class: 'sky-add', type: 'button', 'aria-label': T('Add a task to {zone}', { zone: z.name }), onclick: () => addTo(z, day) },
+  const addButton = (z, day) => h('button', { class: 'sky-add', type: 'button', 'aria-label': T('Add a task to {zone}', { zone: z.name }), onclick: () => WW.addToZone(z, day) },
     WW.icon('plus', 16, 2.4), T('Add a Task to This Zone'));
 
   const doneText = (z) => T('{done} of {total} done', { done: z.doneCount, total: z.taskCount });

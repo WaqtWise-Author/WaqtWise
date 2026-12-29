@@ -160,7 +160,24 @@ body { padding-top: 32px; }
 }
 .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
 .app-logo { width: 40px; height: 40px; object-fit: contain; }
-.top-nav { display: none; } /* a row of pages at the top, in the themes that have one */
+.top-nav { display: none; } /* the pages, always in sight: in the themes that show them (a row at the top, or a list at the side) */
+/* The list at the side. The title of the page stands in the same row as the buttons of the top bar, which is clear until the page is
+   scrolled under it. A narrow window has the menu button instead. */
+@media (min-width: 1101px) {
+  :root[data-nav='side'] body { padding-inline-start: var(--side-w); }
+  :root[data-nav='side'] #menu-btn { display: none; }
+  :root[data-nav='side'] .top-nav:not([hidden]) {
+    display: flex; flex-direction: column; box-sizing: border-box; position: fixed; top: 32px; bottom: 0; inset-inline-start: 0; width: var(--side-w);
+    overflow-y: auto; scrollbar-width: none; pointer-events: auto;
+  }
+  :root[data-nav='side'] .top-nav-item { flex: none; }
+  :root[data-nav='side'] .topbar { margin-bottom: calc(-1 * var(--topbar-h, 72px)); background: transparent; pointer-events: none; animation: topbar-fill linear both; animation-timeline: scroll(root); animation-range: 0 32px; }
+  :root[data-nav='side'] .topbar-right { pointer-events: auto; margin-inline-start: auto; }
+  :root[data-nav='side']:has(.save-banner:not([hidden]), .pause-banner:not([hidden])) .topbar { margin-bottom: 0; background: var(--bg); animation: none; }
+  :root[data-nav='side'] .day-head { min-height: var(--topbar-h, 72px); box-sizing: border-box; margin-top: -6px; padding-inline-end: calc(var(--tools-w, 240px) + 16px); align-items: center; }
+  :root[data-nav='side'] .back-link { display: none; }
+}
+@keyframes topbar-fill { from { background: transparent; pointer-events: none; } to { background: var(--bg); pointer-events: auto; } }
 .bell-wrap { position: relative; }
 #bell-btn { position: relative; }
 #bell-btn.bell-empty { opacity: 0.45; }
@@ -672,6 +689,7 @@ input[type='color'] { width: 44px; height: var(--ctl-h); padding: 3px; border: 1
 .ln.dashed { border-top: 3px dashed var(--text-soft); }
 .ln.faint { border-top: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); }
 .tr-grid { stroke: var(--border); stroke-width: 1; }
+.tr-y { direction: ltr; } /* the percentages start at the edge of the chart in Arabic too, not outside it */
 .tr-axis { fill: var(--text-soft); font-size: var(--fs-xs); }
 .tr-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .tr-thin { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0.4; stroke-linejoin: round; stroke-linecap: round; }

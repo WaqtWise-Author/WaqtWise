@@ -172,15 +172,19 @@
 
   // ---- Task details (read only) --------------------------------------------------------------------------
 
-  WW.openTaskDetails = async function openTaskDetails({ taskId, dateKey }) {
+  // A theme may show them beside the day instead of in a window (WW.layout('details')); `quiet` = it fills that place again by itself.
+  WW.openTaskDetails = async function openTaskDetails({ taskId, dateKey, quiet }) {
     let d;
     try {
       d = await WW.call('getTaskDetails', { taskId, dateKey });
     } catch (error) {
-      WW.toast(error.message, 'error');
+      if (!quiet) WW.toast(error.message, 'error');
       return;
     }
-    const dlg = WW.openDialog({ title: d.title, wide: true });
+    const beside = WW.layout('details') ? WW.layout('details')({ d, taskId, dateKey, quiet }) : null;
+    if (quiet && !beside) return;
+    const dlg = beside || WW.openDialog({ title: d.title, wide: true });
+    const leave = () => { if (!beside) dlg.close(); };
     dlg.footer.classList.add('details-footer');
     dlg.box.classList.add('details-dialog');
     const row = (label, value) => (value ? [h('div', { class: 'details-label', text: label }), h('div', { class: 'details-value' }, value)] : []);
@@ -211,7 +215,7 @@
         row(T('Reminders'), reminders)),
       d.notes ? h('div', { class: 'details-notes' }, h('div', { class: 'details-label', text: T('Notes') }), h('div', { class: 'details-notes-text', text: d.notes })) : null);
 
-    const after = () => { dlg.close(); WW.afterChange(); };
+    const after = () => { leave(); WW.afterChange(); };
     // Delete, Duplicate and Done run one at a time (a double click does the job once); the buttons wait while one works.
     const footerButtons = () => [...dlg.footer.querySelectorAll('button')];
     const guard = (fn) => WW.oneAtATime(async () => { try { await fn(); } catch (error) { WW.toast(error.message, 'error'); } }, footerButtons);
@@ -248,8 +252,8 @@
         if (!d.done && WW.state.settings) WW.sounds.play(WW.state.settings.doneSound, WW.state.settings.doneSoundVolume);
         after();
       }) }),
-      h('button', { class: 'btn primary', type: 'button', id: 'details-edit', text: T('Edit Task'), onclick: () => { dlg.close(); WW.openTaskForm({ mode: 'edit', taskId, dateKey }); } }));
+      h('button', { class: 'btn primary', type: 'button', id: 'details-edit', text: T('Edit Task'), onclick: () => { leave(); WW.openTaskForm({ mode: 'edit', taskId, dateKey }); } }));
     const edit = dlg.footer.querySelector('#details-edit');
-    if (edit) edit.focus();
+    if (edit && !beside) edit.focus();
   };
 })();

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { LOOKS, SKY_TOP, PLAIN_ALERT, alertLook } = require('../src/core/looks');
+const { LOOKS, SKY_TOP, TITLE_BARS, SCENES, PLAIN_ALERT, alertLook } = require('../src/core/looks');
 const { DEFAULT_SETTINGS, DEFAULT_ALERT_APPEARANCE, ALERT_PRESETS, mergeSettings, sanitizeSettings } = require('../src/core/settings');
 
 const dir = path.join(__dirname, '..', 'src', 'renderer');
@@ -14,7 +14,7 @@ const read = (name) => fs.readFileSync(path.join(dir, name), 'utf8');
 const sky = read('look-sky.css');
 
 test('The theme: Breeze (the look the app always had) unless another one is chosen; bad values are refused', () => {
-  assert.deepEqual(LOOKS, ['breeze', 'sky']);
+  assert.deepEqual(LOOKS, ['breeze', 'sky', 'desk']);
   assert.equal(DEFAULT_SETTINGS.look, 'breeze');
   assert.equal(sanitizeSettings({ theme: 'dark' }).look, 'breeze', 'data saved before themes existed');
   assert.equal(sanitizeSettings({ look: 'sky' }).look, 'sky');
@@ -33,25 +33,34 @@ test('Every theme has a name, a sentence and a picture in Settings, and its styl
   }
 });
 
-test('Sky does not leak into the other themes: every rule is under its own attribute, except the reminder scene and the font', () => {
-  const plain = sky.replace(/\/\*[\s\S]*?\*\//g, '');
-  const tops = [];
-  let depth = 0;
-  let from = 0;
-  for (let i = 0; i < plain.length; i += 1) {
-    if (plain[i] === '{') { if (depth === 0) tops.push(plain.slice(from, i).trim()); depth += 1; } else if (plain[i] === '}') { depth -= 1; from = i + 1; }
+test('A theme does not leak into the others: every rule is under its own attribute, except the reminder scene and the font', () => {
+  for (const look of LOOKS.filter((x) => x !== 'breeze')) {
+    const plain = read(`look-${look}.css`).replace(/\/\*[\s\S]*?\*\//g, '');
+    const tops = [];
+    let depth = 0;
+    let from = 0;
+    for (let i = 0; i < plain.length; i += 1) {
+      if (plain[i] === '{') { if (depth === 0) tops.push(plain.slice(from, i).trim()); depth += 1; } else if (plain[i] === '}') { depth -= 1; from = i + 1; }
+    }
+    assert.equal(depth, 0);
+    assert.deepEqual(tops.filter((t) => !new RegExp(`^(@font-face|:root\\[data-look='${look}'\\]\\[data-look\\]|\\.alert-frame\\.scene-${look}\\b)`).test(t)), [], look);
   }
-  assert.equal(depth, 0);
-  assert.deepEqual(tops.filter((t) => !/^(@font-face|:root\[data-look='sky'\]\[data-look\]|\.alert-frame\.scene-sky\b)/.test(t)), []);
 });
 
-test('Sky: its font is inside the project with its license', () => {
-  for (const part of ['latin', 'latin-ext', 'arabic']) {
-    assert.ok(sky.includes(`url('fonts-sky/alexandria-${part}.woff2')`));
-    assert.ok(fs.statSync(path.join(dir, 'fonts-sky', `alexandria-${part}.woff2`)).size > 10000);
+test('The fonts of the themes are inside the project with their licenses', () => {
+  const notices = fs.readFileSync(path.join(__dirname, '..', 'THIRD_PARTY_NOTICES.md'), 'utf8');
+  for (const look of LOOKS.filter((x) => x !== 'breeze')) {
+    const files = [...read(`look-${look}.css`).matchAll(/@font-face \{ font-family: '([^']+)';.*?url\('(fonts-\w+)\/([\w-]+\.woff2)'\)/g)];
+    assert.ok(files.length >= 2, look);
+    for (const [, family, folder, file] of files) {
+      assert.equal(folder, `fonts-${look}`);
+      assert.ok(fs.statSync(path.join(dir, folder, file)).size > 10000, file);
+      assert.ok(notices.includes(family), family);
+      assert.equal(SCENES[look].fontFamily, family, 'the reminder uses it too');
+    }
+    const license = fs.readdirSync(path.join(dir, `fonts-${look}`)).find((f) => f.startsWith('LICENSE'));
+    assert.match(read(`fonts-${look}/${license}`), /SIL OPEN FONT LICENSE/i);
   }
-  assert.match(read('fonts-sky/LICENSE-Alexandria.txt'), /SIL OPEN FONT LICENSE/i);
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'THIRD_PARTY_NOTICES.md'), 'utf8'), /Alexandria/);
 });
 
 // ---- colors ----
@@ -60,7 +69,8 @@ const skies = {};
 for (const m of sky.matchAll(/data-sky='(\d)'\] \{ ([^}]*--sky-top[^}]*)\}/g)) {
   skies[m[1]] = Object.fromEntries([...m[2].matchAll(/(--[\w-]+): light-dark\((#\w{6}), (#\w{6})\)/g)].map((x) => [x[1], [x[2], x[3]]]));
 }
-const vars = Object.fromEntries([...sky.slice(0, sky.indexOf('the sky of the hour')).matchAll(/(--[\w-]+): light-dark\((#\w{6}), (#\w{6})\)/g)].map((m) => [m[1], [m[2], m[3]]]));
+const varsOf = (css) => Object.fromEntries([...css.matchAll(/(--[\w-]+): light-dark\((#\w{6}), (#\w{6})\)/g)].reverse().map((m) => [m[1], [m[2], m[3]]])); // the first one written wins
+const cssOf = (look) => varsOf(read(`look-${look}.css`));
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const light = (c) => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
 const contrast = (a, b) => { const [x, y] = [light(rgb(a)), light(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
@@ -70,10 +80,22 @@ test('Sky: the title bar (main process) has the same colors as the top of the sk
   for (const zone of [1, 2, 3, 4, 5]) assert.deepEqual(skies[zone]['--sky-top'], [SKY_TOP.light[zone], SKY_TOP.dark[zone]], `zone ${zone}`);
 });
 
-test('Sky: text can be read on every surface, in light and dark', () => {
+test('The title bar (main process) has the color of the page in every other theme', () => {
+  for (const look of LOOKS.filter((x) => !['breeze', 'sky'].includes(x))) {
+    const vars = cssOf(look);
+    const bar = vars['--bar'] || vars['--side'] || vars['--bg'];
+    assert.deepEqual([TITLE_BARS[look].light.color, TITLE_BARS[look].dark.color], bar, look);
+    assert.deepEqual([TITLE_BARS[look].light.symbolColor, TITLE_BARS[look].dark.symbolColor], vars['--text'], look);
+  }
+});
+
+test('Text can be read on every surface of every theme, in light and dark', () => {
   const pairs = [['--text', '--bg'], ['--text', '--surface'], ['--text', '--surface-2'], ['--text', '--chip'], ['--text-soft', '--bg'], ['--text-soft', '--surface'], ['--text-soft', '--chip'],
     ['--accent-text', '--accent'], ['--gold', '--bg'], ['--gold', '--surface'], ['--danger', '--bg'], ['--danger', '--danger-bg'], ['--warn', '--bg'], ['--warn', '--warn-bg'], ['--ok', '--bg'], ['--ok-on', '--ok']];
-  for (const [text, back] of pairs) for (const mode of [0, 1]) assert.ok(contrast(vars[text][mode], vars[back][mode]) >= 4.5, `${text} on ${back} (${mode ? 'dark' : 'light'}): ${contrast(vars[text][mode], vars[back][mode]).toFixed(2)}`);
+  for (const look of LOOKS.filter((x) => x !== 'breeze')) {
+    const vars = cssOf(look);
+    for (const [text, back] of pairs) for (const mode of [0, 1]) assert.ok(contrast(vars[text][mode], vars[back][mode]) >= 4.5, `${look}: ${text} on ${back} (${mode ? 'dark' : 'light'}): ${contrast(vars[text][mode], vars[back][mode]).toFixed(2)}`);
+  }
   for (const zone of [1, 2, 3, 4, 5]) for (const mode of [0, 1]) assert.ok(contrast('#ffffff', skies[zone]['--sky-top'][mode]) >= 4.5, `white on the top of sky ${zone}`);
   assert.ok(contrast('#2b1700', '#ffcf6e') >= 4.5, 'the New Task button');
 });

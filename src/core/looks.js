@@ -8,13 +8,27 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
   else root.WWLooks = factory();
 }(typeof window !== 'undefined' ? window : this, function () {
-  const LOOKS = ['breeze', 'sky']; // 'breeze' is the look the app always had
+  const LOOKS = ['breeze', 'sky', 'desk']; // 'breeze' is the look the app always had
 
   // Sky: the color at the top of the picture in each zone, 1 to 5. The title bar and the window buttons take it, so the picture
   // goes up to the edge of the window. The same colors are in look-sky.css (a test checks that).
   const SKY_TOP = {
     light: { 1: '#2f6f9f', 2: '#1f6aa8', 3: '#3a67a8', 4: '#5b4a8c', 5: '#0d1636' },
     dark: { 1: '#255780', 2: '#195487', 3: '#2e5187', 4: '#463c72', 5: '#0c1532' },
+  };
+
+  // The other themes: the color of the title bar and of the signs in the window buttons. A test compares them with the css files.
+  const TITLE_BARS = {
+    desk: { light: { color: '#f2f4f4', symbolColor: '#191d1d' }, dark: { color: '#191b1c', symbolColor: '#f1f3f2' } },
+  };
+
+  // What each theme changes in the full-screen reminder. light-dark(a, b): a in light, b in dark.
+  const SCENES = {
+    sky: { backgroundColor: '#3a2350', textColor: '#ffffff', accentColor: '#ffcf6e', fontFamily: 'Alexandria', alignment: 'center', name: '#ffffff', notes: '#ffffff' },
+    desk: {
+      backgroundColor: 'light-dark(#f2f4f4, #191b1c)', textColor: 'light-dark(#191d1d, #f1f3f2)', accentColor: 'light-dark(#0b6f73, #5cc4bd)',
+      fontFamily: 'IBM Plex Sans', alignment: 'left', name: 'light-dark(#191d1d, #f1f3f2)', notes: 'light-dark(#5b6463, #a9b0af)',
+    },
   };
 
   // The colors, letters and sizes of the full-screen reminder as they are before anyone changes them (settings.js; a test checks that).
@@ -29,18 +43,11 @@
   // one changed color, letter or size, or a picture behind it, and it is drawn exactly as chosen, whatever the theme.
   function alertLook(settings) {
     const own = settings.alertAppearance;
-    if (settings.look !== 'sky' || settings.alertBackground.mode === 'images' || !isPlain(own, PLAIN_ALERT)) return own;
-    return {
-      ...own,
-      scene: 'sky',
-      backgroundColor: '#3a2350',
-      textColor: '#ffffff',
-      accentColor: '#ffcf6e',
-      fontFamily: 'Alexandria',
-      name: { ...own.name, color: '#ffffff' },
-      notes: { ...own.notes, color: '#ffffff' },
-    };
+    const scene = SCENES[settings.look];
+    if (!scene || settings.alertBackground.mode === 'images' || !isPlain(own, PLAIN_ALERT)) return own;
+    const { name, notes, ...rest } = scene;
+    return { ...own, ...rest, scene: settings.look, mode: settings.theme, name: { ...own.name, color: name }, notes: { ...own.notes, color: notes } };
   }
 
-  return { LOOKS, SKY_TOP, PLAIN_ALERT, alertLook };
+  return { LOOKS, SKY_TOP, TITLE_BARS, SCENES, PLAIN_ALERT, alertLook };
 }));
