@@ -9,6 +9,9 @@ New
 - **Light and dark with the sun** (Settings → Themes → Light or Dark): **Automatic** is light from sunrise to sunset in your city and dark at night, **Follow Windows** does as Windows is set, and **Manual** stays on Light or Dark. It works in every theme. Nothing changes until you choose it.
 - The sun and moon button at the top of the window is a choice by hand: when it ends *Automatic* or *Follow Windows* a message says so, with a button to go back.
 
+Fixed
+- Sky at night: the arrows, *Today*, the date, the periods of Statistics and the close button of the task window were as dark as the sky behind them. They are white there now.
+
 ## 1.10.0
 
 New

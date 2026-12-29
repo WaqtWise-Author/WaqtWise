@@ -33,12 +33,13 @@
   --switch: light-dark(#c4551f, #ffa45c);
   --chart: light-dark(#2b6ea6, #82b9ea);
 
-  /* the sky of the hour: zone 2 until the zone is known */
+  /* the sky of the hour: zone 2 until the zone is known. --pill: the buttons that stand on it; the night is as dark as they are, so there they are white */
+  &, & [data-sky] { --pill: rgba(16, 26, 60, 0.34); --pill-over: rgba(16, 26, 60, 0.5); --pill-ink: #fff; --pill-scheme: dark; --pill-track: var(--pill); }
   &, & [data-sky='2'], &[data-sky='2'] { --sky-top: light-dark(#1f6aa8, #195487); --sky-mid: light-dark(#5a9dca, #437ca3); --sky-end: light-dark(#a9d6ea, #81a5b9); --hill-1: light-dark(#5f9fa8, #437884); --hill-2: light-dark(#2f6f7c, #20505c); }
   &[data-sky='1'], & [data-sky='1'] { --sky-top: light-dark(#2f6f9f, #255780); --sky-mid: light-dark(#86b0c8, #63859b); --sky-end: light-dark(#f7d9c4, #bba79c); --hill-1: light-dark(#6f93ad, #4f6c87); --hill-2: light-dark(#3f6680, #2b4a62); }
   &[data-sky='3'], & [data-sky='3'] { --sky-top: light-dark(#3a67a8, #2e5187); --sky-mid: light-dark(#66628f, #4f4e74); --sky-end: light-dark(#eda670, #b4815d); --hill-1: light-dark(#9c5a55, #74434a); --hill-2: light-dark(#5b3350, #432742); }
   &[data-sky='4'], & [data-sky='4'] { --sky-top: light-dark(#5b4a8c, #463c72); --sky-mid: light-dark(#8d5785, #6b456a); --sky-end: light-dark(#f0876a, #b66959); --hill-1: light-dark(#7a3f68, #5a3054); --hill-2: light-dark(#3a2350, #2b1b42); }
-  &[data-sky='5'], & [data-sky='5'] { --sky-top: light-dark(#0d1636, #0c1532); --sky-mid: light-dark(#1c2a58, #17224a); --sky-end: light-dark(#34457f, #293868); --hill-1: light-dark(#1d2a58, #18234c); --hill-2: light-dark(#121b3d, #0f1736); }
+  &[data-sky='5'], & [data-sky='5'] { --sky-top: light-dark(#0d1636, #0c1532); --sky-mid: light-dark(#1c2a58, #17224a); --sky-end: light-dark(#34457f, #293868); --hill-1: light-dark(#1d2a58, #18234c); --hill-2: light-dark(#121b3d, #0f1736); --pill: #fff; --pill-over: #dfe5f7; --pill-ink: #1c2547; --pill-scheme: light; --pill-track: rgba(255, 255, 255, 0.16); }
 
   & .z1 { --zf: light-dark(#37749b, #8cc0e0); --zon: light-dark(#ffffff, #101a33); --orb-1: #2f6f9f; --orb-2: #f7d9c4; --orb-h: #3f6680; --orb-x: 26%; --orb-y: 52%; }
   & .z2 { --zf: light-dark(#247a88, #7fd0d8); --zon: light-dark(#ffffff, #101a33); --orb-1: #3f8fd0; --orb-2: #bfe3f2; --orb-h: #2f6f7c; --orb-x: 50%; --orb-y: 24%; }
@@ -111,9 +112,9 @@
   & .sky-days { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
   & :is(.sky-hero, .day-head) .icon-btn { border-radius: 50%; }
   & .sky-days .day-actions :is(.btn, input[type='date']) { height: 38px; min-height: 0; padding: 0 16px; font-size: var(--fs-sm); }
-  & .sky-hero :is(.btn, input[type='date'], .icon-btn), & .day-head :is(.btn, input[type='date'], .icon-btn) { border: 0; background: rgba(16, 26, 60, 0.34); color: #fff; }
-  & :is(.sky-hero, .day-head) :is(.btn, .icon-btn):hover:not(:disabled) { background: rgba(16, 26, 60, 0.5); }
-  & :is(.sky-hero, .day-head) input[type='date'] { color-scheme: dark; }
+  & .sky-hero :is(.btn, input[type='date'], .icon-btn), & .day-head :is(.btn, input[type='date'], .icon-btn) { border: 0; background: var(--pill); color: var(--pill-ink); }
+  & :is(.sky-hero, .day-head) :is(.btn, .icon-btn):hover:not(:disabled) { background: var(--pill-over); }
+  & :is(.sky-hero, .day-head) input[type='date'] { color-scheme: var(--pill-scheme); }
   & .week-chips { gap: 6px; }
   & .day-chip { width: 62px; height: 68px; border: 0; border-radius: 20px; background: rgba(255, 255, 255, 0.16); color: #fff; }
   & .day-chip:hover { background: rgba(255, 255, 255, 0.28); }
@@ -194,7 +195,7 @@
   & .sky-hero.stats .sky-scene { inset: 0; }
   & .sky-hero.stats .day-head { margin: 0; padding-bottom: 0; background: none; }
   & .sky-hero.stats .day-head::before, & .sky-hero.stats .day-head::after { display: none; }
-  & .stats-seg { border: 0; border-radius: 99px; background: rgba(16, 26, 60, 0.34); }
+  & .stats-seg { border: 0; border-radius: 99px; background: var(--pill-track); }
   & .stats-seg button { border-radius: 99px; color: #fff; font-weight: 500; }
   & .stats-seg button.on { background: #fff; color: #1c2547; font-weight: 600; }
   & .stats-to { color: #fff; }
@@ -243,7 +244,7 @@
   & .sky-dialog { overflow: hidden; }
   & .sky-dialog .dialog-header { position: relative; isolation: isolate; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; min-height: 196px; padding: 20px 26px; border: 0; color: #fff; background: linear-gradient(var(--sky-top), var(--sky-mid) 60%, var(--sky-end)); overflow: hidden; }
   & .sky-dialog .dialog-header h2 { flex: 1; font-size: 26px; }
-  & .sky-dialog .dialog-header .icon-btn { order: 2; border-radius: 50%; background: rgba(16, 26, 60, 0.34); color: #fff; }
+  & .sky-dialog .dialog-header .icon-btn { order: 2; border-radius: 50%; background: var(--pill); color: var(--pill-ink); }
   & .sky-form { position: absolute; inset: 0; z-index: -1; }
   & .sky-form .sky-glow { --d: 84px; }
   & .sky-form .sky-sun { --d: 26px; }

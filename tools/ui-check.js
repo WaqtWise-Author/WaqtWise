@@ -2516,6 +2516,57 @@ async function setTime(page, hour, minute, ampm) {
     await a.browser.close();
   });
 
+  await step('Sky: the arrows, Today, the date, the periods of Statistics and the close button stand out from the sky at every hour, in light and dark', async () => {
+    const { at } = require('./ui-harness');
+    const seed = require('./ui-seed');
+    await Promise.all(['light', 'dark'].map(async (theme) => {
+      const options = { now: at('2026-10-04', '08:00') };
+      const own = createService(options);
+      seed(own);
+      own.saveSettings({ look: 'sky', theme });
+      const a = await openApp({ playwright, service: own, executablePath, width: 1300, height: 900 });
+      const p = a.page;
+      // [how much the button differs from the sky behind it, how much its letters differ from it]
+      const contrasts = (selector) => p.evaluate((what) => {
+        const rgba = (color) => { const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c.fillStyle = color; c.fillRect(0, 0, 1, 1); const [r, g, b, alpha] = c.getImageData(0, 0, 1, 1).data; return [r, g, b, alpha / 255]; };
+        const light = (c) => { const [r, g, b] = c.slice(0, 3).map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const ratio = (x, y) => { const [hi, lo] = [light(x), light(y)].sort((m, n) => n - m); return (hi + 0.05) / (lo + 0.05); };
+        return [...document.querySelectorAll(what)].map((el) => {
+          const style = getComputedStyle(el);
+          const sky = rgba(style.getPropertyValue('--sky-top').trim().startsWith('light-dark') ? getComputedStyle(document.querySelector('.topbar')).backgroundColor : style.getPropertyValue('--sky-top'));
+          const own = rgba(style.backgroundColor);
+          const seen = [0, 1, 2].map((i) => own[i] * own[3] + sky[i] * (1 - own[3]));
+          return [ratio(seen, sky), ratio(rgba(style.color), seen)];
+        });
+      }, selector);
+      const check = async (selector, count, where) => {
+        const found = await contrasts(selector);
+        assert.equal(found.length, count, `${where}: ${selector}`);
+        for (const [stands, reads] of found) assert.ok(stands >= 1.2 && reads >= 4.5, `${where}: ${selector} ${stands.toFixed(2)} ${reads.toFixed(2)}`);
+      };
+      try {
+        for (const [zone, time] of [[1, '08:00'], [2, '13:00'], [3, '16:00'], [4, '18:30'], [5, '21:00']]) {
+          options.now = at('2026-10-04', time);
+          const where = `${theme}, zone ${zone}`;
+          await p.evaluate(() => { WW.refreshSky(); return WW.showDay('2026-10-04'); });
+          await p.waitForFunction((z) => document.documentElement.dataset.sky === String(z), zone);
+          await p.waitForTimeout(250); // the colors change softly
+          await check('.sky-days .step-btn, .sky-days .day-actions .btn, .sky-days input[type="date"]', 4, where);
+          await p.evaluate(() => WW.showStats());
+          await p.waitForSelector('.stats-seg');
+          await p.waitForTimeout(250);
+          await check('.stats-seg', 1, where);
+        }
+        // a task of the morning, opened at night: its own sky, and its own close button
+        await p.click('#add-btn');
+        await p.waitForSelector('.sky-dialog');
+        assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.sky-dialog [data-sky], .sky-dialog[data-sky]')).getPropertyValue('--pill-ink').trim()), await p.evaluate(() => (document.querySelector('.sky-dialog [data-sky], .sky-dialog[data-sky]').dataset.sky === '5' ? '#1c2547' : '#fff')));
+        assert.deepEqual(realErrors(a.errors), []);
+      } finally {
+        await a.browser.close();
+      }
+    }));
+  });
   await step('Light and dark with the sun, in every theme and both languages: turns at sunset, and the button at the top is a choice by hand', async () => {
     const { at } = require('./ui-harness');
     const seed = require('./ui-seed');
