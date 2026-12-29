@@ -46,7 +46,7 @@ const { LOOKS } = require('./looks');
 const { DEFAULT_TASK_INFO, validateTaskInfo } = require('./task-info');
 
 // Sounds made inside the app (no sound files). The names are played by src/renderer/sounds.js.
-// The charts on the Statistics screen, in their default order. Which ones are shown (and in what order) is a setting.
+// The charts on the Statistics screen, in the order of "Show All". Which ones are shown (and in what order) is a setting.
 const STATS_CHARTS = [
   { id: 'kpi-rate', title: 'Completion Rate', about: 'Share of counted tasks that are done' },
   { id: 'kpi-done', title: 'Tasks Done', about: 'How many tasks were done, out of how many' },
@@ -67,6 +67,9 @@ const STATS_CHARTS = [
   { id: 'routines', title: 'Routines', about: 'How steadily you keep each routine, with its streak' },
 ];
 const STATS_CHART_IDS = STATS_CHARTS.map((c) => c.id);
+// What a new person sees: how it goes, at which part of the day it slips, what to catch up with, and the month. The rest waits in Manage.
+// The last two are the Prayer Times & Zones page, which shares this list.
+const DEFAULT_STATS_CHARTS = ['kpi-rate', 'kpi-streak', 'kpi-ontime', 'bars', 'zones', 'late', 'heat', 'prayertimes', 'zonelength'];
 const REMOVED_STATS_CHARTS = ['pomodoro']; // cards of earlier versions (1.3.0 to 1.7.3), still named in saved settings
 
 const DONE_SOUNDS = ['chime', 'pop', 'ding', 'sparkle', 'off'];
@@ -226,7 +229,8 @@ const DEFAULT_SETTINGS = {
   alertAppearance: DEFAULT_ALERT_APPEARANCE,
   alertBackground: DEFAULT_ALERT_BACKGROUND, // a solid color or pictures (1.4.0), see alert-background.js
   // Statistics screen: the charts that are shown, in order (see STATS_CHARTS)
-  statsCharts: STATS_CHART_IDS.slice(),
+  statsCharts: DEFAULT_STATS_CHARTS.slice(),
+  statsShort: true, // settings saved before 1.13.0 do not have it: see shortStatsCharts
   // A done task counts as late when it was ticked this many minutes after its start time (default 1 hour)
   lateAfterMinutes: 60,
   // What each task row in the Daily View shows (see TASK_INFO in task-info.js)
@@ -299,7 +303,7 @@ function validateSettings(settings) {
   if ('trayIcon' in s && !TRAY_ICONS.includes(s.trayIcon)) errors.push(t('Choose the normal or the monochrome tray icon'));
   if ('alertAppearance' in s) errors.push(...validateAppearance(s.alertAppearance));
   if ('alertBackground' in s) errors.push(...validateAlertBackground(s.alertBackground));
-  for (const key of ['notificationsEnabled', 'soundEnabled', 'zoneStartNotifications', 'startWithWindows', 'autoUpdateCheck', 'showBackgroundMessage', 'backgroundMessageShown', 'welcomeShown', 'alertOwnLook', 'fullScreenAlerts', 'fullScreenDefaultForNewTasks', 'alertSoundRepeat', 'useCustomCity', 'collapseZones', 'showPageScrollbar', 'showListScrollbars']) {
+  for (const key of ['notificationsEnabled', 'soundEnabled', 'zoneStartNotifications', 'startWithWindows', 'autoUpdateCheck', 'showBackgroundMessage', 'backgroundMessageShown', 'welcomeShown', 'alertOwnLook', 'fullScreenAlerts', 'fullScreenDefaultForNewTasks', 'alertSoundRepeat', 'useCustomCity', 'collapseZones', 'showPageScrollbar', 'showListScrollbars', 'statsShort']) {
     if (key in s && typeof s[key] !== 'boolean') errors.push(`${key} must be on or off`);
   }
   return errors;
@@ -318,6 +322,16 @@ function mergeSettings(current, patch) {
   if (patch.alertAppearance) merged.alertAppearance = mergeAppearance(current.alertAppearance, patch.alertAppearance);
   if (patch.alertBackground) merged.alertBackground = sanitizeAlertBackground({ ...current.alertBackground, ...patch.alertBackground });
   return merged;
+}
+
+// Until 1.12.0 every chart was shown to everyone. A list that nobody touched since then becomes the short one, once; a list that was
+// changed stays, and so do the charts of the Prayer Times & Zones page.
+function shortStatsCharts(list) {
+  const onPrayers = (id) => id === 'prayertimes' || id === 'zonelength';
+  const all = STATS_CHART_IDS.filter((id) => !onPrayers(id));
+  const same = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
+  const untouched = same(list.filter((id) => !onPrayers(id)), all) || same(list, all.filter((id) => id !== 'routines')); // the first versions had no routines
+  return untouched ? DEFAULT_STATS_CHARTS.filter((id) => !onPrayers(id)).concat(list.filter(onPrayers)) : list;
 }
 
 // For loading saved or imported data: keep only known, valid values; fill the rest with defaults.
@@ -341,7 +355,7 @@ function sanitizeSettings(raw) {
     if (key === 'statsCharts' && Array.isArray(raw.statsCharts)) {
       // Without this a removed card would make the whole choice invalid, and the person's cards and their order would be reset.
       const kept = raw.statsCharts.filter((id) => !REMOVED_STATS_CHARTS.includes(id));
-      if (validateSettings({ statsCharts: kept }).length === 0) clean.statsCharts = kept;
+      if (validateSettings({ statsCharts: kept }).length === 0) clean.statsCharts = raw.statsShort === true ? kept : shortStatsCharts(kept);
       continue;
     }
     const candidate = key === 'adjustments' ? { adjustments: { ...clean.adjustments, ...raw.adjustments } }
@@ -377,6 +391,7 @@ module.exports = {
   ALERT_SOUNDS,
   STATS_CHARTS,
   STATS_CHART_IDS,
+  DEFAULT_STATS_CHARTS,
   DEFAULT_SETTINGS,
   validateSettings,
   mergeSettings,

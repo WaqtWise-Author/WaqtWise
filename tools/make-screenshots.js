@@ -224,21 +224,30 @@ async function openMenu(page, label) {
 
   // ---- Statistics ------------------------------------------------------------------------------------------
   {
+    // Three months lived day by day: the clock of the service goes with them, or the days that are over would only hold what was ticked.
     const service = createService({ now: at(DAY, '20:30') });
-    const study = makeTask(service, { title: 'Study SQL', start: fixed('13:30'), durationMinutes: 60, categoryId: 'cat-study', date: null, recurrence: daily('2026-07-15') });
-    const walk = makeTask(service, { title: 'Morning walk', start: fixed('06:00'), durationMinutes: 30, categoryId: 'cat-health', date: null, recurrence: daily('2026-07-15') });
-    const quran = makeTask(service, { title: 'Read Quran', start: { mode: 'prayer', prayer: 'fajr', direction: 'after', minutes: 15 }, durationMinutes: 20, categoryId: 'cat-worship', date: null, recurrence: daily('2026-07-15') });
-    const report = makeTask(service, { title: 'Weekly report', start: fixed('10:00'), durationMinutes: 60, categoryId: 'cat-work', date: null, recurrence: { startDate: '2026-07-15', frequency: 'weekly', interval: 1, weekdays: [4] } });
+    const today = service.now;
+    service.data.statsHistory = { through: null, days: {} };
+    service.now = () => at('2026-07-15', '05:10');
+    const habits = [
+      { title: 'Read Quran', time: '05:30', minutes: 20, categoryId: 'cat-worship', weak: 0 },
+      { title: 'Morning walk', time: '06:15', minutes: 30, categoryId: 'cat-health', weak: 0.15 },
+      { title: 'Study SQL', time: '13:30', minutes: 60, categoryId: 'cat-study', weak: 0.05 },
+      { title: 'Review the lesson', time: '16:00', minutes: 45, categoryId: 'cat-study', weak: 0.2 },
+      { title: 'Family time', time: '18:15', minutes: 45, categoryId: 'cat-personal', weak: 0 },
+      { title: 'Plan tomorrow', time: '19:40', minutes: 15, categoryId: 'cat-work', weak: 0.05 },
+    ].map((f) => ({ ...f, id: makeTask(service, { title: f.title, start: fixed(f.time), durationMinutes: f.minutes, categoryId: f.categoryId, date: null, recurrence: daily('2026-07-15') }) }));
     let i = 0;
     for (const d = new Date(2026, 6, 15); d <= new Date(2026, 9, 10); d.setDate(d.getDate() + 1), i++) {
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const grow = Math.min(1, 0.55 + i / 160); // the habit gets stronger with time
-      const pick = (n) => ((i * 7 + n * 13) % 100) / 100 < grow;
-      if (pick(1)) service.setDone({ taskId: study, dateKey: key, done: true });
-      if (pick(2)) service.setDone({ taskId: walk, dateKey: key, done: true });
-      if (pick(3)) service.setDone({ taskId: quran, dateKey: key, done: true });
-      if (d.getDay() === 4 && pick(4)) service.setDone({ taskId: report, dateKey: key, done: true });
+      const share = 0.68 + i / 340 - (d.getDay() === 5 ? 0.2 : 0); // the habits get stronger with time; Friday is the weak day
+      habits.forEach((f, n) => {
+        if (((i * 37 + n * 53 + ((i * n) % 17) * 5) % 97) / 97 >= share - f.weak) return;
+        service.now = () => new Date(at(key, f.time).getTime() + ((i * 11 + n * 29) % 80) * 60000);
+        service.setDone({ taskId: f.id, dateKey: key, done: true });
+      });
     }
+    service.now = today;
     const app = await openApp({ playwright, service, executablePath, width: 1280, height: 1000 });
     await openMenu(app.page, 'Statistics');
     await app.page.waitForSelector('.stats-kpis');

@@ -3,6 +3,16 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
+## Next version (not released yet)
+
+Changed
+- **Statistics starts with the important charts only**: Completion Rate, Current Streak and Done on Time at the top, then Done vs Planned, By Zone, Needs attention and the month as a heat map. All the others are one click away in **Manage**.
+- After the update a list of charts you never changed becomes this short one, once. If you added, removed or moved a chart yourself, your list stays as it is.
+- **Manage** has two buttons: **Default Charts** brings the short list back, **Show All** shows every chart.
+
+Fixed
+- The button that closes **Manage** read "منجزة" (a finished task) in Arabic.
+
 ## 1.12.0
 
 New

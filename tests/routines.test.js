@@ -362,7 +362,7 @@ test('the Statistics screen data carries the routines card, which can be chosen 
   const data = s.getStats({ range: 'week' });
   assert.equal(data.routineStats.items.length, 1);
   assert.ok(require('../src/core').STATS_CHARTS.some((c) => c.id === 'routines'));
-  assert.ok(s.getSettings().statsCharts.includes('routines'));
+  assert.ok(!s.getSettings().statsCharts.includes('routines'), 'not one of the default charts');
 });
 
 // ---- notification lead time, silence during tasks, no ticking the future ------------------------------------------------

@@ -35,6 +35,8 @@
     ['zonelength', T('Zone Length Over Time'), T('How long a zone lasts, day by day, in total or as free time')],
     ['routines', T('Routines'), T('How steadily you keep each routine, with its streak')],
   ];
+  // Must match DEFAULT_STATS_CHARTS in src/core/settings.js (a test checks that).
+  const DEFAULT_CHARTS = ['kpi-rate', 'kpi-streak', 'kpi-ontime', 'bars', 'zones', 'late', 'heat', 'prayertimes', 'zonelength'];
   const CHARTS = { map: (f) => CHARTS_DEF().map(f), find: (f) => CHARTS_DEF().find(f) };
   const local = { query: { range: 'week' }, showAllLate: false, prayer: 'fajr', zone: 1, metric: 'total' };
 
@@ -527,8 +529,10 @@
     }
     draw();
     dlg.footer.append(
-      h('button', { class: 'btn', type: 'button', id: 'manage-reset', text: T('Show All, Default Order'), onclick: () => save(available()) }),
-      h('button', { class: 'btn primary', type: 'button', text: T('Done'), onclick: () => dlg.close() }));
+      // Both charts of the other page are its default, so one button is enough there.
+      ...(prayers ? [] : [h('button', { class: 'btn', type: 'button', id: 'manage-default', text: T('Default Charts'), onclick: () => save(DEFAULT_CHARTS.filter(here)) })]),
+      h('button', { class: 'btn', type: 'button', id: 'manage-reset', text: T('Show All'), onclick: () => save(available()) }),
+      h('button', { class: 'btn primary', type: 'button', text: T('OK'), onclick: () => dlg.close() }));
   }
 
   let prayerQuery = { range: 'year' };

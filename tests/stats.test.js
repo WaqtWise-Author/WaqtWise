@@ -296,7 +296,7 @@ test('the service offers getStats to the window and returns plain data', () => {
 
 const fs = require('fs');
 const path = require('path');
-const { STATS_CHARTS, STATS_CHART_IDS, DEFAULT_SETTINGS, mergeSettings, sanitizeSettings, normalizeData, editTask, deleteOccurrences } = require('../src/core');
+const { STATS_CHARTS, STATS_CHART_IDS, DEFAULT_STATS_CHARTS, DEFAULT_SETTINGS, mergeSettings, sanitizeSettings, normalizeData, editTask, deleteOccurrences } = require('../src/core');
 
 test('ticking a task remembers the moment, un-ticking forgets it, and ticking twice keeps the first moment', () => {
   const t = task({ recurrence: daily('2026-10-01') });
@@ -346,19 +346,35 @@ test('the service records the time of the tick, using its own clock', () => {
   assert.equal(service.getTasks()[0].completedAt[TODAY], NOW.toISOString());
 });
 
-test('the list of charts: the settings list and the screen agree, all are shown by default, and bad lists are refused', () => {
+test('the list of charts: the settings list and the screen agree, the important ones are shown by default, and bad lists are refused', () => {
   const screen = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'stats.js'), 'utf8');
   const listed = Array.from(screen.matchAll(/\['([a-z-]+)', T\('([^']+)'\), T\('([^']+)'\)\]/g)).map((m) => [m[1], m[2], m[3]]);
   assert.deepEqual(listed, STATS_CHARTS.map((c) => [c.id, c.title, c.about]));
-  assert.deepEqual(DEFAULT_SETTINGS.statsCharts, STATS_CHART_IDS);
-  assert.notEqual(DEFAULT_SETTINGS.statsCharts, STATS_CHART_IDS, 'the default is a copy');
+  assert.deepEqual(DEFAULT_SETTINGS.statsCharts, ['kpi-rate', 'kpi-streak', 'kpi-ontime', 'bars', 'zones', 'late', 'heat', 'prayertimes', 'zonelength']);
+  assert.notEqual(DEFAULT_SETTINGS.statsCharts, DEFAULT_STATS_CHARTS, 'the default is a copy');
+  assert.deepEqual(screen.match(/const DEFAULT_CHARTS = \[(.*)\]/)[1].match(/[a-z-]+/g), DEFAULT_STATS_CHARTS);
   assert.deepEqual(mergeSettings(DEFAULT_SETTINGS, { statsCharts: ['trend', 'bars'] }).statsCharts, ['trend', 'bars']);
   assert.deepEqual(mergeSettings(DEFAULT_SETTINGS, { statsCharts: [] }).statsCharts, [], 'all charts may be removed');
   assert.throws(() => mergeSettings(DEFAULT_SETTINGS, { statsCharts: ['bars', 'bars'] }), /each one only once/);
   assert.throws(() => mergeSettings(DEFAULT_SETTINGS, { statsCharts: ['pie'] }), /from the list/);
   assert.throws(() => mergeSettings(DEFAULT_SETTINGS, { statsCharts: 'bars' }), /from the list/);
-  assert.deepEqual(sanitizeSettings({ statsCharts: ['late', 'nope'] }).statsCharts, STATS_CHART_IDS, 'a bad saved list falls back to the default');
+  assert.deepEqual(sanitizeSettings({ statsCharts: ['late', 'nope'] }).statsCharts, DEFAULT_STATS_CHARTS, 'a bad saved list falls back to the default');
   assert.deepEqual(sanitizeSettings({ statsCharts: ['late', 'zones'] }).statsCharts, ['late', 'zones']);
+});
+
+test('the charts of settings from before 1.13.0: a full list nobody touched becomes the short one once, a changed list stays', () => {
+  const load = (statsCharts, more) => sanitizeSettings({ statsCharts, ...more }).statsCharts;
+  const short = ['kpi-rate', 'kpi-streak', 'kpi-ontime', 'bars', 'zones', 'late', 'heat'];
+  const prayer = ['prayertimes', 'zonelength'];
+  const stats = STATS_CHART_IDS.filter((id) => !prayer.includes(id));
+  assert.deepEqual(load(STATS_CHART_IDS), [...short, ...prayer]);
+  assert.deepEqual(load([...STATS_CHART_IDS, 'pomodoro']), [...short, ...prayer], 'the default of 1.3.0 to 1.7.3');
+  assert.deepEqual(load([...stats, 'zonelength']), [...short, 'zonelength'], 'the other page keeps its own charts');
+  assert.deepEqual(load(stats.slice(0, -1)), short, 'the default of the first versions');
+  for (const changed of [stats.slice().reverse(), stats.slice(1), [...stats.slice(0, -1), ...prayer], ['bars'], []]) assert.deepEqual(load(changed), changed);
+  // Whoever asks for all of them afterwards keeps them, also after a restart.
+  const all = mergeSettings(sanitizeSettings({ statsCharts: STATS_CHART_IDS }), { statsCharts: STATS_CHART_IDS });
+  assert.deepEqual(sanitizeSettings(JSON.parse(JSON.stringify(all))).statsCharts, STATS_CHART_IDS);
 });
 
 test('The week follows the first day chosen in Settings', () => {

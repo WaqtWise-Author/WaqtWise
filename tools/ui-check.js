@@ -1611,6 +1611,7 @@ async function setTime(page, hour, minute, ampm) {
   await step('the Statistics screen follows the range: Day, Week, Month, Year and Custom', async () => {
     const { at } = require('./ui-harness');
     const stats = createService({ now: at('2026-10-10', '15:20') });
+    stats.saveSettings({ statsCharts: require('../src/core').STATS_CHART_IDS }); // every chart is looked at here
     const fixed = (time) => ({ mode: 'fixed', time });
     const make = (f) => stats.saveTask({ mode: 'create', form: { start: fixed('09:00'), durationMinutes: 30, date: null, recurrence: null,
       reminders: { enabled: false, offsets: [] }, priority: 'Medium', categoryId: null, notes: '', ...f } }).taskId;
@@ -1762,6 +1763,7 @@ async function setTime(page, hour, minute, ampm) {
     await p.click('#stats-manage');
     await p.waitForSelector('.manage-row');
     assert.equal((await p.$$('.manage-row')).length, 2);
+    assert.equal(await p.$('#manage-default'), null, 'one button is enough on this page');
     await p.click('button[aria-label="Remove Prayer Time Over Time"]');
     await p.waitForSelector('.prayertimes-card', {state: 'detached'});
     assert.ok(svc.getSettings().statsCharts.includes('bars'));
@@ -1782,11 +1784,17 @@ async function setTime(page, hour, minute, ampm) {
     await mp.click('#menu-btn');
     await mp.click('.drawer-item:has-text("Statistics")');
     await mp.waitForSelector('.stats-grid');
-    assert.equal((await sections()).length, 10);
-    assert.equal((await mp.$$('.stats-card.kpi')).length, 5);
+    const important = ['Done Versus Planned', 'By Zone', 'Needs attention', 'Calendar Heat Map'];
+    assert.deepEqual(await sections(), important, 'only the important charts at first');
+    assert.equal((await mp.$$('.stats-card.kpi')).length, 3);
+    await shot(mp, 'stats-default');
 
     await mp.click('#stats-manage');
     await mp.waitForSelector('.manage-row');
+    assert.match(await mp.textContent('.manage-title >> nth=1'), /Available to add \(8\)/);
+    await mp.click('#manage-reset'); // "Show All"
+    await mp.waitForFunction(() => document.querySelectorAll('.stats-card.kpi').length === 5);
+    assert.equal((await sections()).length, 10);
     assert.equal((await mp.$$('.manage-row')).length, 15);
     await mp.click('button[aria-label="Remove Needs attention"]');
     await mp.click('button[aria-label="Remove By Zone"]');
@@ -1816,16 +1824,17 @@ async function setTime(page, hour, minute, ampm) {
     assert.equal((await sections()).includes('By Zone'), true);
     assert.equal((await mp.$$('.stats-card.kpi')).length, 4);
 
-    // Removing everything leaves a hint, and the reset button brings it all back.
+    // Removing everything leaves a hint; "Default Charts" brings the important ones back.
     await mp.click('#stats-manage');
     for (const id of ['Done vs Planned', 'Completion Rate', 'Tasks Done', 'Planned Time', 'Calendar Heat Map', 'Completion Trend', 'By Category', 'By Zone', 'Done on Time', 'Most Late Tasks', 'Lateness by Zone and Category', 'Lateness Over Time', 'Routines']) {
       await mp.click(`button[aria-label="Remove ${id}"]`);
     }
     await mp.waitForSelector('#stats-nothing');
-    await mp.click('#manage-reset');
+    await mp.click('#manage-default');
     await mp.waitForSelector('.stats-grid');
-    assert.equal((await sections()).length, 10);
-    assert.equal((await mp.$$('.stats-card.kpi')).length, 5);
+    assert.deepEqual(await sections(), important);
+    assert.equal((await mp.$$('.stats-card.kpi')).length, 3);
+    assert.deepEqual(svc.getSettings().statsCharts, require('../src/core').DEFAULT_STATS_CHARTS);
     assert.deepEqual(realErrors(m.errors), []);
     await m.browser.close();
   });
@@ -1856,6 +1865,7 @@ async function setTime(page, hour, minute, ampm) {
   await step('Routines: the form has "Stay Quiet During Prayer", and Statistics has a Routines card', async () => {
     const { at } = require('./ui-harness');
     const svc = createService({ now: at('2026-10-10', '15:20') });
+    svc.saveSettings({ statsCharts: ['kpi-ontime', 'routines', 'lateness', 'lateby', 'latetrend'] }); // not among the default charts
     svc.saveRoutine({ form: { title: 'Drink water', from: '08:00', to: '20:00', hours: 2, minutes: 30, weekdays: [0, 1, 2, 3, 4, 5, 6], notification: true, fullScreen: false, quietMinutes: 15 } });
     svc.setRoutineSlotDone({ id: svc.getRoutines()[0].id, dateKey: '2026-10-10', slot: 480, done: true });
     const m = await openApp({ playwright, service: svc, executablePath, width: 1280, height: 1000 });
@@ -1888,6 +1898,7 @@ async function setTime(page, hour, minute, ampm) {
   await step('Lateness: the setting takes hours and minutes, and the lateness charts show the late tasks', async () => {
     const { at } = require('./ui-harness');
     const svc = createService({ now: at('2026-10-10', '15:20') });
+    svc.saveSettings({ statsCharts: ['kpi-ontime', 'routines', 'lateness', 'lateby', 'latetrend'] }); // not among the default charts
     const fixed = (time) => ({ mode: 'fixed', time });
     const id = svc.saveTask({ mode: 'create', form: { title: 'Daily report', start: fixed('09:00'), durationMinutes: 30, date: null,
       recurrence: { startDate: '2026-10-09', frequency: 'daily', interval: 1 }, reminders: { enabled: false, offsets: [] }, priority: 'Medium', categoryId: 'cat-work', notes: '' } }).taskId;
@@ -2409,6 +2420,7 @@ async function setTime(page, hour, minute, ampm) {
         exampleSeed(service);
         service.saveFreeTask({ form: { title: 'A task with no time', notes: '', priority: 'Medium', categoryId: null, durationMinutes: null } });
         service.saveSettings({ look, language, theme });
+        if (theme === 'light') service.saveSettings({ statsCharts: require('../src/core').STATS_CHART_IDS }); // Statistics with every chart, and as it is at first
         const a = await openApp({ playwright, service, executablePath, width, height: 900, colorScheme: theme });
         const p = a.page;
         const name = `${look}-${language}-${theme}-${width}`;

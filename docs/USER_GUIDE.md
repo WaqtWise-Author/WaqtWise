@@ -229,7 +229,9 @@ with the arrows.
 
 ![Statistics](images/statistics.webp)
 
-The charts (use **Manage** to show, hide or reorder them):
+At first the page shows the important ones: Completion Rate, Current Streak, Done on Time, Done vs Planned, By Zone,
+Needs attention and Calendar Heat Map. **Manage** adds, removes and reorders them; **Default Charts** there brings these
+back, and **Show All** shows every chart:
 
 | Chart | What It Shows |
 | --- | --- |

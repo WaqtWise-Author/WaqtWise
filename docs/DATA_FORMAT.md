@@ -136,6 +136,7 @@ The Free To-Do list is a checklist of tasks that have no time. It has no reminde
 ## Settings Added in This Version
 
 - `lateAfterMinutes` (0-10080, default 60): a done task is *late* when it was ticked more than this many minutes after its start time. It only affects the lateness charts in Statistics.
+- `statsCharts` (list of chart ids, in the order shown): the charts of Statistics and of Prayer Times & Zones. `statsShort` (true, since 1.13.0): a file without it is from an older version, and a full `statsCharts` in its old default order is replaced once by the short default list; any other list is kept.
 - `taskInfo` (object of 14 true/false keys): which details each task row shows in the Daily View. Keys: `time`, `endTime`, `duration`, `priority`, `category`, `status`, `conflicts`, `repeat`, `startRule`, `reminders`, `fullScreen`, `notes`, `continues`, `backupStart`. Default: all on except `endTime`, `repeat`, `startRule`, `reminders`, `fullScreen`, `notes`. It only changes how rows look; no task data changes.
 - `collapseZones` (true/false, default true): Daily View shows a zone with no tasks, and on today a zone that is over with all tasks done, as one line. Only changes how the page looks.
 - `showPageScrollbar` and `showListScrollbars` (true/false, default false): show the scroll bar of the main window, and the ones of the windows, menus and lists inside the app. Only change how the page looks; a file without them gets false.
