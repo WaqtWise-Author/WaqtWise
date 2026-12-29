@@ -144,9 +144,9 @@
   & .fig b { font-weight: 600; }
   & .zone-body { padding: 8px 0 0; }
   & .empty-zone { padding: 14px 0; }
-  & .task, & .free-row { border-radius: 0; padding: 14px 6px; border-bottom: 1px solid var(--border); background: none; }
-  & .task + .task, & .free-row + .free-row { margin-top: 0; }
-  & .task:hover, & .free-row:hover { background: var(--chip); }
+  & .task { border-radius: 0; padding: 14px 6px; border-bottom: 1px solid var(--border); background: none; }
+  & .task + .task { margin-top: 0; }
+  & .task:hover { background: var(--chip); }
   & .task.overdue { background: none; }
   & .task.live .check { border-color: #e8703a; box-shadow: 0 0 0 4px rgba(232, 112, 58, 0.2); }
   & .check { border-radius: 50%; }
@@ -183,12 +183,11 @@
   & .back-link { display: block; width: calc(100% + 2 * var(--gut)); margin: -6px calc(-1 * var(--gut)) 0; padding: 8px var(--gut) 14px; background: var(--sky-top); color: #fff; text-align: start; font-weight: 500; }
   & .back-link + .day-head { margin-top: 0; padding: 0 var(--gut) 72px; }
   & .settings-nav-btn { border-radius: 99px; }
-  & .free-count { color: #fff; }
   & .settings-nav-label { letter-spacing: 0; }
   & .settings-section { border: 0; padding: 0; background: none; }
   & .settings-section h2 { font-size: var(--fs-xl); font-weight: 600; }
   & .settings-sub { color: var(--text); }
-  & .free-add { background: var(--bg); }
+  & .free-card { padding: 0; }
 
   /* ---- Statistics ---- */
   & .sky-hero.stats { min-height: 0; padding-bottom: 14px; }

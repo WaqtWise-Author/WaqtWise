@@ -22,7 +22,8 @@ contextBridge.exposeInMainWorld('api', {
   boot: bootInfo(),
   call: (method, ...args) => ipcRenderer.invoke('svc', method, args),
   exportData: () => ipcRenderer.invoke('export-data'),
-  importData: () => ipcRenderer.invoke('import-data'),
+  importData: () => ipcRenderer.invoke('import-data'), // a file is chosen and checked; the answer says what is in it
+  applyImport: () => ipcRenderer.invoke('apply-import'), // everything is replaced with that file
   testNotification: () => ipcRenderer.invoke('test-notification'),
   previewAlert: () => ipcRenderer.invoke('preview-alert'),
   // The pictures behind the full-screen alert (Settings): add (a file dialog opens in the main process), remove.

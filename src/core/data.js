@@ -329,6 +329,8 @@ function parseImport(input) {
   const result = normalizeData(parsed);
   // Files made before the saved statistics were exported have no history: the caller keeps its own then.
   result.hasHistory = isPlainObject(parsed.statsHistory);
+  result.hasSetting = (name) => isPlainObject(parsed.settings) && name in parsed.settings;
+  result.exportedAt = typeof parsed.exportedAt === 'string' && !Number.isNaN(Date.parse(parsed.exportedAt)) ? parsed.exportedAt : '';
   return result;
 }
 

@@ -135,9 +135,7 @@
   }
 
   /* ---- The other pages ---- */
-  & .free-row { border: 0; border-radius: 10px; background: var(--surface-2); }
-  & .free-card { background: none; }
-  & .free-add { background: var(--bg); }
+  & .free-card { border-radius: 12px; background: var(--surface-2); }
   & .routine-card.zone { background: var(--surface-2); border-radius: 12px; padding: 20px 22px; }
   & .settings-section { border: 0; padding: 0; background: none; }
   & .settings-section h2 { font-weight: 800; font-size: 24px; }
@@ -194,7 +192,7 @@
   & .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 86%, var(--bg)); }
   & #add-btn:hover:not(:disabled) { background: #931f4e; }
   & .btn.danger { background: var(--danger-bg); color: var(--danger); }
-  & :is(.free-row, .late-item, .routine-card) .btn:not(.primary, .danger) { background: var(--border); }
+  & :is(.late-item, .routine-card) .btn:not(.primary, .danger) { background: var(--border); }
   & :is(input[type='text'], input[type='search'], input[type='number'], input[type='date'], input[type='time'], textarea) { border: 2px solid var(--text); border-radius: 8px; background: transparent; font-weight: 500; }
   & select { border: 2px solid var(--text); border-radius: 8px; background-color: transparent; font-weight: 500; }
   & select option { background: var(--surface); color: var(--text); }

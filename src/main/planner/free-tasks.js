@@ -1,14 +1,13 @@
 'use strict';
 
-// The free to-do list (tasks with no time yet) and the read-only task details.
+// The free to-do list (a plain checklist) and the read-only task details.
 // These methods are added to PlannerService (see ../service.js); `this` is the service.
 
 const { t } = require('../../core/i18n');
 const core = require('../../core');
-const { copy } = require('./util');
 
 const {
-  normalizeFreeTask, MAX_FREE_TASKS, currentPlanningDayKey, deriveZone, buildOccurrence, describeRule, normalizeRule, placementNote, reminderOffsets, formatTime12, formatDuration, dateKey, isValidKey, localCategoryName,
+  normalizeFreeTask, MAX_FREE_TASKS, currentPlanningDayKey, deriveZone, buildOccurrence, describeRule, normalizeRule, placementNote, reminderOffsets, formatTime12, formatDuration, dateKey, localCategoryName,
 } = core;
 
 class FreeTaskMethods {
@@ -18,21 +17,9 @@ class FreeTaskMethods {
     return item;
   }
 
-  // The list as the window shows it (category names translated).
+  // The list as the window shows it: a plain checklist (what older versions saved besides is kept in the file).
   getFreeTasks() {
-    return (this.data.freeTasks || []).map((x) => {
-      const category = this.categoryOf(x.categoryId);
-      return {
-        ...copy(x),
-        categoryName: category ? localCategoryName(category) : '',
-        categoryColor: category ? category.color : '',
-        durationLabel: x.durationMinutes ? formatDuration(x.durationMinutes) : '',
-      };
-    });
-  }
-
-  getFreeTaskCount() {
-    return (this.data.freeTasks || []).filter((x) => !x.done).length;
+    return (this.data.freeTasks || []).map(({ id, title, notes, done }) => ({ id, title, notes, done }));
   }
 
   // form: { title, notes, priority, categoryId, durationMinutes }. With `id` it edits that task, otherwise it adds one.
@@ -82,30 +69,16 @@ class FreeTaskMethods {
     return { ok: true, removed, undoId: removed > 0 ? this.endUndo(token) : undefined };
   }
 
-  // direction: 'up' | 'down'
-  moveFreeTask({ id, direction }) {
-    const list = this.data.freeTasks || [];
-    const i = list.findIndex((x) => x.id === id);
-    if (i === -1) throw new Error(t('This task no longer exists.'));
-    const j = direction === 'up' ? i - 1 : i + 1;
-    if (j < 0 || j >= list.length) return { ok: true };
-    const next = list.slice();
-    [next[i], next[j]] = [next[j], next[i]];
+  // Puts a task just before another one, or at the end (beforeId: null).
+  moveFreeTask({ id, beforeId = null }) {
+    const task = this.findFreeTask(id);
+    if (beforeId === id) return { ok: true };
+    if (beforeId !== null) this.findFreeTask(beforeId);
+    const next = this.data.freeTasks.filter((x) => x.id !== id);
+    next.splice(beforeId === null ? next.length : next.findIndex((x) => x.id === beforeId), 0, task);
     this.data.freeTasks = next;
     this.changed();
     return { ok: true };
-  }
-
-  // A new-task form filled in from a free task. Saving it with `fromFreeTaskId` moves it out of the free list.
-  getFreeTaskForSchedule({ id, defaultKey }) {
-    const item = this.findFreeTask(id);
-    const form = this.newTaskDefaults(isValidKey(defaultKey) ? defaultKey : null);
-    form.title = item.title;
-    form.notes = item.notes;
-    form.priority = item.priority;
-    form.categoryId = item.categoryId && this.categoryOf(item.categoryId) ? item.categoryId : null;
-    if (item.durationMinutes) form.durationMinutes = item.durationMinutes;
-    return { fromFreeTaskId: id, form };
   }
 
   // Everything the details window shows for one occurrence of a task.

@@ -59,6 +59,7 @@ async function openApp({ playwright, service, colorScheme = 'light', width = 110
     if (op === 'remove') service.removeAlertImage(arg);
     return JSON.parse(JSON.stringify(service.getSettings().alertBackground.images));
   });
+  await page.exposeFunction('__restore', async (text) => JSON.parse(JSON.stringify(service.importData(text))));
   // The person's own sounds: the same, the list lives in the real service (the files are not needed by the page checks).
   await page.exposeFunction('__sounds', async (op, arg) => {
     if (op === 'add') service.addCustomSounds(arg);
@@ -72,7 +73,9 @@ async function openApp({ playwright, service, colorScheme = 'light', width = 110
     window.api = {
       call: (method, ...args) => window.__invoke(method, args),
       exportData: async () => { window.__exports.push('export'); return { ok: true }; },
-      importData: async () => ({ canceled: true }),
+      // A step sets window.__backupFile = { what is in the file } and window.__backupText (its data.json).
+      importData: async () => window.__backupFile || { canceled: true },
+      applyImport: async () => window.__restore(window.__backupText),
       testNotification: async () => { window.__exports.push('test-notification'); return { ok: true }; },
       previewAlert: async () => { window.__exports.push('preview-alert'); return { ok: true }; },
       getPauseState: async () => ({ reminders: null, routines: null }),

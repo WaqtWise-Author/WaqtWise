@@ -179,12 +179,9 @@ async function openMenu(page, label) {
   // ---- Free To-Do list ------------------------------------------------------------------------------------
   {
     const service = createService({ now: at(DAY, '13:10') });
-    const free = (title, extra = {}) => service.saveFreeTask({ form: { title, ...extra } });
-    free('Renew the car insurance', { priority: 'High', durationMinutes: 30, categoryId: 'cat-personal', notes: 'Call before the end of the month' });
-    free('Fix the bike tyre', { priority: 'Medium', durationMinutes: 45, categoryId: 'cat-personal' });
-    free('Read the new chapter', { priority: 'Low', durationMinutes: 40, categoryId: 'cat-study' });
-    free('Send the invoice to the client', { priority: 'High', durationMinutes: 15, categoryId: 'cat-work' });
-    free('Book the flight tickets', { priority: 'Medium', categoryId: 'cat-personal' });
+    const free = (title, done) => { const { id } = service.saveFreeTask({ form: { title } }); if (done) service.setFreeDone({ id, done }); };
+    for (const title of ['Renew the car insurance', 'Fix the bike tyre', 'Send the invoice to the client', 'Book the flight tickets']) free(title);
+    for (const title of ['Read the new chapter', 'Call the dentist']) free(title, true);
     const app = await openApp({ playwright, service, executablePath, width: 1280, height: 900 });
     await openMenu(app.page, 'Free To-Do List');
     await app.page.waitForSelector('.free-row');

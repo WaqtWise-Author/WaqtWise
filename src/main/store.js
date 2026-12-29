@@ -236,7 +236,8 @@ class FileStore {
       .sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0));
   }
 
-  retainedBackgroundIds() {
+  // The sounds and pictures that the automatic copies point to: their files are kept, so a copy can be restored with them.
+  retainedMediaIds() {
     const ids = new Set();
     const files = this.listFiles(true).map((entry) => path.join(this.backupDir, entry.id));
     files.push(this.backupPath);
@@ -246,10 +247,11 @@ class FileStore {
         data = JSON.parse(fs.readFileSync(file, 'utf8'));
       } catch (error) {
         if (error.code === 'ENOENT' || error instanceof SyntaxError) continue;
-        throw error; // Do not remove pictures if a recoverable backup could not be read.
+        throw error; // Do not remove files if a recoverable backup could not be read.
       }
-      const images = data?.settings?.alertBackground?.images;
-      if (Array.isArray(images)) for (const image of images) ids.add(image?.id);
+      for (const list of [data?.settings?.alertBackground?.images, data?.settings?.customSounds]) {
+        if (Array.isArray(list)) for (const item of list) ids.add(item?.id);
+      }
     }
     return ids;
   }

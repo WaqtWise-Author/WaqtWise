@@ -31,9 +31,9 @@ const { isValidSnoozeOption } = require('../core/snooze');
 const { createElectronNotifier, findActionUrlInArgv, APP_ID, PROTOCOL } = require('./toast');
 const { createTray } = require('./tray');
 const { createAlertManager, isValidAction } = require('./alert-window');
-const { MAX_BACKUP_BYTES } = require('../core/limits');
 const { MAX_ALERT_IMAGES } = require('../core/alert-background');
 const { createBackgrounds } = require('./backgrounds');
+const { createBackupFiles } = require('./backup-file');
 const { createSoundFiles } = require('./sound-files');
 const { formatMissedNotification } = require('../core/reminders');
 const { MAX_CUSTOM_SOUNDS } = require('../core/custom-sounds');
@@ -636,13 +636,23 @@ function customSoundBytes(id) {
   return soundFiles.read(id);
 }
 
-function pruneBackgroundImages() {
-  if (!backgrounds || !service?.getSaveStatus().ok) return;
+// ---- The full backup ----
+
+let backupFiles = null;
+let chosenBackup = null; // the file the person chose, until they say yes or choose another
+let unpacking = false; // sounds and pictures of a backup are being put in their folders: nothing points to them yet
+
+// Removes the files of sounds and pictures that are not in the lists any more and that no automatic copy points to.
+function pruneMedia() {
+  if (unpacking || !backgrounds || !soundFiles || !service?.getSaveStatus().ok) return;
   try {
-    backgrounds.keepOnly(service.getSettings().alertBackground.images.map((image) => image.id),
-      () => service.store.retainedBackgroundIds());
+    const settings = service.getSettings();
+    let retained = null;
+    const inCopies = () => (retained ||= service.store.retainedMediaIds());
+    backgrounds.keepOnly(settings.alertBackground.images.map((image) => image.id), inCopies);
+    soundFiles.keepOnly(settings.customSounds.map((sound) => sound.id), inCopies);
   } catch (error) {
-    log('Background cleanup:', error);
+    log('Sounds and pictures cleanup:', error);
   }
 }
 
@@ -1042,38 +1052,49 @@ function registerIpc() {
     return service[method](...(args || []));
   });
 
+  // ---- The full backup (one zip file, see backup-file.js) ----
   ipcMain.handle('export-data', async (event) => {
     refuseOutsiders(event);
-    const stamp = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
     const result = await dialog.showSaveDialog(mainWindow, {
-      title: t('Export Data'),
-      defaultPath: `waqtwise-backup-${stamp}.json`,
-      filters: [{ name: t('WaqtWise Backup'), extensions: ['json'] }],
+      title: t('Save a Full Backup'),
+      defaultPath: `waqtwise-backup-${stamp}.zip`,
+      filters: [{ name: t('WaqtWise Backup'), extensions: ['zip'] }],
     });
     if (result.canceled || !result.filePath) return { canceled: true };
-    const text = JSON.stringify(service.exportData());
-    if (Buffer.byteLength(text, 'utf8') > MAX_BACKUP_BYTES) {
-      throw new Error(t('The export exceeds the maximum backup size. No file was written.'));
-    }
-    fs.writeFileSync(result.filePath, text, 'utf8');
-    return { ok: true, path: result.filePath };
+    return { ok: true, path: result.filePath, ...await backupFiles.save(result.filePath, service.exportData()) };
   });
 
+  // Step 1: a file is chosen and checked, and the window gets what is in it. Step 2 ('apply-import'), after the person said yes:
+  // everything is replaced. The path stays here: the window never names a file.
   ipcMain.handle('import-data', async (event) => {
     refuseOutsiders(event);
+    chosenBackup = null;
     const result = await dialog.showOpenDialog(mainWindow, {
-      title: t('Import Data'),
+      title: t('Restore from a File'),
       properties: ['openFile'],
-      filters: [{ name: t('WaqtWise Backup'), extensions: ['json'] }],
+      filters: [{ name: t('WaqtWise Backup'), extensions: ['zip', 'json'] }],
     });
     if (result.canceled || result.filePaths.length === 0) return { canceled: true };
-    // A backup is a small file; refuse a huge one before reading it into memory.
-    if (fs.statSync(result.filePaths[0]).size > MAX_BACKUP_BYTES) throw new Error(t('This file is too big to be a WaqtWise backup.'));
-    const bytes = fs.readFileSync(result.filePaths[0]);
-    if (bytes.length > MAX_BACKUP_BYTES) throw new Error(t('This file is too big to be a WaqtWise backup.'));
-    const imported = service.importData(bytes.toString('utf8'));
-    pruneBackgroundImages();
-    return imported;
+    const about = await backupFiles.look(result.filePaths[0]);
+    chosenBackup = result.filePaths[0];
+    return about;
+  });
+
+  ipcMain.handle('apply-import', async (event) => {
+    refuseOutsiders(event);
+    if (!chosenBackup) throw new Error(t('Unknown request.'));
+    const file = chosenBackup;
+    chosenBackup = null;
+    unpacking = true;
+    try {
+      const { text, media } = await backupFiles.unpack(file);
+      return service.importData(text, media);
+    } finally {
+      unpacking = false;
+      pruneMedia();
+    }
   });
 
   // ---- The person's own alert sounds (1.7.0) ----
@@ -1098,7 +1119,7 @@ function registerIpc() {
   ipcMain.handle('remove-custom-sound', (event, id) => {
     refuseOutsiders(event);
     service.removeCustomSound(id);
-    soundFiles.remove(id);
+    pruneMedia();
     return customSoundList();
   });
 
@@ -1140,7 +1161,7 @@ function registerIpc() {
   ipcMain.handle('remove-alert-image', (event, id) => {
     refuseOutsiders(event);
     service.removeAlertImage(id);
-    pruneBackgroundImages();
+    pruneMedia();
     return alertImageList();
   });
 
@@ -1269,7 +1290,7 @@ function start() {
   });
 
   app.whenReady().then(() => {
-    const store = new FileStore(path.join(app.getPath('userData'), 'data.json'), { onBackupsPruned: pruneBackgroundImages });
+    const store = new FileStore(path.join(app.getPath('userData'), 'data.json'), { onBackupsPruned: pruneMedia });
     try {
       service = new PlannerService({
         store,
@@ -1283,6 +1304,8 @@ function start() {
       });
       backgrounds = createBackgrounds({ dir: path.join(app.getPath('userData'), 'backgrounds'), fs, nativeImage, log });
       soundFiles = createSoundFiles({ dir: path.join(app.getPath('userData'), 'sounds'), fs, log });
+      backupFiles = createBackupFiles({ fs, soundFiles, backgrounds });
+      service.mediaFiles = { hasSound: soundFiles.has, hasPicture: backgrounds.has };
     } catch (error) {
       // The data file exists but cannot be read right now. Starting empty would overwrite it, so stop instead.
       dialog.showErrorBox('WaqtWise', error && error.message ? error.message : String(error));
@@ -1304,7 +1327,7 @@ function start() {
     const startedHidden = process.argv.includes(STARTUP_ARG);
     if (startedHidden) diag.info('Started hidden: the window is created when it is first opened');
     else createWindow({ visible: true });
-    pruneBackgroundImages();
+    pruneMedia();
     startUpdates();
     registerIpc();
     if (app.isPackaged) app.setAsDefaultProtocolClient(PROTOCOL);

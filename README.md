@@ -33,7 +33,7 @@ Add a task and it lands in the right zone by itself, so you always see how much 
 - **Smart start times**: a fixed time, *10 minutes after Asr*, or *15 minutes after the end of another task*.
 - **Repeats**: daily, weekly, monthly (first Friday, last working day, ...), yearly; change one, the following, or all.
 - **Reminders and hard-to-miss full-screen alerts** with snooze, "open task" and "mark as done", and one random note each time.
-- **Free To-Do List** for things with no time yet; schedule them when you decide.
+- **Free To-Do List**: a simple checklist for things that have no time.
 - **Routines** for things that repeat several times a day (every 2 hours 30 minutes between 8 AM and 8 PM, on the days you choose), with a notification, a full-screen alert, or both.
 - **Statistics**: completion, streaks, done on time, lateness, heat map, by zone and category.
 - **Any country and city** (about 30,000 cities, 209 countries), 12 calculation methods, manual minute adjustments, Hijri date.

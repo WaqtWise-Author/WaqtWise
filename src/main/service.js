@@ -43,6 +43,7 @@ class PlannerService {
     this.newId = deps.newId || (() => crypto.randomUUID());
     this.random = deps.random || Math.random;
     this.saveProblem = null;
+    this.mediaFiles = null; // { hasSound(id), hasPicture(id) }: which files are on this computer (given by the main process)
     this.providerFactory = deps.providerFactory || defaultProviderFactory;
     this.onDataChanged = deps.onDataChanged || (() => {});
     this.onSettingsChanged = deps.onSettingsChanged || (() => {});
@@ -251,7 +252,7 @@ const PUBLIC_METHODS = [
   'bootstrap', 'getDay', 'getStats', 'getPrayerTrends', 'getUpcoming', 'getMissed', 'dismissMissed', 'clearMissed', 'newTaskDefaults', 'getTaskForEdit', 'previewForm', 'saveTask',
   'getReferenceChoices', 'getDeleteImpact', 'getAlertPreset', 'deleteTask', 'setDone', 'duplicateTask', 'getSettings', 'saveSettings', 'addCategory', 'updateCategory',
   'deleteCategory', 'listBackups', 'restoreBackup', 'getCityInfo', 'getCountries', 'searchCities', 'chooseWorldCity',
-  'getFreeTasks', 'getFreeTaskCount', 'saveFreeTask', 'deleteFreeTask', 'setFreeDone', 'clearFreeDone', 'moveFreeTask', 'getFreeTaskForSchedule', 'getRoutines', 'newRoutineDefaults', 'getRoutineForEdit', 'saveRoutine', 'deleteRoutine', 'setRoutineEnabled', 'setRoutineSlotDone', 'undoDelete',
+  'getFreeTasks', 'saveFreeTask', 'deleteFreeTask', 'setFreeDone', 'clearFreeDone', 'moveFreeTask', 'getRoutines', 'newRoutineDefaults', 'getRoutineForEdit', 'saveRoutine', 'deleteRoutine', 'setRoutineEnabled', 'setRoutineSlotDone', 'undoDelete',
   'getTaskDetails', 'getSaveStatus', 'retrySave', 'getSoundUsage', 'getNowZone',
 ];
 
@@ -262,7 +263,7 @@ function checkRequest(method, args) {
   if (args !== undefined && !Array.isArray(args)) throw bad();
   for (const arg of args || []) {
     if (arg && typeof arg === 'object' && !Array.isArray(arg)) {
-      for (const name of ['taskId', 'id']) if (name in arg && arg[name] !== null && arg[name] !== undefined && typeof arg[name] !== 'string') throw bad();
+      for (const name of ['taskId', 'id', 'beforeId']) if (name in arg && arg[name] !== null && arg[name] !== undefined && typeof arg[name] !== 'string') throw bad();
       for (const name of ['dateKey', 'defaultKey']) if (name in arg && arg[name] !== null && arg[name] !== undefined && !isValidKey(arg[name])) throw bad();
     }
   }

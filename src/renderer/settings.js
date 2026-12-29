@@ -60,7 +60,7 @@
     [T('The App'), [['themes', T('Themes'), themesSection], ['general', generalTitle(), generalSection]]],
     [T('Planning'), [['prayers', T('Prayer Times'), prayersSection], ['days', T('Days & Tasks'), daysSection], ['categories', T('Categories'), categoriesSection]]],
     [T('Reminders'), [['reminders', T('Reminders & Notifications'), remindersSection], ['fullscreen', T('Full-Screen Reminder'), alertSection], ['sounds', T('Sounds'), soundsSection]]],
-    [T('Updates & Data'), [['updates', T('Updates'), updatesSection], ['data', T('Data'), dataSection]]],
+    [T('Updates & Backup'), [['updates', T('Updates'), updatesSection], ['data', T('Backup'), dataSection]]],
   ];
   const FIRST_PAGE = 'themes';
 
@@ -853,15 +853,21 @@
           h('p', { class: 'hint', text: T('If the window ever stays empty, WaqtWise keeps a small log of what happened (no tasks or notes) that helps to find the cause.') })))));
   }
 
+  // Saving a full backup, restoring one from a file, and under them the copies the app makes by itself.
   function dataSection() {
-    return section(T('Data'),
-      h('p', { class: 'dialog-message', text: T('Your data is stored only on this computer. Export a backup file to keep it safe or to move it to another computer.') }),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn', text: T('Export Data…'), onclick: () => WW.exportData() }),
-        h('button', { class: 'btn', text: T('Import Data…'), onclick: () => WW.importData() }),
-        h('button', { class: 'btn', text: T('Restore from Backup…'), onclick: () => WW.restoreBackup() })),
-      h('p', { class: 'hint', text: T('Export saves a backup file on this computer. Importing a backup replaces all tasks, categories and settings.') }),
-      h('p', { class: 'hint', text: T('WaqtWise also keeps its own copies automatically: one per day for the last 7 days, and one before every import.') }));
+    const action = (id, title, about, button, onclick, kind) => h('div', { class: 'backup-row' },
+      h('div', { class: 'backup-info' }, h('strong', { text: title }), h('span', { class: 'hint', text: about })),
+      h('button', { class: `btn ${kind}`, type: 'button', id, text: button, onclick }));
+    const copies = h('div', { class: 'backup-list', id: 'backup-copies' });
+    WW.backupRows().then((rows) => copies.append(...rows), (error) => copies.append(h('p', { class: 'hint', text: error.message })));
+    return section(T('Backup'),
+      h('p', { class: 'dialog-message', text: T('Your data is stored only on this computer. Save a backup now and then, and keep it somewhere else too.') }),
+      h('div', { class: 'backup-list' },
+        action('backup-save', T('Save a Full Backup'), T('One zip file with everything: tasks, routines, statistics, settings, and the sounds and pictures you added.'), T('Save Backup…'), () => WW.exportData(), 'primary'),
+        action('backup-open', T('Restore from a File'), T('Choose a backup you saved yourself, from anywhere on your computer.'), T('Choose File…'), () => WW.importData(), 'primary')),
+      subheading(T('Automatic Copies')),
+      h('p', { class: 'hint', text: T('WaqtWise makes these by itself: one a day for the last 7 days, and one before every restore. They are not the files you saved.') }),
+      copies);
   }
 
   WW.renderSettings = function renderSettings() {

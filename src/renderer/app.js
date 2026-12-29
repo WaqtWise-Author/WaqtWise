@@ -490,6 +490,7 @@
   // The click comes right after the release and ends the wait. The timer is for a release without one (the browser may hold timers
   // back for a while after a press, so it is only the second way).
   window.addEventListener('click', () => { if (press) press.end(); });
+  WW.buttonReleased = () => (press ? press.over : Promise.resolve());
   for (const type of ['pointerup', 'pointercancel', 'dragstart']) document.addEventListener(type, () => { if (press) setTimeout(press.end, 0); }, true);
 
   // Only the newest request may draw: an older answer that arrives late must not replace the day the person chose.
@@ -502,7 +503,7 @@
       WW.state.view = 'daily';
       WW.state.dayKey = key;
       const day = await WW.call('getDay', key);
-      if (keepScroll && press) await press.over;
+      if (keepScroll) await WW.buttonReleased();
       if (!WW.isLatestView(seq)) return;
       WW.state.day = day;
       WW.state.todayKey = day.currentPlanningDayKey;
@@ -697,7 +698,7 @@
   // The pages, in the order of the menu.
   const PAGES = () => [
     ['daily', 'calendar', T('Daily View'), () => WW.showDaily()],
-    ['free', 'check', T('Free To-Do List') + (WW.state.freeCount ? ` (${WW.state.freeCount})` : ''), () => WW.showFree()],
+    ['free', 'check', T('Free To-Do List'), () => WW.showFree()],
     ['routines', 'bell', T('Routines'), () => WW.showRoutines()],
     ['stats', 'chart', T('Statistics'), () => WW.showStats({ range: 'week' })],
     ['prayers', 'sun', T('Prayer Times & Zones'), () => WW.showPrayers({ range: 'year', anchorKey: WW.state.todayKey })],
@@ -725,14 +726,10 @@
     if (nav.hidden) { clear(nav); fitTopbar(); return; }
     draw();
     fitTopbar();
-    const before = WW.state.freeCount;
-    if (WW.refreshFreeCount) await WW.refreshFreeCount();
-    if (WW.state.freeCount !== before && !nav.hidden) draw();
   };
 
   async function openDrawer() {
     closePopovers();
-    if (WW.refreshFreeCount) await WW.refreshFreeCount();
     const drawer = document.getElementById('drawer');
     const items = PAGES().map(([view, icon, label, open]) => h('button', {
       class: `drawer-item ${WW.state.view === view ? 'active' : ''}`, type: 'button',
@@ -751,83 +748,81 @@
     if (first) first.focus();
   }
 
-  // ---- Export / import --------------------------------------------------------------------------------------------------
+  // ---- Backup and restore (Settings -> Backup) ------------------------------------------------------------------------------
 
-  WW.exportData = async function exportData() {
+  WW.exportData = WW.oneAtATime(async () => {
     try {
       const result = await window.api.exportData();
-      if (result && result.ok) WW.toast(T('Backup Saved'));
+      if (!result || !result.ok) return;
+      if (result.missing) WW.toast(T('Backup saved, but the files of {n} of your sounds or pictures are no longer on this computer.', { n: result.missing }), 'error');
+      else WW.toast(T('Backup Saved'));
     } catch (error) {
       WW.toast(error.message, 'error');
     }
-  };
+  });
 
-  WW.importData = async function importData() {
-    const go = await WW.ask({
-      title: T('Import Data'),
-      message: T('Importing a backup replaces ALL tasks, categories and settings on this computer with the contents of the file. Continue?'),
-      choices: [{ label: T('Cancel'), value: false }, { label: T('Choose File…'), value: true, kind: 'primary' }],
+  // Asks before everything is replaced. `lines` say what is in the copy.
+  function askRestore(lines) {
+    return WW.ask({
+      title: T('Restore this backup?'),
+      message: [...lines, T('Everything in WaqtWise now is replaced with it. A copy of your current data is saved first, under Automatic Copies.')].join('\n\n'),
+      choices: [{ label: T('Cancel'), value: false }, { label: T('Restore'), value: true, kind: 'primary' }],
     });
-    if (!go) return;
+  }
+
+  async function afterRestore(result) {
+    await reloadEverything();
+    const skipped = result.warnings || [];
+    WW.toast(T('Backup Restored') + (skipped.length ? T(' ({n} item(s) skipped)', { n: skipped.length }) : ''));
+    if (skipped.length) {
+      const dlg = WW.openDialog({ title: T('Some items were skipped') });
+      skipped.forEach((w) => dlg.body.appendChild(h('p', { text: w })));
+      dlg.footer.appendChild(h('button', { class: 'btn primary', text: T('OK'), onclick: () => dlg.close() }));
+    }
+  }
+
+  WW.importData = WW.oneAtATime(async () => {
     try {
-      const result = await window.api.importData();
-      if (!result || result.canceled) return;
-      await reloadEverything();
-      const extra = result.warnings && result.warnings.length ? T(' ({n} item(s) skipped)', { n: result.warnings.length }) : '';
-      WW.toast(T('Imported {n} task(s)', { n: result.tasks }) + extra);
-      if (result.warnings && result.warnings.length) {
-        const dlg = WW.openDialog({ title: T('Some items were skipped') });
-        result.warnings.forEach((w) => dlg.body.appendChild(h('p', { text: w })));
-        dlg.footer.appendChild(h('button', { class: 'btn primary', text: T('OK'), onclick: () => dlg.close() }));
-      }
+      const file = await window.api.importData();
+      if (!file || file.canceled) return;
+      const go = await askRestore([
+        file.when ? T('{file}, saved on {when}.', { file: file.name, when: file.when }) : file.name,
+        T('In it: {list}.', { list: [
+          TP(file.tasks, '{n} task', '{n} tasks'),
+          file.freeTasks ? TP(file.freeTasks, '{n} free task', '{n} free tasks') : '',
+          file.routines ? TP(file.routines, '{n} routine', '{n} routines') : '',
+          file.sounds ? TP(file.sounds, '{n} sound', '{n} sounds') : '',
+          file.pictures ? TP(file.pictures, '{n} picture', '{n} pictures') : '',
+          T('the settings'),
+        ].filter(Boolean).join(T(', ')) }),
+        ...(file.full ? [] : [T('This backup is from an older version, so your own sounds and pictures are not in it.')]),
+      ]);
+      if (go) await afterRestore(await window.api.applyImport());
     } catch (error) {
       WW.toast(error.message, 'error');
     }
-  };
+  });
 
-  // ---- Restore from a saved copy -----------------------------------------------------------------------------------
-
-  const BACKUP_KIND = () => ({ daily: T('Daily Copy'), 'before-import': T('Before an Import'), 'before-restore': T('Before a Restore') });
-
-  WW.restoreBackup = async function restoreBackup() {
-    let list;
-    try {
-      list = await WW.call('listBackups');
-    } catch (error) {
-      WW.toast(error.message, 'error');
-      return;
-    }
-    const dlg = WW.openDialog({ title: T('Restore from Backup') });
-    dlg.body.appendChild(h('p', { class: 'dialog-message', text: T('WaqtWise keeps a copy of your data every day (last 7 days) and one before every import or restore. Restoring replaces all tasks, categories and settings with the chosen copy. Your current data is saved first, so you can undo it from this same list.') }));
-    if (!list.length) {
-      dlg.body.appendChild(h('p', { class: 'hint', text: T('No saved copies yet. The first one is made automatically today.') }));
-    }
-    const box = h('div', { class: 'backup-list' });
-    list.forEach((b) => {
-      const when = b.time ? `${b.date}  ${b.time}` : b.date;
-      box.appendChild(h('div', { class: 'backup-row' },
+  // The copies WaqtWise makes by itself, as rows for Settings. `redraw` runs after one was restored.
+  WW.backupRows = async function backupRows() {
+    const list = await WW.call('listBackups');
+    if (!list.length) return [h('p', { class: 'hint', text: T('No copies yet. The first one is made today.') })];
+    return list.map((b) => {
+      const { when } = b;
+      const tasks = TP(b.tasks, '{n} task', '{n} tasks');
+      return h('div', { class: 'backup-row' },
         h('div', { class: 'backup-info' },
           h('strong', { text: when }),
-          h('span', { class: 'hint', text: `${BACKUP_KIND()[b.kind] || b.kind} · ${TP(b.tasks, '{n} task', '{n} tasks')}` })),
-        h('button', { class: 'btn', text: T('Restore'), 'aria-label': T('Restore the copy from {when}', { when }), onclick: async () => {
-          const go = await WW.ask({
-            title: T('Restore this copy?'),
-            message: T('All tasks, categories and settings will be replaced with the copy from {when} ({tasks}).', { when, tasks: TP(b.tasks, '{n} task', '{n} tasks') }),
-            choices: [{ label: T('Cancel'), value: false }, { label: T('Restore'), value: true, kind: 'primary' }],
-          });
-          if (!go) return;
+          h('span', { class: 'hint', text: `${b.kind === 'daily' ? T('Daily Copy') : T('Before a Restore')} · ${tasks}` })),
+        h('button', { class: 'btn', type: 'button', text: T('Restore'), 'aria-label': T('Restore the copy from {when}', { when }), onclick: async () => {
+          if (!await askRestore([T('The copy from {when}, with {tasks}.', { when, tasks })])) return;
           try {
-            const result = await WW.call('restoreBackup', { id: b.id });
-            dlg.close();
-            await reloadEverything();
-            WW.toast(T('Restored {n} task(s)', { n: result.tasks }));
+            await afterRestore(await WW.call('restoreBackup', { id: b.id }));
           } catch (error) {
             WW.toast(error.message, 'error');
           }
-        } })));
+        } }));
     });
-    dlg.body.appendChild(box);
-    dlg.footer.appendChild(h('button', { class: 'btn', text: T('Close'), onclick: () => dlg.close() }));
   };
 
   WW.refreshCity = async function refreshCity() {

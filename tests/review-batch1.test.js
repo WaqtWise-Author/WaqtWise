@@ -154,23 +154,26 @@ test('Settings: unknown keys are refused', () => {
   assert.equal('notASetting' in service.getSettings(), false);
 });
 
-test('Importing a backup does not switch on the automatic update check', () => {
+test('Importing a backup brings every setting; one that did not exist when the file was made stays as it is here', () => {
   const service = makeService();
   const file = JSON.parse(JSON.stringify(service.exportData()));
-  file.settings.autoUpdateCheck = true;
+  Object.assign(file.settings, { autoUpdateCheck: true, startWithWindows: true });
   service.importData(JSON.stringify(file));
-  assert.equal(service.getSettings().autoUpdateCheck, false);
+  assert.equal(service.getSettings().autoUpdateCheck, true);
+  assert.equal(service.getSettings().startWithWindows, true);
+  delete file.settings.autoUpdateCheck;
+  delete file.settings.startWithWindows;
+  service.importData(JSON.stringify(file));
+  assert.equal(service.getSettings().autoUpdateCheck, true);
+  assert.equal(service.getSettings().startWithWindows, true);
 });
 
-test('Importing a backup does not change "start with Windows" and caps the dates of one task', () => {
+test('Importing a backup caps the dates of one task', () => {
   const service = makeService();
-  service.saveSettings({ startWithWindows: false });
   const file = JSON.parse(JSON.stringify(service.exportData())); // as it would be read from a file
-  file.settings.startWithWindows = true;
   const many = Array.from({ length: 6000 }, (_, i) => new Date(Date.UTC(2000, 0, 1 + i)).toISOString().slice(0, 10));
   file.tasks = [{ ...createTask({ id: 'm', title: 'Many', start: fixed('09:00'), durationMinutes: 30, date: DAY }), exceptions: many, additions: many }];
   service.importData(JSON.stringify(file));
-  assert.equal(service.getSettings().startWithWindows, false);
   assert.equal(service.data.tasks[0].exceptions.length, 3660);
   assert.equal(service.data.tasks[0].additions.length, 3660);
 });

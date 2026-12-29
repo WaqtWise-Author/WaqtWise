@@ -1,11 +1,21 @@
 # WaqtWise — Project Context
 
+## Full backup, plain checklist, empty title bar (after 1.9.1)
+
+Asked for by the owner on 29 December 2026: they restored an automatic copy believing it was the file they had saved, and their sounds and pictures were not in the file. They chose the two-column checklist from three drawings.
+
+- `src/main/zip.js` (small writer and reader, no library) and `src/main/backup-file.js` (`save`, `look`, `unpack`). Restoring has two steps over IPC: `import-data` chooses and checks a file and returns what is in it, `apply-import` replaces everything; the path stays in the main process. Format: `docs/DATA_FORMAT.md`.
+- `service.importData(text, media)`: `media` is `{ sounds, pictures }` (sets of ids now in the app's folders) for a zip, or null for an older `.json`, which keeps this computer's sounds. The owner wants every setting back, so `startWithWindows` and `autoUpdateCheck` come from the backup too (they used to stay).
+- Sound files are now kept and pruned like pictures (`pruneMedia` in `main.js`, `store.retainedMediaIds()`), so an automatic copy can bring a removed sound back.
+- Free tasks: the page uses `title`, `notes` and `done` only; the other fields stay in the file. Scheduling a free task, `getFreeTaskCount` and `getFreeTaskForSchedule` are gone; `moveFreeTask` takes `beforeId`.
+- `.titlebar` is an empty strip: it still moves the window and has the theme's color.
+
 ## Updates from inside the app (1.8.0)
 
 Asked for by the owner on 29 December 2026, who chose a button plus an automatic daily check that is **off at first** (rather than on), to keep the privacy promise and the statement in the code signing policy ("unless specifically requested by the user").
 
 - `src/main/updater.js` is a state machine around `electron-updater` and the only file allowed to use the network (`tests/docs.test.js`). Check, download and install are separate presses. `autoInstallOnAppQuit` is off. The library is loaded at the first check. Its persistent per-computer id (`x-user-staging-id`) is overwritten with zeros.
-- `main.js` (`startUpdates`) asks one minute after the start and then hourly whether a day has passed; the last check is in `update.json`. `autoUpdateCheck` is kept from this computer on import and restore.
+- `main.js` (`startUpdates`) asks one minute after the start and then hourly whether a day has passed; the last check is in `update.json`.
 - `src/renderer/updates.js` draws the row in Settings. Release notes are turned into plain text.
 - `package.json` `build.publish` makes electron-builder write `latest.yml` and `app-update.yml`; `release.yml` checks and uploads `latest.yml` and the blockmap. Releases up to 1.7.3 have no `latest.yml`, so a build that is newer than every published release reports *Could not check* until the first release with it is published.
 - When signing is added, `latest.yml` must be written again after signing. Checklist item 60 needs Windows and two releases.
@@ -114,8 +124,8 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 | Scheduled task | Stable ID, editable definition (title, start rule, duration, notes, priority, category, reminders), recurrence and date-specific changes/completion. Relationships use IDs. Dates use calendar keys or resolved instants as appropriate. |
 | `state.json` | Small frequently written reminder bookkeeping. A normalized readable state overlays the copy in `data.json`. |
 | `data.json.bak` and `backups/` | Previous main file and dated recovery copies. `FileStore` retains seven daily backups and five each of before-import and before-restore copies. Uses a flushed temporary file and rename, retries Windows-style sharing errors, then falls back to copying. Corrupt main data can be quarantined and recovered. |
-| Export format | `app: 'waqtwise'`, `formatVersion: 1`, timestamp and selected user data including stats history. Engine bookkeeping, note rotation and missed alerts stay local. Import retains the local start-with-Windows setting and current reminder/routine engine state. Derived occurrences, zones and end times are recomputed. |
-| `backgrounds/`, `sounds/` and `logs/` | App-managed alert images, the person's own alert sound copies (`sounds/<id>.snd`, 1.7.0, not in exports or backups) and local diagnostics. Filesystem responsibilities stay in main process code. No database server or account backend appears. |
+| Export format | `app: 'waqtwise'`, `formatVersion: 1`, timestamp and selected user data including stats history. Engine bookkeeping, note rotation and missed alerts stay local. Import retains the current reminder/routine engine state. Derived occurrences, zones and end times are recomputed. |
+| `backgrounds/`, `sounds/` and `logs/` | App-managed alert images, the person's own alert sound copies (`sounds/<id>.snd`, 1.7.0) and local diagnostics. Filesystem responsibilities stay in main process code. No database server or account backend appears. |
 
 `normalizeData` validates models, drops or repairs invalid values and collects warnings. `src/main/planner/data-transfer.js` handles the lifecycle of import/export and restore. `PlannerService.persist` tracks save failures for a renderer banner and retry request. `MemoryStore` is a test seam for the same service, independent of live files.
 
@@ -145,7 +155,7 @@ Verification for 1.7.0 is in section 12, for 1.7.1 in section 13 and for 1.7.2 i
 
 - The distinction between calendar date and Fajr-to-Fajr planning day is a domain invariant. Time-related changes should be checked across overnight zones, city/computer time differences and DST. Tests include `dst.test.js`, `city-week.test.js` and `zone-fold.test.js`.
 - The current `src/core/data.js` schema includes `statsHistory` even though the opening saved-data comment omits that field. `data.json` uses `version` and exports use `formatVersion`. Both are currently 1. An import with `statsHistory` replaces saved historical statistics, while an older export without it retains local history. A local backup restore retains current accumulated statistics.
-- The live app uses images in its own local background directory. The backup JSON describes application records and should not be treated as a portable media archive. Signing plans and completed signing status are separate. The release workflow itself describes its installer as unsigned.
+- The live app uses images in its own local background directory. Signing plans and completed signing status are separate. The release workflow itself describes its installer as unsigned.
 
 ### Bundled documentation revisions
 
@@ -158,7 +168,7 @@ Verification for 1.7.0 is in section 12, for 1.7.1 in section 13 and for 1.7.2 i
 ## WaqtWise 1.6.2 — review fixes
 
 - **Safety copies.** `src/main/planner/data-transfer.js` requires a successful safety copy before replacing existing data during import or restore. `FileStore` writes the current in-memory planner as a flushed temporary file and renames it. A genuinely untouched planner can import without a safety copy. Repeated operations in the same second retain distinct copies and still follow the existing retention limits.
-- **Background files.** Cleanup after import, manual removal, startup, or pruning keeps image and thumbnail files that current settings, a retained local backup, or `data.json.bak` still reference. A backup that cannot be read safely postpones cleanup. Portable JSON still contains references only. An already deleted image must be added again from its original file.
+- **Background files.** Cleanup after import, manual removal, startup, or pruning keeps image and thumbnail files that current settings, a retained local backup, or `data.json.bak` still reference. A backup that cannot be read safely postpones cleanup.
 - **Pomodoro.** `src/main/planner/pomodoros.js` compares the first prayer after the current running segment started with the end of that segment. If prayer came first and the prayer hold is enabled, a delayed tick pauses at the prayer timestamp and does not record the segment as completed. The regression test checks for seven minutes left when waking after the original end.
 - **Portable backup size.** Export writes compact JSON, and both paths apply a 32 MiB UTF-8 byte limit. Oversized exports leave the destination untouched. An integration test round-trips a file larger than 31 MiB and checks rejection above the limit. The on-disk data and export format versions remain 1.
 - **Follow-up.** Run Windows acceptance checklist item 56 for native backup, picture restoration and sleep/wake behaviour. Timing improvements for busy-file saves are pending measurement on Windows. The source archive is prepared for testing. Publication and installer status are unverified.
@@ -248,7 +258,7 @@ Requested and approved by the owner on 19 November 2026 (preflight approved: all
 - **Per task.** `reminders.sound`: `default` | built-in id | `off` | library id. Validated in `src/core/tasks.js`, kept in `src/core/data.js`, set by `src/main/planner/task-form.js` (an invalid value in a form becomes `default`), carried by `src/core/reminders.js` and the snooze item in `src/core/reminder-engine.js`. Like `background` it travels with `reminders`, so the This/Following/All scopes and per-occurrence overrides apply.
 - **Which sound rings.** `PlannerService.alertSoundFor(choice)` (`src/main/planner/custom-sounds.js`) → `resolveAlertSound`: the task choice if known, else the Settings sound if known, else `bell`. `buildAlertItems` adds `soundId` to every alert item; the Settings preview, routine and Pomodoro alerts have none and use the Settings sound. When `soundId` differs from the Settings sound the alert payload's `sound` is `{ ...config.sound, id, fallbackId }`; otherwise the payload is unchanged.
 - **Playback.** `src/renderer/sounds.js` plays a library id by fetching its bytes (`alertApi.getSound` on the alert page, `api.getCustomSoundData` in the main window), decoding with Web Audio (no CSP change), caching the decoded buffer, repeating with a 1.2 s gap if Repeat is on. A sound that cannot be read or decoded rings with `fallbackId` (the Settings sound) or `bell`. Volume, repeat and stop-after stay global.
-- **Data compatibility.** No `version`/`formatVersion` change. Missing fields load as before (`customSounds: []`, `reminders.sound` absent = default). Export carries ids/names but not files. Import and local backup restore keep this computer's `customSounds` and reset an `alertSound` that is not in that list to `bell` (`src/main/planner/data-transfer.js`). Orphan files (not in the list) are never read and are not pruned automatically.
+- **Data compatibility.** No `version`/`formatVersion` change. Missing fields load as before (`customSounds: []`, `reminders.sound` absent = default). Restoring resets an `alertSound` that is not in the list to `bell` (`src/main/planner/data-transfer.js`).
 - **Texts.** New English texts and Arabic translations in `src/core/i18n-ar.js` (e.g. Add Sounds = إضافة أصوات, My Sounds = أصواتي, Alert Sound = صوت التنبيه). The Sounds intro text was reworded to mention own files.
 - **Docs.** CHANGELOG 1.7.0, both user guides, `docs/DATA_FORMAT.md`, `docs/ACCEPTANCE_CHECKLIST.md` item 57, site pages regenerated (`tools/build-site.py`), versions set with `tools/set-version.js 1.7.0` (also touched `package-lock.json`, `release.yml`, issue template, PUBLISHING and Windows warning pages: version strings only).
 
@@ -268,7 +278,6 @@ Real audio output of each format on the owner's PC, the native file dialog, copy
 
 ### Known limits
 
-- Sound files are not portable (not in export/backup); the sound list is per computer.
 - Per-task sound applies to the full-screen alert only; Done, routine and Pomodoro sounds are unchanged.
 - A removed sound leaves its id in tasks until they are edited; it resolves to the Settings sound meanwhile.
 

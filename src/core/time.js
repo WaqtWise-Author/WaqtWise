@@ -126,7 +126,13 @@ function formatTime12InZone(date, timeZone) {
   return `${get('hour')}:${get('minute')} ${t(get('dayPeriod').toUpperCase())}`;
 }
 
+// A date and time as text, for example "Oct 4, 2026, 1:10 PM".
+function momentText(date) {
+  return [formatKeyShort(dateKey(date), true), formatTime12(date)].join(t(', '));
+}
+
 module.exports = {
+  momentText,
   formatTime12InZone,
   MS_PER_MINUTE,
   MONTH_SHORT,

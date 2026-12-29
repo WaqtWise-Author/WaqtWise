@@ -14,7 +14,7 @@
 - **Location.** The app does not ask Windows for your location. You choose your country and city yourself (or type
   coordinates); they are stored only in the data file, and are used only to calculate prayer times. Browser
   permissions such as location, camera and microphone are refused by the app.
-- **Backups you export** are normal files that you create and keep. Anyone who has the file can read it, so
+- **Backups you save** are normal files that you create and keep, with your tasks, settings, sounds and pictures inside. Anyone who has the file can read it, so
   store it where you trust.
 - **Removing everything.** Uninstall WaqtWise and choose to delete its data, or delete the folder above.
 - **This website and this repository** are hosted by GitHub. GitHub may log visits according to its own

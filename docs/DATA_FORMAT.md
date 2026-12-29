@@ -1,6 +1,14 @@
 # WaqtWise Backup File Format
 
-Export / Import (Settings -> Data) uses one JSON file. Version 1:
+A full backup (Settings -> Backup, after 1.9.1) is one zip file:
+
+- `data.json`: the JSON below;
+- `sounds/<id>.snd`: the sounds in `settings.customSounds`, as they were added;
+- `pictures/<id>.jpg`: the pictures in `settings.alertBackground.images` (their small copies are made again on restore).
+
+Only files with an id from `data.json` are read; everything is checked (CRC, kind of file, size) before anything is replaced. A sound or
+picture that was already missing when the backup was made is left out of the list on restore. Everything may also stand inside one folder in
+the zip. Backups of 1.9.1 and older are the JSON alone (`.json`) and still open: the sounds of this computer stay then. Version 1:
 
 ```json
 {
@@ -18,9 +26,9 @@ Export / Import (Settings -> Data) uses one JSON file. Version 1:
 
 - `formatVersion` is checked on import. A file with a NEWER version than the app understands is refused with a
   friendly message; older versions will be converted step by step by future versions of the app.
-- Import replaces the planner data and settings from the export. It preserves
-  the current computer's start-with-Windows setting and its reminder and routine
-  engine state. Invalid tasks or categories are skipped and reported.
+- Import replaces the planner data and settings from the export. A setting that is
+  not in the file (`startWithWindows` and `autoUpdateCheck` included) stays as it is. The reminder and routine
+  engine state of this computer is kept. Invalid tasks or categories are skipped and reported.
 - Task definitions save their input duration. End times, zones, occurrences and
   prayer times are derived for the live planner. `statsHistory` separately keeps
   the measurements of finished days.
@@ -69,9 +77,9 @@ Export / Import (Settings -> Data) uses one JSON file. Version 1:
 
 `settings.alertSoundStopMinutes` (1.5.0): 0 (the repeating alert sound plays until a button is pressed) or 1 to 10 (it stops by itself after that many minutes; the alert stays).
 
-`settings.alertBackground` (1.4.0) = `{ mode: "color"|"images", images: [{ id, name }], pick: "fixed"|"random", fixedId, blur: 0-100, dim: 0-80, panel: "none"|"glass", glassBlur: 0-100, glassDim: 0-80, position: "center"|"bottom", style: "own"|"theme", useFor: "all"|"chosen", routines: "default"|"color" }` (`blur`, `dim`, `glassBlur` and `glassDim` in steps of 10; `glassDim` and `routines` since 1.5.0: how dark the glass panel is, and whether routine alerts follow the setting or keep the solid color; `style` since 1.9.0: with a picture, the person's own colors, font and text position (as before, also in files without it) or the arrangement of the theme; at most 20 pictures; `id` is 16 to 40 letters `a-f` and digits). The pictures themselves are copies (made smaller, JPEG) in the `backgrounds` folder next to `data.json` (`<id>.jpg` and a small `<id>-thumb.jpg`); they are not part of the export file, and a picture whose file is missing is simply not shown. Older files get the solid color. A task's own choice is `reminders.background` = `"default"` (as in Settings), `"image"` or `"color"` (it can differ per occurrence like the other reminder options).
+`settings.alertBackground` (1.4.0) = `{ mode: "color"|"images", images: [{ id, name }], pick: "fixed"|"random", fixedId, blur: 0-100, dim: 0-80, panel: "none"|"glass", glassBlur: 0-100, glassDim: 0-80, position: "center"|"bottom", style: "own"|"theme", useFor: "all"|"chosen", routines: "default"|"color" }` (`blur`, `dim`, `glassBlur` and `glassDim` in steps of 10; `glassDim` and `routines` since 1.5.0: how dark the glass panel is, and whether routine alerts follow the setting or keep the solid color; `style` since 1.9.0: with a picture, the person's own colors, font and text position (as before, also in files without it) or the arrangement of the theme; at most 20 pictures; `id` is 16 to 40 letters `a-f` and digits). The pictures themselves are copies (made smaller, JPEG) in the `backgrounds` folder next to `data.json` (`<id>.jpg` and a small `<id>-thumb.jpg`); they are in a full backup (see the top), and a picture whose file is missing is simply not shown. Older files get the solid color. A task's own choice is `reminders.background` = `"default"` (as in Settings), `"image"` or `"color"` (it can differ per occurrence like the other reminder options).
 
-`settings.customSounds` (1.7.0) = `[{ id, name }]`, at most 20: the sounds the person added (Settings → Sounds → My Sounds). `id` is 16 to 40 hex characters; `name` is the file name without its extension. The audio files are copies kept in the app's data folder (`sounds/<id>.snd`) and are not in an export or a backup. Import and local restore keep the list of this computer. `settings.alertSound` is a built-in alert sound or an `id` from this list (an id that is not in the list becomes `bell`). A file without `customSounds` loads with an empty list.
+`settings.customSounds` (1.7.0) = `[{ id, name }]`, at most 20: the sounds the person added (Settings → Sounds → My Sounds). `id` is 16 to 40 hex characters; `name` is the file name without its extension. The audio files are copies kept in the app's data folder (`sounds/<id>.snd`) and are in a full backup (see the top). A file stays while the settings or an automatic copy point to it. `settings.alertSound` is a built-in alert sound or an `id` from this list (an id that is not in the list becomes `bell`). A file without `customSounds` loads with an empty list.
 
 `reminders.sound` (1.7.0), per task and per occurrence like the other reminder options: `"default"` (the sound in Settings; also when the field is missing), a built-in sound (`bell`, `alarm`, `rising`, `pulse`, `chime`, `pop`, `ding`, `sparkle`), `"off"`, or the `id` of one of the person's sounds. It applies to the full-screen alert only. A sound that is no longer in the list rings with the Settings sound.
 
@@ -103,20 +111,20 @@ Files made by these versions can have `pomodoros`, `pomodoroLog`, `settings.aler
 
 ## Free Task
 
-The Free To-Do list holds tasks that have no time yet. It has no reminders, no zone and no statistics. When a free task is scheduled it becomes a normal task and leaves the list. A file without `freeTasks` (made by an older version) loads with an empty list.
+The Free To-Do list is a checklist of tasks that have no time. It has no reminders, no zone and no statistics. A file without `freeTasks` (made by an older version) loads with an empty list.
 
 ```json
 { "id": "…", "title": "Renew ID", "notes": "", "priority": "Low|Medium|High", "categoryId": null,
   "durationMinutes": null, "done": false, "createdAt": "2026-10-13T08:00:00.000Z" }
 ```
 
-`durationMinutes` is optional (`null` or 1 to 10080); it is used when the task is scheduled. The order of the list is the order shown.
+`priority`, `categoryId` and `durationMinutes` (`null` or 1 to 10080) are from 1.9.1 and older: they are kept, but the app does not show them any more. The order of the list is the order shown.
 
 ## Full-Screen Alert
 
 - Each task's `reminders` object may contain `"fullScreen": true` (missing means off). Single-occurrence edits in
   `overrides` can carry their own `reminders`, so one day can differ.
-- `settings.autoUpdateCheck` (default `false`): ask GitHub once a day for a newer version. Importing or restoring a backup never changes it: it stays as this computer has it. The time of the last check is in `update.json` in the data folder (`{ "checkedAt": milliseconds }`), not in the export file.
+- `settings.autoUpdateCheck` (default `false`): ask GitHub once a day for a newer version. The time of the last check is in `update.json` in the data folder (`{ "checkedAt": milliseconds }`), not in the export file.
 - `settings.look` (`"breeze"`, `"sky"`, `"desk"`, `"dial"` or `"columns"`, default `"breeze"`): the theme. `settings.theme` (`"system"`, `"light"` or `"dark"`) is light or dark. A file without `look`, or with an unknown one, gets `"breeze"`.
 - `settings.alertOwnLook` (true/false, default false, since 1.9.1): a ready-made look was chosen for the full-screen reminder, so no theme draws it even when its colors are the default ones (*Dark*). A file without it gets false.
 - `settings` contains `trayIcon` (`"normal"` or `"monochrome"`, default `"normal"`: the icon near the clock; a file without it gets `"normal"`), `fullScreenAlerts`, `fullScreenDefaultForNewTasks`, `alertScreens` (`"all"` or `"main"`) and
@@ -147,15 +155,14 @@ and routine engine state. Automatic copies of `data.json` are kept in the
 `backups` folder next to it (`data-YYYY-MM-DD.json`, `before-import-*.json`,
 `before-restore-*.json`). Import and restore stop if the required safety copy cannot be saved.
 Safety copies capture the current in-memory data. A genuinely empty planner can import without a safety copy.
-Local picture files are retained while current settings or a recoverable local backup references them.
-The portable JSON export still carries image references only.
+Sound and picture files are retained while current settings or a recoverable local backup references them.
 The `logs` folder next to it holds the diagnostic log (`waqtwise.log`, rotated to `waqtwise.log.1` and `.2`; 256 KB each at most).
 It records app events only (start-up, page loading, sleep / wake, renderer crashes and repairs), never planner data; it is not part of the
 export file and is not data the app reads.
 
 ## Limits
 
-Numbers are checked when a task is saved and when a data file is loaded (a task or a part that fails is skipped with a message, never trusted): task duration 1 to 10080 minutes (7 days); "minutes before or after a prayer or task" and reminder times 0 to 10080; "every N" 1 to 999; "after N occurrences" 1 to 9999; at most 20000 tasks and 5000 free tasks per file; a title of at most 200 characters. Portable backup export and import share a 32 MiB limit, measured in UTF-8 bytes. The limits are in `src/core/limits.js`.
+Numbers are checked when a task is saved and when a data file is loaded (a task or a part that fails is skipped with a message, never trusted): task duration 1 to 10080 minutes (7 days); "minutes before or after a prayer or task" and reminder times 0 to 10080; "every N" 1 to 999; "after N occurrences" 1 to 9999; at most 20000 tasks and 5000 free tasks per file; a title of at most 200 characters. `data.json` in a backup (and an older `.json` backup) is at most 32 MiB, measured in UTF-8 bytes, for saving and restoring. The limits are in `src/core/limits.js`.
 
 
 ## State.json (Reminder Bookkeeping)
@@ -167,4 +174,3 @@ Next to `data.json` the app keeps `state.json`: the small reminder bookkeeping (
 - A task title: at most 200 characters (a longer one in an old file is shortened, the task is kept). Notes: at most 20000 characters (cut, not refused).
 - One task keeps at most 3660 dates in each of `exceptions`, `additions`, `overrides`, `completions` and `completedAt` (about 10 years); the newest are kept.
 - A task lasts at most 7 days. `data.json` has `version`: a file with a higher number than the app knows is refused (never opened and overwritten).
-- Import never changes `startWithWindows`: it stays as this computer has it.

@@ -141,14 +141,11 @@ svg { display: block; flex: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .disp { font-weight: 700; }
 
-/* ---- Title bar (drawn by the page; the window buttons come from Windows on the right) ---- */
+/* ---- Title bar: an empty strip to move the window by (the window buttons come from Windows on the right) ---- */
 .titlebar {
   position: fixed; top: 0; left: 0; right: 0; height: 32px; z-index: 50; box-sizing: border-box;
-  display: flex; align-items: center; gap: 8px; padding: 0 12px;
-  padding-right: calc(100vw - env(titlebar-area-width, 100vw));
-  background: var(--bg); color: var(--text); font-size: var(--fs-xs); -webkit-app-region: drag; user-select: none;
+  background: var(--bg); -webkit-app-region: drag; user-select: none;
 }
-.titlebar-logo { width: 16px; height: 16px; object-fit: contain; }
 body { padding-top: 32px; }
 
 /* ---- Top bar ---- */
@@ -454,7 +451,7 @@ main { width: 100%; margin: 0; padding: 6px clamp(16px, 3vw, 56px) 64px; }
 .dialog-body { padding: 20px 22px; }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--border); flex-wrap: wrap; }
 .dialog-footer .spacer { flex: 1; }
-.dialog-message { margin: 0 0 12px; }
+.dialog-message { margin: 0 0 12px; white-space: pre-line; overflow-wrap: anywhere; }
 .choice { display: flex; align-items: center; gap: 10px; padding: 8px 4px; cursor: pointer; }
 .choice.disabled { opacity: 0.5; cursor: not-allowed; }
 .hint.first { margin: 9px 0 12px; }
@@ -739,10 +736,13 @@ input.onoff:checked ~ .onoff-state { color: var(--accent); }
 .manage-name .hint { margin: 2px 0 0; }
 .manage-btns { display: flex; gap: 6px; flex: none; }
 
-/* Restore from backup */
-.backup-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-.backup-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
-.backup-info { display: flex; flex-direction: column; gap: 2px; }
+/* Settings -> Backup */
+.backup-list { display: flex; flex-direction: column; margin-top: 6px; }
+.backup-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 0; }
+.backup-row + .backup-row { border-top: 1px solid var(--border); }
+.backup-row .btn { flex: none; }
+.backup-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.backup-info .hint { margin: 0; }
 
 /* Custom city */
 .custom-city { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
@@ -750,25 +750,45 @@ input.onoff:checked ~ .onoff-state { color: var(--accent); }
 .custom-city .row > input { flex: 1 1 140px; min-width: 120px; width: auto; }
 
 /* Arabic: the screen reads right to left. The title bar and the window buttons stay as Windows draws them. */
-.titlebar { direction: ltr; }
 :root[dir='rtl'] .drawer { box-shadow: -8px 0 32px rgba(7, 26, 46, 0.28); }
 :root[dir='rtl'] * { letter-spacing: 0 !important; } /* spaced letters would break Arabic joining */
 :root[dir='rtl'] .popover h3, :root[dir='rtl'] .day-chip-wd { text-transform: none; }
 .lang-switch { direction: ltr; }
 
 /* ---- Free To-Do list ---- */
-.free-count { font-size: var(--fs-sm); font-weight: 600; color: var(--text-soft); }
-.free-card .zone-body { padding: 10px 14px 14px; }
-.free-row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; }
-.free-row + .free-row { margin-top: 6px; }
-.free-row:hover { background: var(--surface-2); }
+.free-add { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; padding: 4px 6px; border-bottom: 2px solid var(--border); }
+.free-add:focus-within { border-color: var(--accent); }
+/* (the themes give every field a box; this one is a line to write on, in all of them) */
+.free-add #free-quick { flex: 1; min-width: 0; height: 48px; padding: 0; border: 0; border-radius: 0; outline: 0; box-shadow: none; background: none; color: var(--text); font-size: var(--fs-lg); }
+.free-plus { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--accent); cursor: pointer; }
+.free-plus:hover { background: var(--chip); }
+.free-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-items: start; }
+.free-card { padding: 18px 20px 20px; }
+.free-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-bottom: 6px; }
+.free-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 700; }
+.free-clear { padding: 4px 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-soft); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.free-clear:hover { background: var(--chip); color: var(--text); }
+.free-empty { margin: 0; padding: 12px 0; color: var(--text-soft); }
+.free-row { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 4px; box-sizing: border-box; }
+.free-row + .free-row { border-top: 1px solid var(--border); }
+.free-row .check { width: 24px; height: 24px; border-radius: 50%; }
+.free-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; }
+.free-title, .free-notes { padding: 4px 6px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; overflow-wrap: anywhere; }
+button.free-title, button.free-notes { cursor: text; }
+.free-title { font-size: var(--fs-md); }
+.free-notes { font-size: var(--fs-sm); color: var(--text-soft); white-space: pre-wrap; }
 .free-row.done .free-title { text-decoration: line-through; color: var(--text-soft); }
-.free-title { white-space: normal; }
-.free-notes { margin-top: 5px; font-size: var(--fs-sm); color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; text-align: start; max-width: 60ch; }
-.free-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: none; }
-.free-add { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; padding: 12px 0; background: var(--bg); }
-.free-add input { flex: 1; min-width: 200px; height: var(--ctl-h-lg); border-radius: var(--r-ctl-lg); }
-@media (max-width: 720px) { .free-row { flex-wrap: wrap; } .free-actions { width: 100%; justify-content: flex-start; } }
+input.free-edit, textarea.free-edit { width: 100%; height: auto; box-sizing: border-box; background: var(--surface); outline: 2px solid var(--accent); }
+textarea.free-edit { min-height: 80px; }
+.free-tool { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-soft); opacity: 0; cursor: pointer; }
+.free-row:hover .free-tool, .free-row:focus-within .free-tool, .free-row.dragging .free-tool { opacity: 1; }
+@media (hover: none) { .free-tool { opacity: 1; } }
+.free-tool:hover { background: var(--chip); color: var(--text); }
+.free-delete:hover { color: var(--danger); }
+.free-grip { cursor: grab; touch-action: none; }
+.free-row.dragging { background: var(--chip); border-radius: var(--r-sm); }
+.free-row.dragging .free-grip { cursor: grabbing; }
+@media (max-width: 760px) { .free-columns { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- Task details window ---- */
 .details-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
@@ -810,8 +830,8 @@ input.onoff:checked ~ .onoff-state { color: var(--accent); }
 
 /* Titles and notes keep the right word order for their own language (unicode-bidi: plaintext) but line up with
    the screen's direction: left in English, right in Arabic, so an Arabic title sits next to the time, not far away. */
-.stat-text, .task-title, .cat-name, .late-title, .free-notes, .free-title, .details-value, .details-notes-text, .save-banner .save-reason { text-align: left; }
-html[dir="rtl"] :is(.stat-text, .task-title, .cat-name, .late-title, .free-notes, .free-title, .details-value, .details-notes-text, .save-banner .save-reason) { text-align: right; }
+.stat-text, .task-title, .cat-name, .late-title, .free-notes, .free-title, .free-edit, .details-value, .details-notes-text, .save-banner .save-reason { text-align: left; }
+html[dir="rtl"] :is(.stat-text, .task-title, .cat-name, .late-title, .free-notes, .free-title, .free-edit, .details-value, .details-notes-text, .save-banner .save-reason) { text-align: right; }
 
 /* People who ask Windows for less motion get none of the small slides and fades. */
 @media (prefers-reduced-motion: reduce) {

@@ -25,7 +25,8 @@ few days and aim to fix confirmed problems in the next release, crediting you if
 - Strict content security policy; browser permissions are refused; requests from the window to the main process
   are validated against a fixed list.
 - The packaged app uses Electron Fuses (it cannot run as a plain Node program or with Node debugging switches).
-- Imported backups are validated; an imported file cannot switch on "Start with Windows".
+- Backups are checked before anything is replaced: the data is validated, and only sounds and pictures that the data names are taken out of
+  the zip, by their id. A backup brings back all settings, also "Start with Windows" and the daily update check.
 
 ## Checking a Download
 

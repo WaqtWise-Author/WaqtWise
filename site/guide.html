@@ -160,12 +160,14 @@ following ones, or all of them. Deleting works the same way. You can also skip o
 the times they have now as fixed times. Marking a task done does not move the tasks after it.</p>
 <p><img alt="Task details" src="assets/screens/task-details.webp" loading="lazy" /></p>
 <h2 id="7-free-to-do-list">7. Free To-Do List</h2>
-<p>For things you want to remember but have no time for yet. Open the menu and choose <strong>Free To-Do List</strong>.</p>
+<p>A simple checklist for things that have no time. Open the menu and choose <strong>Free To-Do List</strong>.</p>
 <ul>
-<li>Type a title and press <strong>Enter</strong> to add it; <strong>Add with Details</strong> opens the full form.</li>
-<li><strong>Schedule Task</strong> opens the normal form with the title and notes filled in; pick the time and Save. The task
-  moves into the five zones.</li>
-<li>Tick a task to finish it, use the arrows to reorder, give it a category and priority.</li>
+<li>Type a task and press <strong>Enter</strong> to add it.</li>
+<li>Tick it when it is done: it moves from <strong>To Do</strong> to <strong>Finished</strong>. <strong>Clear Finished</strong> empties that column.</li>
+<li>Click a name to change it (Enter saves, Esc leaves it as it was).</li>
+<li>Point at a task to see its two buttons: drag the dots to change the order (or use the up and down arrow keys on
+  them), and ✕ deletes it. <strong>Undo</strong> shows for a few seconds after a delete.</li>
+<li>What you did not finish stays for the next day.</li>
 </ul>
 <p><img alt="Free To-Do list" src="assets/screens/free-list.webp" loading="lazy" /></p>
 <h3 id="routines">Routines</h3>
@@ -201,7 +203,7 @@ the start time the whole screen (all screens, if you have several) shows the tas
 <li><strong>Got It</strong> (always there), <strong>Snooze</strong>, <strong>Open Task</strong>, <strong>Mark as Done</strong>. The small arrow beside <strong>Snooze</strong> opens more choices: 5, 15 or 30 minutes, 1 hour, or <strong>After the Next Prayer</strong>.</li>
 <li><strong>One note at random:</strong> write several notes separated by <code>;</code> (for example <code>Drink water; Stretch; Breathe</code>)
   and tick <em>Show One Note at Random</em>. Each alert shows one note, and all are used before any repeats.</li>
-<li><strong>Your own sounds and a sound for each task</strong>: Settings → Sounds → <strong>My Sounds</strong> → <strong>Add Sounds</strong> opens the Windows file dialog; choose MP3, WAV, OGG, M4A or FLAC files (up to 10 MB each, 20 sounds at most). WaqtWise keeps its own copy, so a sound stays even if you move the original file. Your sounds appear in the Full-Screen Alert list beside the built-in ones; <strong>Preview</strong> and <strong>Remove</strong> are next to each one. In the task form, under the full-screen switch, <strong>Alert Sound</strong> = <em>As in Settings</em>, any built-in sound, <em>Off</em>, or one of yours, so you can tell tasks apart by ear. Each task keeps its own choice. If several alerts arrive together, the first task decides the sound. If a sound is removed, its tasks ring with the Settings sound. Your sound files are not in an export or a backup.</li>
+<li><strong>Your own sounds and a sound for each task</strong>: Settings → Sounds → <strong>My Sounds</strong> → <strong>Add Sounds</strong> opens the Windows file dialog; choose MP3, WAV, OGG, M4A or FLAC files (up to 10 MB each, 20 sounds at most). WaqtWise keeps its own copy, so a sound stays even if you move the original file. Your sounds appear in the Full-Screen Alert list beside the built-in ones; <strong>Preview</strong> and <strong>Remove</strong> are next to each one. In the task form, under the full-screen switch, <strong>Alert Sound</strong> = <em>As in Settings</em>, any built-in sound, <em>Off</em>, or one of yours, so you can tell tasks apart by ear. Each task keeps its own choice. If several alerts arrive together, the first task decides the sound. If a sound is removed, its tasks ring with the Settings sound. Your sounds are part of a full backup (Settings → Backup).</li>
 <li><strong>The sound</strong>: Settings → Sounds → Full-Screen Alert. With <strong>Repeat the Sound</strong> on, <strong>Stop the Sound After</strong> can stop it by itself after 1 to 10 minutes (or <em>Never</em>, until a button is pressed); only the sound stops, the alert stays on the screen.</li>
 <li>A few presses right after it appears are ignored on purpose, so typing cannot close it by accident.</li>
 <li>If it is more than 15 seconds late (for example after sleep), the task goes into the missed list instead.</li>
@@ -221,8 +223,7 @@ the start time the whole screen (all screens, if you have several) shows the tas
 <li><strong>Use Pictures For</strong>: <strong>Every Reminder</strong>, or <strong>Only Tasks I Choose</strong>. Each task can also choose for itself in its
     form, under the full-screen switch: <strong>Alert Background</strong> = <em>As in Settings</em>, <em>Picture</em> or <em>Solid Color</em>.
     <strong>Routine Alerts</strong>: <strong>Follow This Setting</strong> or always <strong>Solid Color</strong>. The small preview and <strong>Preview Full Screen</strong> show the result.</li>
-<li>Pictures are not part of <strong>Export Data</strong> (the file would get very big): after importing on another computer, add
-    them again; until then the solid color is used.</li>
+<li>Your pictures are part of a full backup (Settings → Backup).</li>
 </ul>
 <p><img alt="Full-screen alert settings" src="assets/screens/settings-fullscreen.webp" loading="lazy" /></p>
 <p>Programs running in exclusive full-screen (some games and videos) can hide every other window. Use the
@@ -374,8 +375,8 @@ and data. On a narrow window the list is above the page. (Themes and this divisi
 <td>The version, <strong>Check for Updates</strong> and the daily check (see section 13), and <strong>Open Log Folder</strong>.</td>
 </tr>
 <tr>
-<td><strong>Data</strong></td>
-<td>Export, import, restore from backup.</td>
+<td><strong>Backup</strong></td>
+<td>Save a full backup, restore one from a file, and the automatic copies.</td>
 </tr>
 </tbody>
 </table>
@@ -429,13 +430,14 @@ Changing it can move such tasks to other weeks.</p>
 <li>Everything is stored <strong>only on your computer</strong>, in the app's data folder
   (<code>%APPDATA%\WaqtWise</code>, files <code>data.json</code> and <code>state.json</code>). WaqtWise uses the internet only for updates, and only
   when you ask (see section 13).</li>
-<li><strong>Export Data</strong> (Settings → Data) saves a backup file. <strong>Import Data</strong> restores one;
-  it replaces what is in the app, so export first if unsure. Backups also carry the saved statistics, so they
-  move with you to another computer. Both export and import accept portable backups up to 32 MiB.</li>
-<li><strong>Automatic backups:</strong> one per day (the last 7 days) and a safety copy before replacing existing data
-  during import or restore (the last 5 of each). If the safety copy fails, the operation stops. To go back,
-  open Settings → Data → <strong>Restore from Backup…</strong>, pick a copy and select <strong>Restore</strong>. Local copies
-  can restore background pictures that the app still holds for them.</li>
+<li><strong>Save a full backup</strong> (Settings → Backup → <strong>Save Backup…</strong>): one zip file with everything: tasks, free tasks,
+  routines, statistics, settings, and the sounds and pictures you added. Keep it on another disk or in the cloud.</li>
+<li><strong>Restore from a file</strong> (<strong>Choose File…</strong>): choose a backup from anywhere on your computer. WaqtWise checks it and
+  shows what is in it; after you press <strong>Restore</strong>, it replaces everything in the app. A damaged file changes nothing.
+  Backups of version 1.9.1 and older (<code>.json</code>) open too, but they have no sounds and pictures in them.</li>
+<li><strong>Automatic copies:</strong> WaqtWise also makes copies by itself: one per day (the last 7 days), and one before every
+  restore (the last 5 of each kind). They are on the same page, each with <strong>Restore</strong>, so a restore can be undone. They
+  are not the files you saved, and they are lost with the computer: save a full backup too.</li>
 <li>If saving ever fails (disk full, file locked) a red banner stays at the top with <strong>Try Again</strong> and
   <strong>Export a Copy</strong>.</li>
 <li><strong>If the window ever stays empty:</strong> WaqtWise repairs the window's page by itself (after sleep, a long idle time or a
@@ -521,7 +523,7 @@ Changing it can move such tasks to other weeks.</p>
 </tr>
 <tr>
 <td>Everything is gone after reinstalling Windows</td>
-<td>Import your exported backup file (menu → Import data). Make exports regularly.</td>
+<td>Import your exported backup file (Settings → Backup → Restore from a File). Save a backup regularly.</td>
 </tr>
 </tbody>
 </table>

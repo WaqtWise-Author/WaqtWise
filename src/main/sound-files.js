@@ -11,6 +11,7 @@
 const path = require('path');
 const crypto = require('crypto');
 const { SOUND_ID } = require('../core/custom-sounds');
+const { replaceFile, goneIsNull } = require('./media-file');
 
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024; // bigger files are skipped
 const EXTENSIONS = ['mp3', 'wav', 'ogg', 'm4a', 'flac'];
@@ -68,6 +69,31 @@ function createSoundFiles({ dir, fs, newId = () => crypto.randomBytes(12).toStri
     remove(id) {
       if (typeof id !== 'string' || !SOUND_ID.test(id)) return;
       try { fs.unlinkSync(fileOf(id)); } catch (error) { /* already gone */ }
+    },
+
+    has: (id) => typeof id === 'string' && SOUND_ID.test(id) && fs.existsSync(fileOf(id)),
+
+    // For the full backup (backup-file.js): the bytes of a sound (null when the file is gone), and a sound that comes back from a backup.
+    async bytes(id) {
+      if (typeof id !== 'string' || !SOUND_ID.test(id)) return null;
+      return fs.promises.readFile(fileOf(id)).catch(goneIsNull);
+    },
+    looksRight: looksLikeSound,
+    restore(id, bytes) {
+      if (typeof id !== 'string' || !SOUND_ID.test(id)) return;
+      fs.mkdirSync(dir, { recursive: true });
+      replaceFile(fs, fileOf(id), bytes);
+    },
+
+    // Removes the sounds that neither the list nor one of the automatic copies uses.
+    keepOnly(ids, retainedIds = () => new Set()) {
+      let names;
+      try { names = fs.readdirSync(dir); } catch (error) { return; }
+      const keep = new Set(ids);
+      const unused = names.map((name) => /^([a-f0-9]{16,40})\.snd$/.exec(name)?.[1]).filter((id) => id && !keep.has(id));
+      if (!unused.length) return;
+      const retained = retainedIds();
+      for (const id of unused) if (!retained.has(id)) this.remove(id);
     },
   };
 }

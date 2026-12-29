@@ -144,7 +144,10 @@ function makeFakeElectron({ userData, lock = true, saveTo, openFrom, packaged = 
     path: p, isEmpty: () => !(fs.existsSync(p) && fs.readFileSync(p, 'utf8').startsWith('IMG')), getSize: () => ({ width: w, height: h }),
     resize: (size) => ({ ...picture(p, size.width || w, size.height || h), size }), toJPEG: () => Buffer.from(`JPEG ${w}x${h}`),
   });
-  fake.nativeImage = { createFromPath: (p) => picture(p, 4000, 2000) };
+  fake.nativeImage = {
+    createFromPath: (p) => picture(p, 4000, 2000),
+    createFromBuffer: (bytes) => ({ ...picture('', 2560, 1280), isEmpty: () => !bytes.toString('latin1').startsWith('JPEG') }),
+  };
   fake.themeEvents = [];
   fake.nativeTheme = { shouldUseDarkColors: false, on: (event, fn) => { if (event === 'updated') fake.themeEvents.push(fn); } };
   fake.powerMonitor = { on: (event, fn) => { fake.powerEvents[event] = fn; } };
@@ -835,6 +838,7 @@ test('Requests from anything other than the app window are refused', async () =>
     await assert.rejects(() => app.ipc.svc(event, 'bootstrap', []), /Unknown request/);
     await assert.rejects(() => app.ipc['export-data'](event), /Unknown request/);
     await assert.rejects(() => app.ipc['import-data'](event), /Unknown request/);
+    await assert.rejects(() => app.ipc['apply-import'](event), /Unknown request/);
     await assert.rejects(() => app.ipc['test-notification'](event), /Unknown request/);
     await assert.rejects(() => app.ipc['preview-alert'](event), /Unknown request/);
   }
@@ -856,24 +860,37 @@ test('Saving a task writes the data file in the user data folder, and tells the 
   app.cleanup();
 });
 
-test('Export writes a backup file; import restores it; cancelling does nothing', async () => {
+// Step 1 (choose a file) and step 2 (the person said yes) of restoring a backup.
+async function restoreFile(app) {
+  const about = await app.ipc['import-data']();
+  if (about.canceled) return about;
+  return app.ipc['apply-import']();
+}
+
+test('A full backup is one zip; restoring it first says what is in it, and changes nothing until the yes', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'planner-files-'));
-  const backupFile = path.join(dir, 'backup.json');
+  const backupFile = path.join(dir, 'backup.zip');
 
   const a = await launch({ saveTo: backupFile });
   await a.svc('saveTask', { mode: 'create', form: form({ title: 'Keep me' }) });
+  await a.svc('saveFreeTask', { form: { title: 'Free' } });
   const exported = await a.ipc['export-data']();
-  assert.equal(exported.ok, true);
-  const parsed = JSON.parse(fs.readFileSync(backupFile, 'utf8'));
-  assert.equal(parsed.app, 'waqtwise');
-  assert.equal(parsed.tasks.length, 1);
+  assert.deepEqual([exported.ok, exported.sounds, exported.pictures, exported.missing], [true, 0, 0, 0]);
+  assert.equal(fs.readFileSync(backupFile).toString('latin1', 0, 2), 'PK');
+  assert.deepEqual(fs.readdirSync(dir), ['backup.zip'], 'no half-written file is left beside it');
   a.cleanup();
 
   const b = await launch({ openFrom: backupFile });
-  const imported = await b.ipc['import-data']();
+  await assert.rejects(Promise.resolve().then(() => b.ipc['apply-import']()), /Unknown request/, 'nothing was chosen yet');
+  const about = await b.ipc['import-data']();
+  assert.deepEqual([about.name, about.tasks, about.freeTasks, about.sounds, about.pictures, about.full], ['backup.zip', 1, 1, 0, 0, true]);
+  assert.match(about.when, /\d{4}/);
+  assert.equal(b.main.getService().getTasks().length, 0, 'only looked at');
+  const imported = await b.ipc['apply-import']();
   assert.equal(imported.ok, true);
-  assert.equal(imported.tasks, 1);
   assert.equal(b.dataFile().tasks[0].title, 'Keep me');
+  assert.equal(b.dataFile().freeTasks[0].title, 'Free');
+  await assert.rejects(Promise.resolve().then(() => b.ipc['apply-import']()), /Unknown request/, 'one yes, one restore');
   b.cleanup();
 
   const c = await launch();
@@ -895,10 +912,89 @@ test('Export writes a backup file; import restores it; cancelling does nothing',
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('Portable backups round-trip beyond the old limit and refuse oversized exports before writing', async (t) => {
+test('A full backup on another computer brings the sounds and the pictures with it', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'planner-media-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const backupFile = path.join(dir, 'all.zip');
+  const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WAVEfmt '), Buffer.from('my own bell')]);
+  fs.writeFileSync(path.join(dir, 'Bell.wav'), wav);
+  fs.writeFileSync(path.join(dir, 'Sunset.jpg'), 'IMG a');
+  const ev = undefined;
+
+  const a = await launch({ saveTo: backupFile, openFrom: [path.join(dir, 'Bell.wav')] });
+  const sound = (await a.ipc['add-custom-sounds'](ev)).sounds[0].id;
+  a.dialogs.openFrom = [path.join(dir, 'Sunset.jpg')];
+  const picture = (await a.ipc['add-alert-images'](ev)).images[0].id;
+  await a.svc('saveSettings', { alertSound: sound, look: 'dial', startWithWindows: true, alertBackground: { mode: 'images', pick: 'fixed', fixedId: picture } });
+  assert.deepEqual([(await a.ipc['export-data']()).sounds, fs.existsSync(backupFile)], [1, true]);
+  a.cleanup();
+
+  const b = await launch({ openFrom: backupFile });
+  try {
+    const about = await b.ipc['import-data']();
+    assert.deepEqual([about.sounds, about.pictures], [1, 1]);
+    assert.deepEqual(fs.existsSync(path.join(b.userData, 'sounds')), false, 'looking writes nothing');
+    assert.equal((await b.ipc['apply-import']()).ok, true);
+    const settings = await b.svc('getSettings');
+    assert.deepEqual(settings.customSounds, [{ id: sound, name: 'Bell' }]);
+    assert.deepEqual([settings.alertSound, settings.look, settings.startWithWindows, settings.alertBackground.fixedId], [sound, 'dial', true, picture]);
+    assert.deepEqual(Buffer.from(await b.ipc['custom-sound-data'](ev, sound)), wav);
+    const [shown] = await b.ipc['alert-images'](ev);
+    assert.equal(shown.name, 'Sunset');
+    assert.match(shown.thumb, /^data:image\/jpeg;base64,/);
+
+    // A sound that is removed stays on the disk while an automatic copy has it, so that copy can still be restored whole.
+    b.main.getService().store.backupNow('before-restore');
+    await b.ipc['remove-custom-sound'](ev, sound);
+    assert.equal(await b.ipc['custom-sound-data'](ev, sound), null);
+    const copy = (await b.svc('listBackups')).find((x) => x.kind === 'before-restore');
+    await b.svc('restoreBackup', { id: copy.id });
+    assert.deepEqual(Buffer.from(await b.ipc['custom-sound-data'](ev, sound)), wav);
+  } finally {
+    b.cleanup();
+  }
+
+  // One changed byte in the sound: the whole file is refused, and nothing here changes.
+  const bytes = fs.readFileSync(backupFile);
+  bytes[bytes.indexOf('my own bell')] ^= 1;
+  fs.writeFileSync(backupFile, bytes);
+  const c = await launch({ openFrom: backupFile });
+  try {
+    await c.svc('saveTask', { mode: 'create', form: form({ title: 'Mine' }) });
+    await assert.rejects(() => c.ipc['import-data'](), /damaged or incomplete/);
+    await assert.rejects(Promise.resolve().then(() => c.ipc['apply-import']()), /Unknown request/);
+    fs.writeFileSync(backupFile, bytes.subarray(0, bytes.length - 40));
+    await assert.rejects(() => c.ipc['import-data'](), /damaged or incomplete/, 'a file that was cut off');
+    assert.equal(c.main.getService().getTasks()[0].title, 'Mine');
+    assert.equal(fs.existsSync(path.join(c.userData, 'sounds')), false);
+  } finally {
+    c.cleanup();
+  }
+});
+
+test('An older .json backup still opens: its data is restored, and the sounds on this computer stay', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'planner-old-backup-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const backupFile = path.join(dir, 'old.json');
+  fs.writeFileSync(backupFile, JSON.stringify(buildExport({ ...emptyData(), tasks: [createTask({ id: 'old', title: 'Old', date: '2026-10-04', start: { mode: 'fixed', time: '08:00' }, durationMinutes: 30 })] })));
+  fs.writeFileSync(path.join(dir, 'Bell.mp3'), 'ID3 and more than twelve bytes');
+  const app = await launch({ openFrom: [path.join(dir, 'Bell.mp3')] });
+  try {
+    const { sounds } = await app.ipc['add-custom-sounds']();
+    app.dialogs.openFrom = backupFile;
+    assert.equal((await app.ipc['import-data']()).full, false);
+    assert.equal((await app.ipc['apply-import']()).tasks, 1);
+    assert.deepEqual((await app.svc('getSettings')).customSounds, sounds);
+    assert.ok(await app.ipc['custom-sound-data'](undefined, sounds[0].id));
+  } finally {
+    app.cleanup();
+  }
+});
+
+test('A backup holds a very big plan, and refuses one beyond the limit before writing', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'planner-large-backup-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const backupFile = path.join(dir, 'backup.json');
+  const backupFile = path.join(dir, 'backup.zip');
   const date = '2026-10-04';
   const tasks = Array.from({ length: 1650 }, (_, i) => createTask({
     id: `task-${i}`, title: 'Sample', date, start: { mode: 'fixed', time: '08:00' },
@@ -908,18 +1004,19 @@ test('Portable backups round-trip beyond the old limit and refuse oversized expo
   try {
     const service = a.main.getService();
     service.exportData = () => buildExport({ ...emptyData(), tasks });
-    assert.equal((await a.ipc['export-data']()).ok, true);
-    const size = fs.statSync(backupFile).size;
+    const size = Buffer.byteLength(JSON.stringify(service.exportData()));
     assert.ok(size > 31 * 1024 * 1024 && size <= MAX_BACKUP_BYTES);
+    assert.equal((await a.ipc['export-data']()).ok, true);
+    const written = fs.readFileSync(backupFile);
     service.exportData = () => buildExport({ ...emptyData(), tasks: [...tasks, ...tasks.slice(0, 25)] });
-    await assert.rejects(() => a.ipc['export-data'](), /maximum backup size/);
-    assert.equal(fs.statSync(backupFile).size, size);
+    await assert.rejects(() => a.ipc['export-data'](), /too big for a backup/);
+    assert.ok(fs.readFileSync(backupFile).equals(written));
   } finally {
     a.cleanup();
   }
   const b = await launch({ openFrom: backupFile });
   try {
-    assert.equal((await b.ipc['import-data']()).tasks, tasks.length);
+    assert.equal((await restoreFile(b)).tasks, tasks.length);
     assert.equal(b.main.getService().getTasks().at(-1).notes.length, 20000);
   } finally {
     b.cleanup();
@@ -1262,7 +1359,7 @@ test('The preload script exposes only the expected functions', () => {
   };
   delete require.cache[require.resolve('../src/main/preload.js')];
   require('../src/main/preload.js');
-  assert.deepEqual(Object.keys(exposed.api).sort(), ['addAlertImages', 'addCustomSounds', 'boot', 'call', 'checkForUpdates', 'downloadUpdate', 'exportData', 'getAlertImages', 'getAlertPreviewPicture', 'getCustomSoundData', 'getPauseState', 'getUpdateState', 'importData', 'installUpdate', 'on', 'openLogsFolder', 'pageDimmed', 'previewAlert', 'ready', 'removeAlertImage', 'removeCustomSound', 'resumePause', 'skyZone', 'testNotification']);
+  assert.deepEqual(Object.keys(exposed.api).sort(), ['addAlertImages', 'addCustomSounds', 'applyImport', 'boot', 'call', 'checkForUpdates', 'downloadUpdate', 'exportData', 'getAlertImages', 'getAlertPreviewPicture', 'getCustomSoundData', 'getPauseState', 'getUpdateState', 'importData', 'installUpdate', 'on', 'openLogsFolder', 'pageDimmed', 'previewAlert', 'ready', 'removeAlertImage', 'removeCustomSound', 'resumePause', 'skyZone', 'testNotification']);
   exposed.api.call('getDay', '2030-01-10');
   assert.deepEqual(sent[0], ['svc', 'getDay', ['2030-01-10']]);
 });
@@ -1602,7 +1699,9 @@ test('Own alert sounds: added from the disk (copied), preview bytes only for lis
 
   const left = await app.ipc['remove-custom-sound'](ev, id);
   assert.deepEqual(left, []);
-  assert.equal(fs.existsSync(copy), false, 'the copy is deleted with the sound');
+  await app.svc('saveSettings', { theme: 'dark' }); // the emergency copy (data.json.bak) no longer names the sound either
+  app.main.getService().store.onBackupsPruned();
+  assert.equal(fs.existsSync(copy), false, 'the copy is deleted when nothing points to it any more');
   assert.equal(await app.ipc['custom-sound-data'](ev, id), null);
   assert.equal((await app.svc('getSettings')).alertSound, 'pulse', 'the Settings sound was not the removed one');
   await assert.rejects(Promise.resolve().then(() => app.ipc['custom-sound-data']({ sender: {} }, id)));
@@ -1625,7 +1724,7 @@ test('Alert pictures survive import and restart while a local backup refers to t
     id = added.images[0].id;
     await first.svc('saveSettings', { alertBackground: { mode: 'images', pick: 'fixed', fixedId: id } });
     first.dialogs.openFrom = portableBackup;
-    assert.equal((await first.ipc['import-data']()).ok, true);
+    assert.equal((await restoreFile(first)).ok, true);
     assert.deepEqual(await first.ipc['alert-images'](), []);
   } finally {
     first.cleanup();

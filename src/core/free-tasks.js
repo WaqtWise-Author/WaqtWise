@@ -1,7 +1,7 @@
 'use strict';
 
-// Free tasks: things to do that have no time yet. They live in their own list (data.freeTasks) and have no
-// reminders, no zone and no statistics. When the person schedules one, it becomes a normal task and leaves the list.
+// Free tasks: a checklist of things to do that have no time. They live in their own list (data.freeTasks) and have no
+// reminders, no zone and no statistics. The window uses the title, the notes and done (the rest is from before 1.10.0, and is kept).
 //
 //   { id, title, notes, priority: 'Low'|'Medium'|'High', categoryId|null, durationMinutes|null, done, createdAt }
 

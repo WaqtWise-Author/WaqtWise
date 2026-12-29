@@ -136,12 +136,14 @@ the times they have now as fixed times. Marking a task done does not move the ta
 
 ## 7. Free To-Do List
 
-For things you want to remember but have no time for yet. Open the menu and choose **Free To-Do List**.
+A simple checklist for things that have no time. Open the menu and choose **Free To-Do List**.
 
-- Type a title and press **Enter** to add it; **Add with Details** opens the full form.
-- **Schedule Task** opens the normal form with the title and notes filled in; pick the time and Save. The task
-  moves into the five zones.
-- Tick a task to finish it, use the arrows to reorder, give it a category and priority.
+- Type a task and press **Enter** to add it.
+- Tick it when it is done: it moves from **To Do** to **Finished**. **Clear Finished** empties that column.
+- Click a name to change it (Enter saves, Esc leaves it as it was).
+- Point at a task to see its two buttons: drag the dots to change the order (or use the up and down arrow keys on
+  them), and ✕ deletes it. **Undo** shows for a few seconds after a delete.
+- What you did not finish stays for the next day.
 
 ![Free To-Do list](images/free-list.webp)
 
@@ -185,7 +187,7 @@ the start time the whole screen (all screens, if you have several) shows the tas
 - **Got It** (always there), **Snooze**, **Open Task**, **Mark as Done**. The small arrow beside **Snooze** opens more choices: 5, 15 or 30 minutes, 1 hour, or **After the Next Prayer**.
 - **One note at random:** write several notes separated by `;` (for example `Drink water; Stretch; Breathe`)
   and tick *Show One Note at Random*. Each alert shows one note, and all are used before any repeats.
-- **Your own sounds and a sound for each task**: Settings → Sounds → **My Sounds** → **Add Sounds** opens the Windows file dialog; choose MP3, WAV, OGG, M4A or FLAC files (up to 10 MB each, 20 sounds at most). WaqtWise keeps its own copy, so a sound stays even if you move the original file. Your sounds appear in the Full-Screen Alert list beside the built-in ones; **Preview** and **Remove** are next to each one. In the task form, under the full-screen switch, **Alert Sound** = *As in Settings*, any built-in sound, *Off*, or one of yours, so you can tell tasks apart by ear. Each task keeps its own choice. If several alerts arrive together, the first task decides the sound. If a sound is removed, its tasks ring with the Settings sound. Your sound files are not in an export or a backup.
+- **Your own sounds and a sound for each task**: Settings → Sounds → **My Sounds** → **Add Sounds** opens the Windows file dialog; choose MP3, WAV, OGG, M4A or FLAC files (up to 10 MB each, 20 sounds at most). WaqtWise keeps its own copy, so a sound stays even if you move the original file. Your sounds appear in the Full-Screen Alert list beside the built-in ones; **Preview** and **Remove** are next to each one. In the task form, under the full-screen switch, **Alert Sound** = *As in Settings*, any built-in sound, *Off*, or one of yours, so you can tell tasks apart by ear. Each task keeps its own choice. If several alerts arrive together, the first task decides the sound. If a sound is removed, its tasks ring with the Settings sound. Your sounds are part of a full backup (Settings → Backup).
 - **The sound**: Settings → Sounds → Full-Screen Alert. With **Repeat the Sound** on, **Stop the Sound After** can stop it by itself after 1 to 10 minutes (or *Never*, until a button is pressed); only the sound stops, the alert stays on the screen.
 - A few presses right after it appears are ignored on purpose, so typing cannot close it by accident.
 - If it is more than 15 seconds late (for example after sleep), the task goes into the missed list instead.
@@ -205,8 +207,7 @@ the start time the whole screen (all screens, if you have several) shows the tas
   - **Use Pictures For**: **Every Reminder**, or **Only Tasks I Choose**. Each task can also choose for itself in its
     form, under the full-screen switch: **Alert Background** = *As in Settings*, *Picture* or *Solid Color*.
     **Routine Alerts**: **Follow This Setting** or always **Solid Color**. The small preview and **Preview Full Screen** show the result.
-  - Pictures are not part of **Export Data** (the file would get very big): after importing on another computer, add
-    them again; until then the solid color is used.
+  - Your pictures are part of a full backup (Settings → Backup).
 
 ![Full-screen alert settings](images/settings-fullscreen.webp)
 
@@ -270,7 +271,7 @@ and data. On a narrow window the list is above the page. (Themes and this divisi
 | **Sounds** | The sound for finishing a task and for the full-screen alert (or off), and **My Sounds**: your own sound files. |
 | **Categories** | Add, rename, colour or delete categories. Deleting one also clears it from tasks. |
 | **Updates** | The version, **Check for Updates** and the daily check (see section 13), and **Open Log Folder**. |
-| **Data** | Export, import, restore from backup. |
+| **Backup** | Save a full backup, restore one from a file, and the automatic copies. |
 
 ![Prayer time settings](images/settings-prayer-times.webp)
 ![Daily View settings](images/settings-daily-view.webp)
@@ -328,13 +329,14 @@ Changing it can move such tasks to other weeks.
 - Everything is stored **only on your computer**, in the app's data folder
   (`%APPDATA%\WaqtWise`, files `data.json` and `state.json`). WaqtWise uses the internet only for updates, and only
   when you ask (see section 13).
-- **Export Data** (Settings → Data) saves a backup file. **Import Data** restores one;
-  it replaces what is in the app, so export first if unsure. Backups also carry the saved statistics, so they
-  move with you to another computer. Both export and import accept portable backups up to 32 MiB.
-- **Automatic backups:** one per day (the last 7 days) and a safety copy before replacing existing data
-  during import or restore (the last 5 of each). If the safety copy fails, the operation stops. To go back,
-  open Settings → Data → **Restore from Backup…**, pick a copy and select **Restore**. Local copies
-  can restore background pictures that the app still holds for them.
+- **Save a full backup** (Settings → Backup → **Save Backup…**): one zip file with everything: tasks, free tasks,
+  routines, statistics, settings, and the sounds and pictures you added. Keep it on another disk or in the cloud.
+- **Restore from a file** (**Choose File…**): choose a backup from anywhere on your computer. WaqtWise checks it and
+  shows what is in it; after you press **Restore**, it replaces everything in the app. A damaged file changes nothing.
+  Backups of version 1.9.1 and older (`.json`) open too, but they have no sounds and pictures in them.
+- **Automatic copies:** WaqtWise also makes copies by itself: one per day (the last 7 days), and one before every
+  restore (the last 5 of each kind). They are on the same page, each with **Restore**, so a restore can be undone. They
+  are not the files you saved, and they are lost with the computer: save a full backup too.
 - If saving ever fails (disk full, file locked) a red banner stays at the top with **Try Again** and
   **Export a Copy**.
 - **If the window ever stays empty:** WaqtWise repairs the window's page by itself (after sleep, a long idle time or a
@@ -386,7 +388,7 @@ More: [PRIVACY](../PRIVACY.md) and the technical [data format](DATA_FORMAT.md).
 | A task shows "Backup Start Time" | It follows another task that is not on that day. Change the task it follows, or accept the backup time. |
 | I cannot find my small town | Choose a larger town nearby, or use **Custom City…** with exact coordinates. |
 | City names are only in English | Yes, the city list is English only for now. Country names follow the app language. |
-| Everything is gone after reinstalling Windows | Import your exported backup file (menu → Import data). Make exports regularly. |
+| Everything is gone after reinstalling Windows | Import your exported backup file (Settings → Backup → Restore from a File). Save a backup regularly. |
 
 ## 15. Keyboard and Accessibility
 

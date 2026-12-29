@@ -3,6 +3,21 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
+## Next version (not released yet)
+
+New
+- **A full backup in one zip file** (Settings → Backup): tasks, free tasks, routines, statistics and every setting, with the sounds and pictures you added inside it. On another computer, or after reinstalling Windows, one file brings everything back.
+- **Restore from a File** first shows what is in the backup (its date, and how many tasks, sounds and pictures) and asks. A damaged file is refused and nothing changes. Backups from older versions (`.json`) still open; they have no sounds and pictures in them.
+- The copies WaqtWise makes by itself are listed apart, under **Automatic Copies**, so they are not mistaken for the files you saved.
+
+Changed
+- **The Free To-Do List is a simple checklist** in two columns, *To Do* and *Finished*. Type and press Enter to add, tick to finish, click a name to change it, drag to reorder. The number beside its name in the menu, scheduling, priority, category and duration are gone. Notes you already wrote stay.
+- Restoring a backup brings back every setting, also *Start with Windows* and the daily update check.
+- The name and icon of the app are gone from the bar at the top of the window.
+
+Fixed
+- A sound you removed can come back with an automatic copy that still uses it (before, only its name came back).
+
 ## 1.9.1
 
 Improved

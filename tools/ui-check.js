@@ -28,7 +28,7 @@ async function openEdit(page, row) {
 }
 
 async function step(name, fn) {
-  if (process.env.ONLY && !name.includes(process.env.ONLY)) return; // ONLY=text runs just the matching steps
+  if (process.env.ONLY && !process.env.ONLY.split('|').some((text) => name.includes(text))) return; // ONLY=text runs just the matching steps (several: a|b)
   try {
     await fn();
     passed += 1;
@@ -705,54 +705,88 @@ async function setTime(page, hour, minute, ampm) {
   });
 
   console.log('Free To-Do list and task details');
-  await step('the Free To-Do list: empty at first, quick add with Enter, add with details', async () => {
+  const waitUntil = async (check) => { for (let i = 0; !check(); i += 1) { assert.ok(i < 100, 'waited too long'); await page.waitForTimeout(30); } };
+  const inColumn = (id) => page.$$eval(`#${id} .free-title`, (els) => els.map((e) => e.textContent));
+  const freeRow = (title) => page.locator('.free-row', { hasText: title });
+  await step('the Free To-Do list: empty at first, a task is added with Enter or +, and the menu shows no number', async () => {
     await page.click('#menu-btn');
     await page.click('#drawer .drawer-item:has-text("Free To-Do List")');
-    await page.waitForSelector('#free-empty');
+    await page.waitForSelector('#free-open .free-empty');
     assert.equal(await page.textContent('.day-title'), 'Free To-Do List');
     await page.fill('#free-quick', 'Buy paint');
     await page.press('#free-quick', 'Enter');
-    await page.waitForSelector('.free-row:has-text("Buy paint")');
+    await freeRow('Buy paint').waitFor();
     assert.equal(await page.inputValue('#free-quick'), '', 'the field is cleared for the next task');
-    await page.click('#free-details');
-    await page.fill('#ff-title', 'Fix the bike');
-    await page.selectOption('#ff-priority', 'High');
-    await page.fill('#ff-duration', '45');
-    await page.fill('#ff-notes', 'tyre;chain');
-    await page.click('.dialog-footer .btn.primary');
-    await page.waitForSelector('.free-row:has-text("Fix the bike")');
-    const bike = page.locator('.free-row:has-text("Fix the bike")');
-    assert.match(await bike.textContent(), /45m/);
-    assert.match(await bike.textContent(), /High priority/);
-    assert.match(await bike.textContent(), /tyre;chain/);
+    await page.waitForFunction(() => document.activeElement.id === 'free-quick');
+    await page.keyboard.type('Fix the bike');
+    await page.click('#free-add');
+    await freeRow('Fix the bike').waitFor();
+    await page.fill('#free-quick', 'Read');
+    await page.press('#free-quick', 'Enter');
+    await freeRow('Read').waitFor();
+    assert.deepEqual(await inColumn('free-open'), ['Buy paint', 'Fix the bike', 'Read']);
+    assert.equal(await page.locator('.free-row .btn, .free-row .tag, .free-row .prio').count(), 0, 'a plain checklist: no scheduling, no priority');
+    await page.click('#menu-btn');
+    assert.equal((await page.textContent('#drawer .drawer-item.active')).trim(), 'Free To-Do List', 'no number beside the name');
+    await page.keyboard.press('Escape');
     await shot(page, 'free-list');
   });
-  await step('free tasks: tick, edit, move down, clear done', async () => {
-    const paint = page.locator('.free-row:has-text("Buy paint")');
-    await paint.locator('.check').click();
-    await page.waitForSelector('.free-row.done:has-text("Buy paint")');
-    assert.equal(await page.locator('.free-row.done .btn.primary').count(), 0, 'a done task has no Schedule button');
-    await page.click('#free-clear');
-    await page.waitForSelector('.free-row:has-text("Buy paint")', { state: 'detached' });
-    await page.click('.free-row:has-text("Fix the bike") .btn:text-is("Edit")');
-    await page.fill('#ff-title', 'Fix the red bike');
-    await page.click('.dialog-footer .btn.primary');
-    await page.waitForSelector('.free-row:has-text("Fix the red bike")');
+  await step('free tasks: the name is changed in its place (Enter keeps it, Esc does not), and what is typed above is not lost', async () => {
+    await page.fill('#free-quick', 'half a tas');
+    await freeRow('Fix the bike').locator('.free-title').click();
+    await page.fill('.free-edit', 'Fix the red bike');
+    await page.evaluate(() => window.WW.afterChange()); // the page is drawn again from outside while a name is being changed
+    assert.equal(await page.inputValue('.free-edit'), 'Fix the red bike');
+    await page.press('.free-edit', 'Enter');
+    await page.waitForFunction(() => [...document.querySelectorAll('.free-title')].some((x) => x.tagName === 'BUTTON' && x.textContent === 'Fix the red bike'));
+    await freeRow('Read').locator('.free-title').click();
+    await page.fill('.free-edit', 'Nothing');
+    await page.press('.free-edit', 'Escape');
+    await page.waitForSelector('.free-edit', { state: 'detached' });
+    assert.deepEqual(service.getFreeTasks().map((x) => x.title), ['Buy paint', 'Fix the red bike', 'Read']);
+    assert.equal(await page.inputValue('#free-quick'), 'half a tas');
+    await page.fill('#free-quick', '');
   });
-  await step('Schedule task opens the usual window filled in, and saving moves it to the Daily View', async () => {
-    await page.click('.free-row:has-text("Fix the red bike") .btn.primary');
-    await page.waitForSelector('#f-title');
-    assert.equal(await page.inputValue('#f-title'), 'Fix the red bike');
-    assert.equal(await page.inputValue('#f-notes'), 'tyre;chain');
-    assert.equal(await page.inputValue('#f-priority'), 'High');
-    await setTime(page, 4, 30, 'PM');
-    await page.click('.dialog-footer .btn.primary');
-    await page.waitForSelector('.dialog', { state: 'detached' });
-    await page.waitForSelector('#free-empty');
-    await page.click('#menu-btn');
-    await page.click('#drawer .drawer-item:has-text("Daily View")');
-    await page.waitForSelector('.day-chip');
-    assert.equal(await taskRow(page, 'Fix the red bike').count(), 1);
+  await step('free tasks: the order is changed by dragging, and with the arrow keys', async () => {
+    const grip = freeRow('Read').locator('.free-grip');
+    await freeRow('Read').hover();
+    const from = await grip.boundingBox();
+    const to = await freeRow('Buy paint').boundingBox();
+    await page.mouse.move(from.x + 8, from.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 8, to.y + to.height / 2 + 20, { steps: 4 });
+    await page.mouse.move(from.x + 8, to.y + 3, { steps: 4 });
+    await page.mouse.up();
+    await waitUntil(() => service.getFreeTasks()[0].title === 'Read');
+    await page.waitForSelector('.free-row.dragging', { state: 'detached' });
+    assert.deepEqual(await inColumn('free-open'), ['Read', 'Buy paint', 'Fix the red bike']);
+    await freeRow('Read').locator('.free-grip').focus();
+    for (const n of [1, 2]) {
+      await page.keyboard.press('ArrowDown');
+      await waitUntil(() => service.getFreeTasks()[n].title === 'Read');
+      await page.waitForFunction((at) => [...document.querySelectorAll('#free-open .free-row')].indexOf(document.activeElement.closest('.free-row')) === at, n);
+    }
+    assert.deepEqual(await inColumn('free-open'), ['Buy paint', 'Fix the red bike', 'Read']);
+  });
+  await step('free tasks: a tick moves the task to the other column; delete and clear can be undone', async () => {
+    await freeRow('Buy paint').locator('.check').click();
+    await page.waitForSelector('#free-done .free-row:has-text("Buy paint")');
+    assert.deepEqual(await inColumn('free-open'), ['Fix the red bike', 'Read']);
+    await page.click('#free-clear');
+    await page.waitForSelector('#free-done .free-empty');
+    await page.click('.toast:has-text("Done Tasks Cleared") button'); // (the Undo of an earlier step can still be on the screen)
+    await page.waitForSelector('#free-done .free-row:has-text("Buy paint")');
+    await freeRow('Buy paint').locator('.check').click();
+    await page.waitForSelector('#free-open .free-row:has-text("Buy paint")');
+    await freeRow('Read').hover();
+    await freeRow('Read').locator('.free-delete').click();
+    await freeRow('Read').waitFor({ state: 'detached' });
+    for (const title of ['Buy paint', 'Fix the red bike']) {
+      await freeRow(title).hover();
+      await freeRow(title).locator('.free-delete').click();
+      await freeRow(title).waitFor({ state: 'detached' });
+    }
+    await page.waitForSelector('#free-open .free-empty');
   });
   console.log('Routines');
   await step('Routines: empty at first, add one that repeats every 2 hours 30 minutes with both kinds of reminder', async () => {
@@ -817,6 +851,8 @@ async function setTime(page, hour, minute, ampm) {
     await page.waitForSelector('.day-chip');
   });
   await step('clicking a task shows its details; Edit task leads to the form', async () => {
+    service.saveTask({ mode: 'create', form: { title: 'Fix the red bike', notes: 'tyre;chain', start: { mode: 'fixed', time: '16:30' }, durationMinutes: 45, date: '2026-10-04', recurrence: null, reminders: { enabled: false, offsets: [], fullScreen: false }, priority: 'High', categoryId: null } });
+    await page.evaluate(() => window.WW.showDaily());
     await taskRow(page, 'Fix the red bike').click();
     await page.waitForSelector('#details-edit');
     assert.equal(await page.locator('#f-title').count(), 0, 'not the edit form');
@@ -835,7 +871,7 @@ async function setTime(page, hour, minute, ampm) {
     await page.waitForSelector('.dialog', { state: 'detached' });
     await page.click('#menu-btn');
     await page.click('#drawer .drawer-item:has-text("Free To-Do List")');
-    await page.waitForSelector('#free-empty');
+    await page.waitForSelector('#free-open .free-empty');
     await page.click('#menu-btn');
     await page.click('#drawer .drawer-item:has-text("Daily View")');
     await page.waitForSelector('.day-chip');
@@ -954,7 +990,7 @@ async function setTime(page, hour, minute, ampm) {
   console.log('Settings');
   await step('every section is there', async () => {
     const pages = await page.$$eval('.settings-nav-btn', (els) => els.map((e) => [e.dataset.page, e.textContent]));
-    assert.deepEqual(pages.map(([, title]) => title), ['Themes', 'General / اللغة', 'Prayer Times', 'Days & Tasks', 'Categories', 'Reminders & Notifications', 'Full-Screen Reminder', 'Sounds', 'Updates', 'Data']);
+    assert.deepEqual(pages.map(([, title]) => title), ['Themes', 'General / اللغة', 'Prayer Times', 'Days & Tasks', 'Categories', 'Reminders & Notifications', 'Full-Screen Reminder', 'Sounds', 'Updates', 'Backup']);
     let switches = 0;
     for (const [id, title] of pages) {
       await settingsPage(page, id);
@@ -1019,16 +1055,42 @@ async function setTime(page, hour, minute, ampm) {
     assert.equal(service.getSettings().useCustomCity, false);
     assert.equal(service.getSettings().countryCode, 'EG');
   });
-  await step('Restore from backup lists the saved copies and closes with Esc', async () => {
-    await settingsPage(page, 'data');
+  await step('Backup: the automatic copies are listed on the page, and a copy is restored only after a question', async () => {
     service.store.backupNow('before-import');
-    await page.click('button:has-text("Restore from Backup")');
-    await page.waitForSelector('.backup-row');
-    assert.match(await page.textContent('.backup-row'), /Before an Import/);
-    assert.equal(await page.isVisible('.backup-row button:has-text("Restore")'), true);
-    await shot(page, 'restore-backup');
+    await settingsPage(page, 'data');
+    await page.waitForSelector('#backup-copies .backup-row');
+    assert.match(await page.textContent('#backup-copies .backup-row'), /Before a Restore/);
+    await shot(page, 'backup');
+    const before = service.getTasks().length;
+    await page.click('#backup-copies .backup-row .btn');
+    assert.match(await page.textContent('.dialog'), /Everything in WaqtWise now is replaced/);
     await page.keyboard.press('Escape');
-    await page.waitForSelector('.backup-row', { state: 'detached' });
+    await page.waitForSelector('.dialog', { state: 'detached' });
+    assert.equal(service.getTasks().length, before);
+  });
+  await step('Backup: a file shows what is in it, Cancel changes nothing, and Restore replaces everything', async () => {
+    const mine = JSON.stringify(service.exportData());
+    const other = JSON.parse(mine);
+    other.tasks = other.tasks.slice(0, 1);
+    other.freeTasks = [{ id: 'from-file', title: 'From the file' }];
+    await page.evaluate((text) => {
+      window.__backupText = text;
+      window.__backupFile = { name: 'my-backup.zip', when: 'Oct 1, 2026, 9:00 AM', tasks: 1, freeTasks: 1, routines: 0, sounds: 2, pictures: 1, full: true };
+    }, JSON.stringify(other));
+    await page.click('#backup-open');
+    const text = await page.textContent('.dialog');
+    for (const part of ['my-backup.zip', 'Oct 1, 2026, 9:00 AM', '1 task', '1 free task', '2 sounds', '1 picture', 'the settings']) assert.ok(text.includes(part), part);
+    await shot(page, 'backup-question');
+    await page.click('.dialog .btn:text-is("Cancel")');
+    await page.waitForSelector('.dialog', { state: 'detached' });
+    assert.notEqual(service.getFreeTasks().length, 1);
+    await page.click('#backup-open');
+    await page.click('.dialog .btn.primary');
+    await page.waitForSelector('.toast:has-text("Backup Restored")');
+    assert.equal(service.getTasks().length, 1);
+    assert.equal(service.getFreeTasks()[0].title, 'From the file');
+    service.importData(mine); // the next steps go on with the same data
+    await page.evaluate(() => { delete window.__backupFile; return window.WW.reloadEverything(); });
   });
   await step('prayer adjustment is saved and moves the zone boundary', async () => {
     await settingsPage(page, 'prayers');
@@ -1145,7 +1207,7 @@ async function setTime(page, hour, minute, ampm) {
   });
   await step('export button asks the app to export', async () => {
     await settingsPage(page, 'data');
-    await page.click('.settings-section button:text-is("Export Data…")');
+    await page.click('#backup-save');
     await page.waitForTimeout(150);
     assert.deepEqual(await page.evaluate(() => window.__exports), ['export']);
   });
@@ -1964,7 +2026,7 @@ async function setTime(page, hour, minute, ampm) {
     assert.equal(await p.evaluate(() => document.documentElement.lang), 'ar');
     assert.equal(arService.getSettings().language, 'ar');
     assert.equal(await p.textContent('h1'), 'الإعدادات');
-    assert.equal(await p.evaluate(() => document.querySelector('.titlebar').dir || getComputedStyle(document.querySelector('.titlebar')).direction), 'ltr');
+    assert.equal(await p.evaluate(() => document.querySelector('.titlebar').childNodes.length), 0, 'no name and no icon in the bar at the top');
     await shot(p, 'ar-settings');
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     assert.equal(overflow, false, 'no sideways scrolling');
@@ -2446,6 +2508,34 @@ async function setTime(page, hour, minute, ampm) {
     await a.browser.close();
   });
 
+  await step('Free To-Do List and Backup in every theme: two columns, a plain line to write on, nothing sticks out, also in a narrow window', async () => {
+    const { at } = require('./ui-harness');
+    for (const look of ['breeze', 'sky', 'desk', 'dial', 'columns']) {
+      const service = createService({ now: at('2026-10-04', '10:10') });
+      service.saveSettings({ look });
+      for (const title of ['One', 'Two', 'x'.repeat(200)]) service.saveFreeTask({ form: { title } });
+      service.setFreeDone({ id: service.getFreeTasks()[1].id, done: true });
+      service.store.backupNow('before-restore');
+      const its = await openApp({ playwright, service, executablePath, width: 1280, height: 800 });
+      const p = its.page;
+      const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      const places = () => p.evaluate(() => ['free-open', 'free-done'].map((id) => { const { left, top } = document.getElementById(id).getBoundingClientRect(); return { left, top }; }));
+      await p.evaluate(() => window.WW.showFree());
+      await p.waitForSelector('#free-done .free-row');
+      const [open, done] = await places();
+      assert.ok(open.top === done.top && open.left < done.left, `${look}: side by side`);
+      assert.deepEqual(await p.$eval('#free-quick', (el) => { const c = getComputedStyle(el); return [c.borderTopWidth, c.backgroundColor, c.boxShadow]; }), ['0px', 'rgba(0, 0, 0, 0)', 'none'], look);
+      assert.ok(await fits(), `${look}: the list`);
+      await p.setViewportSize({ width: 660, height: 800 });
+      const [first, second] = await places();
+      assert.ok(first.left === second.left && first.top < second.top, `${look}: one under the other in a narrow window`);
+      assert.ok(await fits(), `${look}: the list, narrow`);
+      await p.evaluate(() => { window.WW.state.settingsPage = 'data'; return window.WW.showSettings(); });
+      await p.waitForSelector('#backup-copies .backup-row');
+      assert.ok(await fits(), `${look}: the backup page, narrow`);
+      await its.browser.close();
+    }
+  });
   await step('Columns: Daily View: five columns, the free time as buttons that add a task there, and the line of now', async () => {
     const { at } = require('./ui-harness');
     const service = createService({ now: at('2026-10-04', '15:40') });

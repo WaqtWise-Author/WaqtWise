@@ -581,10 +581,9 @@
       }
       saveBtn.disabled = true;
       try {
-        await WW.call('saveTask', { mode: options.mode, taskId: options.taskId, dateKey: options.dateKey, scope, form: f, fromFreeTaskId: options.fromFreeTaskId });
+        await WW.call('saveTask', { mode: options.mode, taskId: options.taskId, dateKey: options.dateKey, scope, form: f });
         dlg.close();
-        WW.toast(isEdit ? T('Task Saved') : options.fromFreeTaskId ? T('Task Scheduled') : T('Task Added'));
-        if (options.fromFreeTaskId && WW.refreshFreeCount) WW.refreshFreeCount();
+        WW.toast(isEdit ? T('Task Saved') : T('Task Added'));
         WW.afterChange();
       } catch (error) {
         showErrors([error.message]);

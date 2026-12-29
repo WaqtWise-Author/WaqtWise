@@ -156,8 +156,6 @@ class TaskFormMethods {
       const task = createTask({ id: this.newId(), ...fields, recurrence, date });
       this.checkDependencies(task);
       this.data.tasks.push(task);
-      // Scheduling a free task moves it out of the free list.
-      if (typeof payload.fromFreeTaskId === 'string') this.data.freeTasks = (this.data.freeTasks || []).filter((x) => x.id !== payload.fromFreeTaskId);
       if (date) this.refreshFrozenOccurrence(task.id, date); // a task added for a day that is already over
       this.changed();
       return { ok: true, taskId: task.id };

@@ -11,6 +11,7 @@
 const path = require('path');
 const crypto = require('crypto');
 const { IMAGE_ID } = require('../core/alert-background');
+const { replaceFile, goneIsNull } = require('./media-file');
 
 const MAX_SOURCE_BYTES = 40 * 1024 * 1024; // bigger files are skipped
 const FULL_SIZE = { width: 2560, height: 1600 };
@@ -106,6 +107,23 @@ function createBackgrounds({ dir, fs, nativeImage, newId = () => crypto.randomBy
       } catch (error) {
         return null;
       }
+    },
+
+    has: (id) => typeof id === 'string' && IMAGE_ID.test(id) && fs.existsSync(fileOf(id, false)),
+
+    // For the full backup (backup-file.js): the bytes of a picture (null when the file is gone), and a picture that comes back from a
+    // backup (its small copy is made again here).
+    async bytes(id) {
+      if (typeof id !== 'string' || !IMAGE_ID.test(id)) return null;
+      return fs.promises.readFile(fileOf(id, false)).catch(goneIsNull);
+    },
+    looksRight: (bytes) => !nativeImage.createFromBuffer(bytes).isEmpty(),
+    restore(id, bytes) {
+      if (typeof id !== 'string' || !IMAGE_ID.test(id)) return;
+      fs.mkdirSync(dir, { recursive: true });
+      cache.delete(id);
+      replaceFile(fs, fileOf(id, true), smaller(nativeImage.createFromBuffer(bytes), { width: THUMB_WIDTH, height: THUMB_WIDTH }).toJPEG(80));
+      replaceFile(fs, fileOf(id, false), bytes);
     },
 
     remove(id) {
