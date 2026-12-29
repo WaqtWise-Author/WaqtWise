@@ -21,7 +21,20 @@ test('The shared size scale is defined once and the shared components use it', (
   assert.match(rule('.btn'), /var\(--r-ctl\)/);
   assert.match(rule('.segmented'), /var\(--r-ctl\)/);
   assert.match(rule('.daytoggle button'), /var\(--r-ctl\)/);
-  assert.match(css, /input\[type='text'\], input\[type='number'\][^{]*\{[^}]*var\(--r-ctl\)/, 'fields use the control corner');
+  assert.match(css, /input\[type='text'\], input\[type='search'\], input\[type='number'\][^{]*\{[^}]*var\(--r-ctl\)/, 'fields use the control corner');
+});
+
+test('The style sheets have no stray or missing brace (one stray brace switches off the rule after it)', () => {
+  for (const name of ['styles.css', 'alert.css', 'look-sky.css']) {
+    const text = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    let depth = 0;
+    for (const c of text) {
+      if (c === '{') depth += 1;
+      if (c === '}') depth -= 1;
+      assert.ok(depth >= 0, `${name}: a brace closes nothing`);
+    }
+    assert.equal(depth, 0, name);
+  }
 });
 
 test('Controls have hover, disabled and reduced-motion rules', () => {

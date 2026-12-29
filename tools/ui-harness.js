@@ -100,6 +100,7 @@ async function openApp({ playwright, service, colorScheme = 'light', width = 110
       downloadUpdate: async () => window.__updateStep('download'),
       installUpdate: async () => window.__updateStep('install'),
       resumePause: async () => ({ reminders: null, routines: null }),
+      skyZone: (zone) => { (window.__sky = window.__sky || []).push(zone); },
       pageDimmed: (dialogs) => { (window.__dimmed = window.__dimmed || []).push(dialogs); },
       on: (channel, cb) => { (window.__handlers = window.__handlers || {})[channel] = cb; },
     };

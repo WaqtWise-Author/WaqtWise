@@ -470,9 +470,11 @@
     const chosen = WW.state.settings.statsCharts.filter((id) => !prayerChart(id));
     const kpiIds = chosen.filter((id) => id.startsWith('kpi-'));
     const builders = { bars: barsCard, zones: zonesCard, heat: heatCard, trend: trendCard, categories: categoriesCard, late: lateCard, lateness: latenessCard, lateby: latebyCard, latetrend: latetrendCard, routines: routinesCard };
-    const cards = chosen.filter((id) => builders[id]);
+    const arranged = WW.layout('statsHead'); // a theme may draw "Done vs Planned" as part of the top of the page
+    const inHead = Boolean(arranged && chosen.includes('bars') && data.bars.items.length);
+    const cards = chosen.filter((id) => builders[id] && !(inHead && id === 'bars'));
     root.append(
-      header(data),
+      inHead ? arranged(data, header(data)) : header(data),
       ...(data.empty ? [h('div', { class: 'stats-intro', id: 'stats-empty', text: T('Nothing to count yet. Tasks appear here once they are done or their time has passed.') })] : []),
       ...(kpiIds.length ? [kpiCards(data, kpiIds)] : []),
       ...(cards.length

@@ -3,6 +3,20 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
+## Next version (not released yet)
+
+New
+- **Themes (Settings → Themes).** A theme changes the look of every page and window at once. **Breeze** is the look WaqtWise always had and stays the default. **Sky** is new: the sky of the moment at the top of every page, your day as a line from Fajr to Fajr with the sun or the moon at now, the current zone open and the others as lines that open, the pages as a row at the top, and suns in Statistics that stand higher the more you finished. Each theme works in light and dark, in English and Arabic.
+- In Sky, **Add a Task to This Zone** starts a task inside that zone.
+- The full-screen reminder follows the theme only while you have not changed its look.
+
+Improved
+- **Settings is divided into pages** with a list at the side, instead of one very long page: Themes and General, then Prayer Times, Days & Tasks and Categories, then the three pages about reminders, then Updates and Data. Every setting is still there. *Application* is gone: its settings are in General, Days & Tasks and Updates; what the Daily View shows is in Days & Tasks; Open Log Folder is in Updates.
+
+Fixed
+- The first-start screen ("Let's Set Up Your Day") covers the window again, with the logo beside the choices.
+- The box where you type your city looks like the other boxes.
+
 ## 1.8.0
 
 New

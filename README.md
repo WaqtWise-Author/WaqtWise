@@ -37,7 +37,7 @@ Add a task and it lands in the right zone by itself, so you always see how much 
 - **Routines** for things that repeat several times a day (every 2 hours 30 minutes between 8 AM and 8 PM, on the days you choose), with a notification, a full-screen alert, or both.
 - **Statistics**: completion, streaks, done on time, lateness, heat map, by zone and category.
 - **Any country and city** (about 30,000 cities, 209 countries), 12 calculation methods, manual minute adjustments, Hijri date.
-- **English and Arabic** (full right-to-left), light and dark themes.
+- **English and Arabic** (full right-to-left), two themes (Breeze and Sky), each in light and dark.
 - **Private by design**: works offline, no account, no tracking; everything stays on your computer. The internet is used only for updates, and only when you ask.
 
 | | |
@@ -53,7 +53,7 @@ Add a task and it lands in the right zone by itself, so you always see how much 
    Read [why, and how to check your download](docs/WINDOWS_WARNING.md).
 3. Choose your country and city on the welcome screen and start planning.
 
-Requires Windows 10 or 11 (64-bit). No administrator rights. To update later: Settings → Application → **Check for Updates** (in versions after 1.7.3), or run the newer installer.
+Requires Windows 10 or 11 (64-bit). No administrator rights. To update later: Settings → Updates → **Check for Updates** (in versions after 1.7.3), or run the newer installer.
 
 ## Learn More
 

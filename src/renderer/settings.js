@@ -14,6 +14,7 @@
     try {
       WW.state.settings = await WW.call('saveSettings', patch);
       WW.applyTheme(WW.state.settings.theme);
+      if (patch.look) WW.applyLook(WW.state.settings.look);
       WW.applyScrollbars(WW.state.settings);
     } catch (error) {
       WW.toast(error.message, 'error');
@@ -38,12 +39,9 @@
       suffix ? h('span', { text: suffix }) : null);
   }
 
-  // Each section has an id so the index at the top of the page can jump to it.
-  const SECTIONS = [];
+  // One card of a Settings page.
   function section(title, ...children) {
-    const id = `settings-${SECTIONS.length + 1}`;
-    SECTIONS.push({ id, title });
-    return h('section', { class: 'settings-section', id }, h('h2', { text: title }), ...children);
+    return h('section', { class: 'settings-section' }, h('h2', { text: title }), ...children);
   }
 
   // One setting: the name on one side, the control (and its hint) on the other.
@@ -55,17 +53,30 @@
     return h('h3', { class: 'settings-sub', text });
   }
 
-  // A row of jump buttons, one for each section; it stays at the top while the page scrolls.
-  function sectionIndex() {
-    const nav = h('nav', { class: 'settings-nav', 'aria-label': T('Settings Sections') },
-      SECTIONS.map((s) => h('button', {
-        type: 'button', class: 'settings-nav-btn', text: s.title,
-        onclick: () => {
-          const target = document.getElementById(s.id);
-          if (target) target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-        },
-      })));
-    return nav;
+  // The pages of Settings, in the groups of the list at the side. Only the chosen page is drawn.
+  const generalTitle = () => `${T('General')} / ${WW.isRtl() ? 'Language' : 'اللغة'}`; // the word a person in the wrong language looks for
+  const PAGES = () => [
+    [T('The App'), [['themes', T('Themes'), themesSection], ['general', generalTitle(), generalSection]]],
+    [T('Planning'), [['prayers', T('Prayer Times'), prayersSection], ['days', T('Days & Tasks'), daysSection], ['categories', T('Categories'), categoriesSection]]],
+    [T('Reminders'), [['reminders', T('Reminders & Notifications'), remindersSection], ['fullscreen', T('Full-Screen Reminder'), alertSection], ['sounds', T('Sounds'), soundsSection]]],
+    [T('Updates & Data'), [['updates', T('Updates'), updatesSection], ['data', T('Data'), dataSection]]],
+  ];
+  const FIRST_PAGE = 'themes';
+
+  function pageList(groups, current) {
+    const open = (id) => {
+      WW.state.settingsPage = id;
+      WW.renderSettings();
+      window.scrollTo(0, 0);
+      const button = document.querySelector(`.settings-nav-btn[data-page="${id}"]`);
+      if (button) button.focus({ preventScroll: true });
+    };
+    return h('nav', { class: 'settings-nav', 'aria-label': T('Settings Sections') }, groups.map(([label, items]) =>
+      h('div', { class: 'settings-nav-group', role: 'group', 'aria-label': label },
+        h('div', { class: 'settings-nav-label', 'aria-hidden': 'true', text: label }),
+        items.map(([id, title]) => h('button', {
+          type: 'button', class: `settings-nav-btn ${id === current ? 'on' : ''}`, 'data-page': id, 'aria-current': id === current ? 'page' : null, text: title, onclick: () => open(id),
+        })))));
   }
 
   // One sound choice: a list, a volume slider and a "Preview" button. Each change is saved at once.
@@ -253,10 +264,13 @@
 
   function alertSection() {
     const preview = h('div', { class: 'alert-preview', 'aria-label': T('Preview of the Full-Screen Reminder') });
+    const themeNote = h('p', { class: 'hint', id: 'alert-theme-note', text: T('The theme draws this reminder while its look is unchanged. Change a color, the font or the background and your own look is used instead.') });
 
     function drawPreview() {
+      const appearance = window.WWLooks.alertLook(WW.state.settings);
+      themeNote.hidden = !appearance.scene;
       const { frame } = WW.AlertView.render(preview, {
-        item: sampleItem(), remaining: 0, appearance: WW.state.settings.alertAppearance,
+        item: sampleItem(), remaining: 0, appearance,
         snoozeMinutes: WW.state.settings.snoozeMinutes, guardActive: false, background: previewBackground(),
       }, null);
       const fit = () => { frame.style.transform = `scale(${preview.clientWidth / 1280})`; };
@@ -450,6 +464,7 @@
           h('option', { value: 'all', text: T('All Screens'), selected: WW.state.settings.alertScreens === 'all' }),
           h('option', { value: 'main', text: T('Main Screen Only'), selected: WW.state.settings.alertScreens === 'main' }))),
         subheading(T('Look')),
+        themeNote,
         row(T('Ready-Made Looks'), presets),
         row(T('Colors'), h('div', { class: 'row' },
           h('span', { text: T('Background') }), color(['backgroundColor'], T('Background Color')),
@@ -535,7 +550,9 @@
   }
 
   // The language switch. Its own labels are always shown in both languages, so it can be found from either one.
-  function languageSection() {
+  // The language, and how the app sits in Windows.
+  function generalSection() {
+    const s = WW.state.settings;
     const current = WW.state.settings.language || 'en';
     const choose = async (code) => {
       if (code === current) return;
@@ -550,11 +567,22 @@
       type: 'button', class: current === code ? 'on' : '', text: label, lang: code, 'aria-pressed': String(current === code),
       onclick: () => choose(code),
     });
-    return section('اللغة / Language',
+    return section(generalTitle(),
       h('div', { class: 'settings-grid' },
         row(T('App Language'), h('div', {},
           h('div', { class: 'segmented lang-switch', role: 'group', 'aria-label': 'اللغة / Language' }, button('en', 'English'), button('ar', 'العربية')),
-          h('p', { class: 'hint', text: T('The whole app changes at once: texts and screen direction. Numbers stay 0123456789.') })))));
+          h('p', { class: 'hint', text: T('The whole app changes at once: texts and screen direction. Numbers stay 0123456789.') }))),
+        row(T('Start with Windows'), toggle(T('Start WaqtWise when Windows starts (in the tray)'), s.startWithWindows, (v) => save({ startWithWindows: v }))),
+        row(T('Background Message'), toggle(T('Show the "still running in the background" message'), s.showBackgroundMessage, (v) => save({ showBackgroundMessage: v }), T('Shown once, the next time the window is closed. Closing the window keeps WaqtWise running in the tray so reminders keep working.'))),
+        row(T('Tray Icon'), h('div', {},
+          h('select', { class: 'sel-auto', id: 'tray-icon', 'aria-label': T('Tray Icon'), onchange: (e) => save({ trayIcon: e.target.value }) },
+            h('option', { value: 'normal', text: T('Normal Icon'), selected: s.trayIcon !== 'monochrome' }),
+            h('option', { value: 'monochrome', text: T('Monochrome Icon'), selected: s.trayIcon === 'monochrome' })),
+          h('p', { class: 'hint', text: T('The icon near the clock. Monochrome is white on a dark taskbar and black on a light one, and it changes by itself when the Windows mode changes.') }))),
+        row(T('Scroll Bars'), h('div', {},
+          toggle(T('Show the scroll bar of the main window'), s.showPageScrollbar, (v) => save({ showPageScrollbar: v })),
+          toggle(T('Show the scroll bars of windows, menus and lists'), s.showListScrollbars, (v) => save({ showListScrollbars: v })),
+          h('p', { class: 'hint', text: T('Hiding a scroll bar only hides the bar: the mouse wheel, the touchpad and the keyboard still scroll.') })))));
   }
 
 
@@ -592,7 +620,8 @@
     };
   };
 
-  function dailyViewSection() {
+  // The week, what counts as late, and what the Daily View shows.
+  function daysSection() {
     const preview = h('div', { class: 'daily-preview', 'aria-label': T('Preview of a task in the Daily View') });
     preview.inert = true; // only a picture: it cannot be ticked or opened
     const current = () => WW.state.settings.taskInfo;
@@ -618,11 +647,40 @@
           h('span', { class: 'info-name', text: label }),
           h('span', { class: 'info-about', text: about })))));
 
+    const s = WW.state.settings;
+    const weekStart = h('select', { class: 'sel-auto', 'aria-label': T('First Day of the Week'), onchange: (e) => save({ weekStart: Number(e.target.value) }) },
+      [6, 0, 1].map((d) => [d, i18n.weekdayLong(d)]).map(([v, l]) => h('option', { value: v, text: l, selected: s.weekStart === v })));
+
+    const lateHours = Math.floor(s.lateAfterMinutes / 60);
+    const lateMins = s.lateAfterMinutes % 60;
+    const commitLate = async (hours, minutes) => {
+      await save({ lateAfterMinutes: hours * 60 + minutes });
+      WW.renderSettings();
+    };
+    const lateAfter = h('span', { class: 'row' },
+      numberField(lateHours, 0, 168, T('hours'), (n) => commitLate(n, lateMins), T('Late After, Hours')),
+      numberField(lateMins, 0, 59, T('minutes'), (n) => commitLate(lateHours, n), T('Late After, Minutes')));
+
+    const workingDays = h('span', { class: 'daytoggle' },
+      dayLabels().map((label, i) => h('button', {
+        type: 'button', class: s.workingDays.includes(i) ? 'on' : '', text: label, 'aria-pressed': String(s.workingDays.includes(i)),
+        onclick: async () => {
+          const next = s.workingDays.includes(i) ? s.workingDays.filter((d) => d !== i) : [...s.workingDays, i];
+          await save({ workingDays: next });
+          WW.renderSettings();
+        },
+      })));
+
     drawPreview();
-    return section(T('Daily View'),
-      h('p', { class: 'dialog-message', text: T('Choose what is shown on each task in the Daily View. The task name and the done tick are always shown.') }),
+    return section(T('Days & Tasks'),
       h('div', { class: 'settings-grid' },
+        subheading(T('Week and Lateness')),
+        row(T('First Day of the Week'), h('div', {}, weekStart, h('p', { class: 'hint', text: T('The day cards at the top of the Daily View and the weeks in Statistics start from this day.') }), h('p', { class: 'hint', text: T('Careful: tasks that repeat every 2 or more weeks also count their weeks from this day, so changing it can move them to other weeks.') }))),
+        row(T('Working Days'), h('div', {}, workingDays, h('p', { class: 'hint', text: T('Used by "last working day" repeat rules.') }))),
+        row(T('Late Tasks'), h('div', {}, lateAfter, h('p', { class: 'hint', text: T('A task counts as late when you tick it as done more than this long after its start time. Used by the lateness charts in Statistics.') }))),
+        subheading(T('Daily View')),
         row(T('Task Details'), h('div', {},
+          h('p', { class: 'hint first', text: T('Choose what is shown on each task in the Daily View. The task name and the done tick are always shown.') }),
           h('div', { class: 'row' },
             h('button', { class: 'btn small', type: 'button', id: 'info-all', text: T('Show Everything'), onclick: () => setAll(everything) }),
             h('button', { class: 'btn small', type: 'button', id: 'info-default', text: T('Standard'), onclick: () => setAll(defaults) }),
@@ -635,10 +693,34 @@
         row(T('Preview'), h('div', {}, preview, h('p', { class: 'hint', text: T('A sample task with every detail, shown the way your choices make it look.') })))));
   }
 
-  WW.renderSettings = function renderSettings() {
-    const view = clear(document.getElementById('view'));
+  // The themes: a picture of each one; a click changes the whole app at once. Light or dark is a separate choice, and every theme has both.
+  function themesSection() {
     const s = WW.state.settings;
+    const mode = h('select', { class: 'sel-auto', 'aria-label': T('Light or Dark'), onchange: (e) => save({ theme: e.target.value }) },
+      [['system', T('System (Follow Windows)')], ['light', T('Light')], ['dark', T('Dark')]].map(([v, l]) => h('option', { value: v, text: l, selected: s.theme === v })));
+    return section(T('Themes'),
+      h('p', { class: 'dialog-message', text: T('A theme changes the look of every page and window. Your tasks and settings stay as they are.') }),
+      h('div', { class: 'theme-cards', role: 'group', 'aria-label': T('Theme') }, WW.LOOKS().map((look) => {
+        const on = s.look === look.id;
+        return h('button', {
+          type: 'button', class: `theme-card ${on ? 'on' : ''}`, 'data-look': look.id, 'aria-pressed': String(on),
+          onclick: async () => {
+            if (WW.state.settings.look === look.id) return;
+            await save({ look: look.id });
+            WW.renderSettings();
+            const chosen = document.querySelector(`.theme-card[data-look="${look.id}"]`);
+            if (chosen) chosen.focus({ preventScroll: true });
+          },
+        }, look.picture(),
+        h('span', { class: 'theme-name' }, look.name, on ? h('span', { class: 'theme-on' }, WW.icon('check', 14, 3), T('In Use')) : null),
+        h('span', { class: 'theme-about', text: look.about }));
+      })),
+      h('div', { class: 'settings-grid' },
+        row(T('Light or Dark'), h('div', {}, mode, h('p', { class: 'hint', text: T('Works with every theme. The sun and moon button at the top of the window changes it too.') })))));
+  }
 
+  function prayersSection() {
+    const s = WW.state.settings;
     const manual = s.useCustomCity && s.countryCode === null; // a city typed in by hand
     const customShown = manual || customPending;
     const country = pickerCountry || s.countryCode || 'EG';
@@ -696,105 +778,49 @@
     const hijri = h('select', { 'aria-label': T('Hijri Date Adjustment'), class: 'sel-auto', onchange: (e) => save({ hijriAdjustment: Number(e.target.value) }) },
       [[-1, T('−1 day')], [0, T('No Adjustment')], [1, T('+1 day')]].map(([v, l]) => h('option', { value: v, text: l, selected: s.hijriAdjustment === v })));
 
-    const theme = h('select', { class: 'sel-auto', 'aria-label': T('Theme'), onchange: (e) => save({ theme: e.target.value }) },
-      [['system', T('System (Follow Windows)')], ['light', T('Light')], ['dark', T('Dark')]].map(([v, l]) => h('option', { value: v, text: l, selected: s.theme === v })));
+    return section(T('Prayer Times'),
+      h('div', { class: 'settings-grid' },
+        row(T('Country'), countrySel),
+        row(T('City'), h('div', {}, country === 'EG' ? city : worldPart(), customPanel)),
+        row(T('Calculation Method'), method),
+        row(T('Manual Adjustment'), h('div', {}, adjustments, h('p', { class: 'hint', text: T('Minutes added to the calculated time (negative = earlier).') }))),
+        row(T('Hijri Date'), hijri)));
+  }
 
-    const weekStart = h('select', { class: 'sel-auto', 'aria-label': T('First Day of the Week'), onchange: (e) => save({ weekStart: Number(e.target.value) }) },
-      [6, 0, 1].map((d) => [d, i18n.weekdayLong(d)]).map(([v, l]) => h('option', { value: v, text: l, selected: s.weekStart === v })));
+  function remindersSection() {
+    const s = WW.state.settings;
+    return section(T('Reminders & Notifications'),
+      h('div', { class: 'settings-grid' },
+        row(T('Notifications'), onOffSwitch(T('Windows Notifications'), s.notificationsEnabled, (v) => save({ notificationsEnabled: v }), T('Reminder pop-ups from Windows. With this off, no pop-up appears (full-screen reminders have their own switch).'))),
+        row(T('Sound'), toggle(T('Play a Sound'), s.soundEnabled, (v) => save({ soundEnabled: v }))),
+        row(T('Default Reminder'), h('div', {}, numberField(s.defaultReminderOffsetMinutes, 0, 10080, T('minutes before the start'), (n) => save({ defaultReminderOffsetMinutes: n }), T('Default Reminder Minutes')),
+          h('p', { class: 'hint', text: T('Used when a task has reminders turned on but no times added.') }))),
+        row(T('Snooze'), numberField(s.snoozeMinutes, 1, 1440, T('minutes'), (n) => save({ snoozeMinutes: n }), T('Snooze Minutes'))),
+        row(T('Zone Start'), toggle(T('Notify When Each Zone Begins'), s.zoneStartNotifications, (v) => save({ zoneStartNotifications: v }), T('A notification at each prayer time.'))),
+        row(T('Test'), h('div', {},
+          h('button', {
+            class: 'btn', text: T('Send a Test Notification'),
+            onclick: async () => {
+              try {
+                await window.api.testNotification();
+                WW.toast(T('Test notification sent. Look at the bottom-right corner of the screen.'));
+              } catch (error) {
+                WW.toast(error.message, 'error');
+              }
+            },
+          }),
+          h('p', { class: 'hint', text: T('Checks that Windows shows notifications. Click the notification to open WaqtWise.') })))));
+  }
 
-    const lateHours = Math.floor(s.lateAfterMinutes / 60);
-    const lateMins = s.lateAfterMinutes % 60;
-    const commitLate = async (hours, minutes) => {
-      await save({ lateAfterMinutes: hours * 60 + minutes });
-      WW.renderSettings();
-    };
-    const lateAfter = h('span', { class: 'row' },
-      numberField(lateHours, 0, 168, T('hours'), (n) => commitLate(n, lateMins), T('Late After, Hours')),
-      numberField(lateMins, 0, 59, T('minutes'), (n) => commitLate(lateHours, n), T('Late After, Minutes')));
-
-    const workingDays = h('span', { class: 'daytoggle' },
-      dayLabels().map((label, i) => h('button', {
-        type: 'button', class: s.workingDays.includes(i) ? 'on' : '', text: label, 'aria-pressed': String(s.workingDays.includes(i)),
-        onclick: async () => {
-          const next = s.workingDays.includes(i) ? s.workingDays.filter((d) => d !== i) : [...s.workingDays, i];
-          await save({ workingDays: next });
-          WW.renderSettings();
-        },
-      })));
-
-    SECTIONS.length = 0;
-    const sections = [
-      languageSection(),
-
-      section(T('Prayer Times'),
-        h('div', { class: 'settings-grid' },
-          row(T('Country'), countrySel),
-          row(T('City'), h('div', {}, country === 'EG' ? city : worldPart(), customPanel)),
-          row(T('Calculation Method'), method),
-          row(T('Manual Adjustment'), h('div', {}, adjustments, h('p', { class: 'hint', text: T('Minutes added to the calculated time (negative = earlier).') }))),
-          row(T('Hijri Date'), hijri))),
-
-      section(T('Reminders & Notifications'),
-        h('div', { class: 'settings-grid' },
-          row(T('Notifications'), onOffSwitch(T('Windows Notifications'), s.notificationsEnabled, (v) => save({ notificationsEnabled: v }), T('Reminder pop-ups from Windows. With this off, no pop-up appears (full-screen reminders have their own switch).'))),
-          row(T('Sound'), toggle(T('Play a Sound'), s.soundEnabled, (v) => save({ soundEnabled: v }))),
-          row(T('Default Reminder'), h('div', {}, numberField(s.defaultReminderOffsetMinutes, 0, 10080, T('minutes before the start'), (n) => save({ defaultReminderOffsetMinutes: n }), T('Default Reminder Minutes')),
-            h('p', { class: 'hint', text: T('Used when a task has reminders turned on but no times added.') }))),
-          row(T('Snooze'), numberField(s.snoozeMinutes, 1, 1440, T('minutes'), (n) => save({ snoozeMinutes: n }), T('Snooze Minutes'))),
-          row(T('Zone Start'), toggle(T('Notify When Each Zone Begins'), s.zoneStartNotifications, (v) => save({ zoneStartNotifications: v }), T('A notification at each prayer time.'))),
-          row(T('Test'), h('div', {},
-            h('button', {
-              class: 'btn', text: T('Send a Test Notification'),
-              onclick: async () => {
-                try {
-                  await window.api.testNotification();
-                  WW.toast(T('Test notification sent. Look at the bottom-right corner of the screen.'));
-                } catch (error) {
-                  WW.toast(error.message, 'error');
-                }
-              },
-            }),
-            h('p', { class: 'hint', text: T('Checks that Windows shows notifications. Click the notification to open WaqtWise.') }))))),
-
-      section(T('Application'),
-        h('div', { class: 'settings-grid' },
-          row(T('Version'), h('div', { class: 'app-version', text: `WaqtWise ${WW.state.version || ''}` })),
-          row(T('Updates'), h('div', {},
-            WW.updateBox(),
-            toggle(T('Check once a day'), s.autoUpdateCheck, (v) => save({ autoUpdateCheck: v }), T('Asks GitHub whether there is a newer version. With this off, WaqtWise uses the internet only when you press the buttons here.')))),
-          row(T('Start with Windows'), toggle(T('Start WaqtWise when Windows starts (in the tray)'), s.startWithWindows, (v) => save({ startWithWindows: v }))),
-          row(T('Background Message'), toggle(T('Show the "still running in the background" message'), s.showBackgroundMessage, (v) => save({ showBackgroundMessage: v }), T('Shown once, the next time the window is closed. Closing the window keeps WaqtWise running in the tray so reminders keep working.'))),
-          row(T('Theme'), theme),
-          row(T('Scroll Bars'), h('div', {},
-            toggle(T('Show the scroll bar of the main window'), s.showPageScrollbar, (v) => save({ showPageScrollbar: v })),
-            toggle(T('Show the scroll bars of windows, menus and lists'), s.showListScrollbars, (v) => save({ showListScrollbars: v })),
-            h('p', { class: 'hint', text: T('Hiding a scroll bar only hides the bar: the mouse wheel, the touchpad and the keyboard still scroll.') }))),
-          row(T('Tray Icon'), h('div', {},
-            h('select', { class: 'sel-auto', id: 'tray-icon', 'aria-label': T('Tray Icon'), onchange: (e) => save({ trayIcon: e.target.value }) },
-              h('option', { value: 'normal', text: T('Normal Icon'), selected: s.trayIcon !== 'monochrome' }),
-              h('option', { value: 'monochrome', text: T('Monochrome Icon'), selected: s.trayIcon === 'monochrome' })),
-            h('p', { class: 'hint', text: T('The icon near the clock. Monochrome is white on a dark taskbar and black on a light one, and it changes by itself when the Windows mode changes.') }))),
-          row(T('First Day of the Week'), h('div', {}, weekStart, h('p', { class: 'hint', text: T('The day cards at the top of the Daily View and the weeks in Statistics start from this day.') }), h('p', { class: 'hint', text: T('Careful: tasks that repeat every 2 or more weeks also count their weeks from this day, so changing it can move them to other weeks.') }))),
-          row(T('Late Tasks'), h('div', {}, lateAfter, h('p', { class: 'hint', text: T('A task counts as late when you tick it as done more than this long after its start time. Used by the lateness charts in Statistics.') }))),
-          row(T('Working Days'), h('div', {}, workingDays, h('p', { class: 'hint', text: T('Used by "last working day" repeat rules.') }))))),
-
-      dailyViewSection(),
-
-      alertSection(),
-
-      soundsSection(),
-
-      categoriesSection(),
-
-      section(T('Data'),
-        h('p', { class: 'dialog-message', text: T('Your data is stored only on this computer. Export a backup file to keep it safe or to move it to another computer.') }),
-        h('div', { class: 'row' },
-          h('button', { class: 'btn', text: T('Export Data…'), onclick: () => WW.exportData() }),
-          h('button', { class: 'btn', text: T('Import Data…'), onclick: () => WW.importData() }),
-          h('button', { class: 'btn', text: T('Restore from Backup…'), onclick: () => WW.restoreBackup() })),
-        h('p', { class: 'hint', text: T('Export saves a backup file on this computer. Importing a backup replaces all tasks, categories and settings.') }),
-        h('p', { class: 'hint', text: T('WaqtWise also keeps its own copies automatically: one per day for the last 7 days, and one before every import.') }),
-        h('div', { class: 'row' },
+  function updatesSection() {
+    const s = WW.state.settings;
+    return section(T('Updates'),
+      h('div', { class: 'settings-grid' },
+        row(T('Version'), h('div', { class: 'app-version', text: `WaqtWise ${WW.state.version || ''}` })),
+        row(T('Updates'), h('div', {},
+          WW.updateBox(),
+          toggle(T('Check once a day'), s.autoUpdateCheck, (v) => save({ autoUpdateCheck: v }), T('Asks GitHub whether there is a newer version. With this off, WaqtWise uses the internet only when you press the buttons here.')))),
+        row(T('If Something Goes Wrong'), h('div', {},
           h('button', {
             class: 'btn', type: 'button', id: 'open-logs', text: T('Open Log Folder'),
             onclick: async () => {
@@ -805,25 +831,34 @@
                 WW.toast(error.message, 'error');
               }
             },
-          })),
-        h('p', { class: 'hint', text: T('If the window ever stays empty, WaqtWise keeps a small log of what happened (no tasks or notes) that helps to find the cause.') }))
-    ];
-    // The index row sticks just below the top bar, so it needs the bar's real height (it wraps on narrow windows).
-    const fitIndex = () => {
-      const bar = document.querySelector('.topbar');
-      if (bar) document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`);
-    };
-    fitIndex();
-    window.removeEventListener('resize', WW.fitSettingsIndex || (() => {}));
-    WW.fitSettingsIndex = fitIndex;
-    window.addEventListener('resize', fitIndex);
+          }),
+          h('p', { class: 'hint', text: T('If the window ever stays empty, WaqtWise keeps a small log of what happened (no tasks or notes) that helps to find the cause.') })))));
+  }
+
+  function dataSection() {
+    return section(T('Data'),
+      h('p', { class: 'dialog-message', text: T('Your data is stored only on this computer. Export a backup file to keep it safe or to move it to another computer.') }),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', text: T('Export Data…'), onclick: () => WW.exportData() }),
+        h('button', { class: 'btn', text: T('Import Data…'), onclick: () => WW.importData() }),
+        h('button', { class: 'btn', text: T('Restore from Backup…'), onclick: () => WW.restoreBackup() })),
+      h('p', { class: 'hint', text: T('Export saves a backup file on this computer. Importing a backup replaces all tasks, categories and settings.') }),
+      h('p', { class: 'hint', text: T('WaqtWise also keeps its own copies automatically: one per day for the last 7 days, and one before every import.') }));
+  }
+
+  WW.renderSettings = function renderSettings() {
+    const view = clear(document.getElementById('view'));
+    const groups = PAGES();
+    const pages = groups.flatMap(([, items]) => items);
+    const [id, , build] = pages.find(([x]) => x === WW.state.settingsPage) || pages.find(([x]) => x === FIRST_PAGE);
+    const page = build();
+    page.id = `settings-${id}`;
     view.append(
       h('button', { class: 'back-link', text: WW.isRtl() ? `${T('Back to Daily View')} →` : `← ${T('Back to Daily View')}`, onclick: () => WW.showDaily() }),
       h('div', { class: 'day-head' },
         h('div', { class: 'day-info' },
           h('h1', { class: 'day-title', text: T('Settings') }),
           h('div', { class: 'day-sub', text: T('Changes are saved as you make them.') }))),
-      sectionIndex(),
-      ...sections);
+      h('div', { class: 'settings-layout' }, pageList(groups, id), h('div', { class: 'settings-page' }, page)));
   };
 })();

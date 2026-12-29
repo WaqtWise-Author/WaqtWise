@@ -9,6 +9,7 @@ const core = require('../../core');
 const {
   ALERT_PRESETS, localCategoryName, addDaysToKey, dateKey, formatTime12, formatDuration, formatKeyShort,
 } = core;
+const { alertLook } = require('../../core/looks');
 const { copy } = require('./util');
 
 class MissedAlertMethods {
@@ -150,7 +151,7 @@ class MissedAlertMethods {
   getAlertConfig() {
     const s = this.settings;
     return {
-      appearance: copy(s.alertAppearance),
+      appearance: copy(alertLook(s)), // the person's own look, or the theme's while they have none
       screens: s.alertScreens,
       language: s.language,
       snoozeMinutes: s.snoozeMinutes,

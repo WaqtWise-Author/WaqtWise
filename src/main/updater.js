@@ -1,6 +1,6 @@
 'use strict';
 
-// Updates from the project's GitHub releases (Settings -> Application -> Updates).
+// Updates from the project's GitHub releases (Settings -> Updates).
 //
 // This is the only file of the app that uses the network, and only when the person asks: by pressing Check for Updates, or
 // by switching on the automatic check (off at first), which asks at most once a day. Finding, downloading and installing are

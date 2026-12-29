@@ -116,6 +116,11 @@ class TaskFormMethods {
         zoneName: t(note.zoneName),
         differsFromDate: note.differsFromDate,
       };
+      // where the start falls inside its zone, for the picture at the top of the form in the Sky theme
+      const { zone } = deriveZone(provider, start);
+      const span = zone.end.getTime() - zone.start.getTime();
+      out.placement.zonePct = Math.min(100, Math.max(0, ((start.getTime() - zone.start.getTime()) / span) * 100));
+      out.placement.rangeLabel = `${this.zoneTimeLabel(zone.start)} – ${this.zoneTimeLabel(zone.end)}`;
     }
     return out;
   }

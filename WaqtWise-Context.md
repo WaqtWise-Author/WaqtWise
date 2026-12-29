@@ -74,6 +74,14 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 | `tests`, `tools`, `.github/workflows` | Unit and service tests, frontend harness, generators, version tooling and CI/release/site automation. |
 | `site`, `docs`, `build` | Static bilingual site and source guides, version/release notes, Windows installer configuration and icon. |
 
+### Themes (after 1.8.0)
+
+- `settings.look` (`LOOKS` in `src/core/looks.js`) is the theme; `settings.theme` stays light / dark / system. `breeze` is the original look: it has no file of its own and no attribute on the page. Any other look sets `:root[data-look='<id>']` and brings `src/renderer/look-<id>.css` (every rule under that attribute; a test checks it) and, if it arranges pages in its own way, `look-<id>.js`, which fills `WW.layouts.<id>` (`topNav`, `day`, `statsHead`, `formHead`). The pages ask `WW.layout('<page>')` and draw the usual way when there is none. The pieces of a zone (time line, figures, chips, tasks) are the same functions for every theme (`app.js`).
+- To add a theme: `LOOKS`, a card with a picture in `renderer/looks.js`, the css (and js) file, its links in `index.html` and `alert.html`, a title bar color in `main.js` (`titleBarColors`), its font in the project with a license. Planned next, one by one: Desk, Dial, Columns.
+- Sky: `getNowZone` gives the zone; the page sets `data-sky` and tells the main process (`sky-zone`) for the title bar; `SKY_TOP` in `looks.js` must equal the colors in the css (tested). The window gets `--ww-look` and `--ww-zone` for the splash.
+- `alertLook(settings)` decides how the full-screen reminder is drawn: a theme dresses it only while `alertAppearance` still has the default colors, font and sizes and there is no picture. It never changes the saved look.
+- Settings is a list of pages (`PAGES` in `settings.js`); only the chosen one is drawn, its id is `settings-<page>`. `WW.showSettings('<page>')` opens one.
+
 ## 5. Core logic and source code
 
 ### Prayer-time schedule and calendar

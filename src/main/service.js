@@ -245,7 +245,7 @@ const PUBLIC_METHODS = [
   'getReferenceChoices', 'getDeleteImpact', 'getAlertPreset', 'deleteTask', 'setDone', 'duplicateTask', 'getSettings', 'saveSettings', 'addCategory', 'updateCategory',
   'deleteCategory', 'listBackups', 'restoreBackup', 'getCityInfo', 'getCountries', 'searchCities', 'chooseWorldCity',
   'getFreeTasks', 'getFreeTaskCount', 'saveFreeTask', 'deleteFreeTask', 'setFreeDone', 'clearFreeDone', 'moveFreeTask', 'getFreeTaskForSchedule', 'getRoutines', 'newRoutineDefaults', 'getRoutineForEdit', 'saveRoutine', 'deleteRoutine', 'setRoutineEnabled', 'setRoutineSlotDone', 'undoDelete',
-  'getTaskDetails', 'getSaveStatus', 'retrySave', 'getSoundUsage',
+  'getTaskDetails', 'getSaveStatus', 'retrySave', 'getSoundUsage', 'getNowZone',
 ];
 
 // A light check of what the window sends, before it reaches the service: ids must be text and dates must be real dates.

@@ -14,6 +14,8 @@ const shotDir = process.env.SHOT_DIR || null;
 // The font files are copied in by "npm install". Without them the browser reports "file not found" for the
 // font requests and the app uses the system font; that is not a page error.
 const fontsMissing = !fs.existsSync(require('path').join(__dirname, '..', 'src', 'renderer', 'fonts', 'PlusJakartaSans-latin-400.woff2'));
+// Settings is divided into pages: opens one of them from the list at the side.
+const settingsPage = async (p, id) => { await p.click(`.settings-nav-btn[data-page="${id}"]`); await p.waitForSelector(`#settings-${id}`); };
 const realErrors = (list) => list.filter((e) => !(fontsMissing && /ERR_FILE_NOT_FOUND/.test(e)));
 
 let passed = 0;
@@ -142,7 +144,7 @@ async function setTime(page, hour, minute, ampm) {
     assert.equal(await p.$$eval('.zone.folded', (e) => e.length), 5, 'a day with no tasks folds every zone');
     await p.evaluate(() => WW.showDay('2026-10-10'));
     // the setting
-    await p.evaluate(() => WW.showSettings());
+    await p.evaluate(() => WW.showSettings('days'));
     await p.selectOption('#collapse-zones', 'full');
     await p.evaluate(() => WW.showDaily());
     await p.waitForSelector('.zone');
@@ -901,6 +903,7 @@ async function setTime(page, hour, minute, ampm) {
     await page.waitForSelector('.settings-section');
   });
   await step('first day of the week: it changes the weeks in Statistics, and the day cards stay centred on the chosen day', async () => {
+    await settingsPage(page, 'days');
     assert.equal(await page.inputValue('select[aria-label="First Day of the Week"]'), '0');
     await page.selectOption('select[aria-label="First Day of the Week"]', '6');
     await page.click('#menu-btn');
@@ -950,11 +953,22 @@ async function setTime(page, hour, minute, ampm) {
 
   console.log('Settings');
   await step('every section is there', async () => {
-    const titles = await page.$$eval('.settings-section h2', (els) => els.map((e) => e.textContent));
-    assert.deepEqual(titles, ['اللغة / Language', 'Prayer Times', 'Reminders & Notifications', 'Application', 'Daily View', 'Full-Screen Reminder', 'Sounds', 'Categories', 'Data']);
+    const pages = await page.$$eval('.settings-nav-btn', (els) => els.map((e) => [e.dataset.page, e.textContent]));
+    assert.deepEqual(pages.map(([, title]) => title), ['Themes', 'General / اللغة', 'Prayer Times', 'Days & Tasks', 'Categories', 'Reminders & Notifications', 'Full-Screen Reminder', 'Sounds', 'Updates', 'Data']);
+    let switches = 0;
+    for (const [id, title] of pages) {
+      await settingsPage(page, id);
+      assert.deepEqual(await page.$$eval('.settings-section h2', (els) => els.map((e) => e.textContent)), [title], 'one page at a time, with its own title');
+      assert.deepEqual(await page.$$eval('.settings-nav-btn[aria-current="page"]', (els) => els.map((e) => e.dataset.page)), [id]);
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.page), id, 'the keyboard stays on the list');
+      switches += await page.$$eval('input.onoff', (els) => els.length);
+    }
+    assert.equal(switches, 11, 'every single yes/no setting is the same on/off switch');
+    await settingsPage(page, 'themes');
     await shot(page, 'settings');
   });
   await step('a custom city can be typed in (name, latitude, longitude, time zone) and the list can be used again', async () => {
+    await settingsPage(page, 'prayers');
     await page.selectOption('select[aria-label="City"]', '__custom__');
     await page.waitForSelector('.custom-city');
     await page.fill('input[aria-label="City Name"]', 'Riyadh');
@@ -1006,6 +1020,7 @@ async function setTime(page, hour, minute, ampm) {
     assert.equal(service.getSettings().countryCode, 'EG');
   });
   await step('Restore from backup lists the saved copies and closes with Esc', async () => {
+    await settingsPage(page, 'data');
     service.store.backupNow('before-import');
     await page.click('button:has-text("Restore from Backup")');
     await page.waitForSelector('.backup-row');
@@ -1016,6 +1031,7 @@ async function setTime(page, hour, minute, ampm) {
     await page.waitForSelector('.backup-row', { state: 'detached' });
   });
   await step('prayer adjustment is saved and moves the zone boundary', async () => {
+    await settingsPage(page, 'prayers');
     await page.fill('input[aria-label="Asr adjustment in minutes"]', '5');
     await page.press('input[aria-label="Asr adjustment in minutes"]', 'Enter');
     await page.waitForFunction(() => true);
@@ -1023,6 +1039,7 @@ async function setTime(page, hour, minute, ampm) {
     assert.equal(service.getSettings().adjustments.asr, 5);
   });
   await step('invalid value shows an error and is not kept', async () => {
+    await settingsPage(page, 'reminders');
     await page.fill('input[aria-label="Snooze Minutes"]', '0');
     await page.press('input[aria-label="Snooze Minutes"]', 'Enter');
     await page.waitForSelector('.toast.error');
@@ -1030,16 +1047,18 @@ async function setTime(page, hour, minute, ampm) {
     assert.equal(service.getSettings().snoozeMinutes, 5);
   });
   await step('theme switches instantly and is saved', async () => {
-    await page.selectOption('select[aria-label="Theme"]', 'dark');
+    await settingsPage(page, 'themes');
+    await page.selectOption('select[aria-label="Light or Dark"]', 'dark');
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     assert.equal(service.getSettings().theme, 'dark');
     await shot(page, 'settings-dark');
-    await page.selectOption('select[aria-label="Theme"]', 'light');
+    await page.selectOption('select[aria-label="Light or Dark"]', 'light');
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
-    await page.selectOption('select[aria-label="Theme"]', 'system');
+    await page.selectOption('select[aria-label="Light or Dark"]', 'system');
     await page.waitForFunction(() => document.documentElement.dataset.theme === undefined);
   });
   await step('sounds: choices and volumes are saved, Preview plays the chosen sound, repeat switch saves', async () => {
+    await settingsPage(page, 'sounds');
     await page.evaluate(() => {
       window.__played = [];
       window.WW.sounds.play = (id, volume) => { window.__played.push([id, volume]); return { stop() {} }; };
@@ -1093,8 +1112,10 @@ async function setTime(page, hour, minute, ampm) {
     assert.deepEqual(service.getSettings().customSounds.map((x) => x.name), ['Door knock 2']);
   });
   await step('toggles save: sound, zone-start, start with Windows', async () => {
+    await settingsPage(page, 'reminders');
     await page.click('label:has-text("Play a Sound") input');
     await page.click('label:has-text("Notify When Each Zone Begins") input');
+    await settingsPage(page, 'general');
     await page.click('label:has-text("Start WaqtWise when Windows starts") input');
     await page.waitForTimeout(200);
     const s = service.getSettings();
@@ -1103,11 +1124,13 @@ async function setTime(page, hour, minute, ampm) {
     assert.equal(s.startWithWindows, true);
   });
   await step('working days', async () => {
+    await settingsPage(page, 'days');
     await page.click('.settings-section .daytoggle button:text-is("Fri")');
     await page.waitForTimeout(200);
     assert.deepEqual(service.getSettings().workingDays, [0, 1, 2, 3, 4, 5]);
   });
   await step('categories: add, rename, delete', async () => {
+    await settingsPage(page, 'categories');
     await page.fill('input[aria-label="New Category Name"]', 'Family');
     await page.click('.cat-row .btn:text-is("Add")');
     await page.waitForSelector('input[aria-label="Name of Family"]');
@@ -1121,16 +1144,19 @@ async function setTime(page, hour, minute, ampm) {
     assert.ok(!service.data.categories.some((c) => c.name === 'Home'));
   });
   await step('export button asks the app to export', async () => {
+    await settingsPage(page, 'data');
     await page.click('.settings-section button:text-is("Export Data…")');
     await page.waitForTimeout(150);
     assert.deepEqual(await page.evaluate(() => window.__exports), ['export']);
   });
   await step('the "Send a Test Notification" button asks the app to send one', async () => {
+    await settingsPage(page, 'reminders');
     await page.click('button:text-is("Send a Test Notification")');
     await page.waitForSelector('.toast:has-text("Test notification sent")');
     assert.deepEqual(await page.evaluate(() => window.__exports), ['export', 'test-notification']);
   });
   await step('full-screen reminder settings: colors, sizes, switches and looks are saved and the preview follows', async () => {
+    await settingsPage(page, 'fullscreen');
     const preview = (fn, arg) => page.$eval('.alert-preview', fn, arg);
     const setColor = (label, value) => page.$eval(`input[aria-label="${label}"]`, (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, value);
     const setSlider = (label, value) => page.$eval(`input[aria-label="${label}"]`, (el, v) => {
@@ -1183,10 +1209,6 @@ async function setTime(page, hour, minute, ampm) {
     const hc = service.getSettings().alertAppearance;
     assert.deepEqual([hc.backgroundColor, hc.name.uppercase, hc.name.size, hc.notes.show, hc.show.zone], ['#000000', true, 96, true, true]);
 
-    assert.equal(await page.$$eval('input.onoff', (els) => els.length), 11, 'every single yes/no setting is the same on/off switch');
-    assert.equal(await page.$$eval('.settings-nav-btn', (els) => els.length), await page.$$eval('.settings-section', (els) => els.length), 'the index has one button for each section');
-    await page.click('.settings-nav-btn:text-is("Data")');
-    await page.waitForFunction(() => document.querySelector('#settings-9').getBoundingClientRect().top < window.innerHeight - 100);
     assert.equal(await page.textContent('label.onoff-row:has-text("Full-Screen Reminders") .onoff-state'), 'On');
     await page.click('label:has-text("Full-Screen Reminders") input');
     assert.equal(await page.textContent('label.onoff-row:has-text("Full-Screen Reminders") .onoff-state'), 'Off');
@@ -1750,6 +1772,7 @@ async function setTime(page, hour, minute, ampm) {
     const p = a.page;
     await p.click('#menu-btn');
     await p.click('button:has-text("Settings")');
+    await settingsPage(p, 'days');
     await p.waitForSelector('input[aria-label="Late After, Hours"]');
     assert.equal(await p.inputValue('input[aria-label="Late After, Hours"]'), '1');
     assert.equal(await p.inputValue('input[aria-label="Late After, Minutes"]'), '0');
@@ -1813,33 +1836,37 @@ async function setTime(page, hour, minute, ampm) {
     await a.browser.close();
   });
 
-  await step('Settings: the top bar and the section index stay whole and in place from the top of the page to the bottom', async () => {
+  await step('Settings: the list of pages stays whole and in place while a long page scrolls; on a narrow window it stands above the page', async () => {
     const svc = createService();
     exampleSeed(svc);
     const a = await openApp({ playwright, service: svc, executablePath, width: 1100, height: 700 });
     const p = a.page;
     await p.click('#menu-btn');
     await p.click('button:has-text("Settings")');
-    await p.waitForSelector('.settings-nav');
+    await settingsPage(p, 'fullscreen');
     const measure = () => p.evaluate(() => {
-      const r = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), height: Math.round(b.height) }; };
-      return { bar: r('.topbar'), nav: r('.settings-nav'), y: Math.round(window.scrollY) };
+      const r = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right) }; };
+      return { bar: r('.topbar'), nav: r('.settings-nav'), page: r('.settings-page'), y: Math.round(window.scrollY) };
     });
-    // Scroll in steps, all the way down, checking every time.
     let last = -1;
     for (let i = 0; i < 40; i++) {
       const m = await measure();
       assert.equal(m.bar.top, 32, `the top bar stays right under the title bar (scrolled ${m.y}px)`);
-      assert.ok(m.nav.top >= m.bar.bottom, `the section index is never behind the top bar (scrolled ${m.y}px)`);
-      if (m.y > 300) assert.equal(m.nav.top, m.bar.bottom, `the section index sits directly under the top bar (scrolled ${m.y}px)`);
-      assert.ok(m.nav.height >= 44, `the section index keeps its full height (scrolled ${m.y}px)`);
+      assert.ok(m.nav.top >= m.bar.bottom && m.nav.bottom <= 700, `the whole list is on the screen, under the top bar (scrolled ${m.y}px)`);
+      assert.ok(m.page.left >= m.nav.right, 'the page is beside the list');
       if (m.y === last) break;
       last = m.y;
-      await p.mouse.move(600, 400);
+      await p.mouse.move(700, 400);
       await p.mouse.wheel(0, 500);
       await p.waitForTimeout(80);
     }
-    assert.ok(last > 1500, `the page really was scrolled a long way (${last}px)`);
+    assert.ok(last > 700, `the page really was scrolled a long way (${last}px)`);
+    await settingsPage(p, 'data');
+    assert.equal(await p.evaluate(() => window.scrollY), 0, 'another page begins at its top');
+    await p.setViewportSize({ width: 760, height: 700 });
+    const narrow = await measure();
+    assert.ok(narrow.page.top >= narrow.nav.bottom, 'above the page on a narrow window');
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
     assert.deepEqual(realErrors(a.errors), []);
     await a.browser.close();
   });
@@ -1880,6 +1907,7 @@ async function setTime(page, hour, minute, ampm) {
     // switch some on
     await p.click('#menu-btn');
     await p.click('button:has-text("Settings")');
+    await settingsPage(p, 'days');
     await p.waitForSelector('#info-all');
     assert.equal(await p.$$eval('.info-item input', (els) => els.length), 14, 'one switch for each detail');
     assert.ok(await p.$('.daily-preview .task'), 'the preview shows a task row');
@@ -1929,6 +1957,7 @@ async function setTime(page, hour, minute, ampm) {
     const p = ar.page;
     await p.click('#menu-btn');
     await p.click('button:has-text("Settings")');
+    await settingsPage(p, 'general');
     await p.waitForSelector('.lang-switch');
     await p.click('.lang-switch button:text-is("العربية")');
     await p.waitForFunction(() => document.documentElement.dir === 'rtl');
@@ -1992,6 +2021,7 @@ async function setTime(page, hour, minute, ampm) {
     const fresh = createService({ firstRun: true });
     const first = await openApp({ playwright, service: fresh, executablePath, width: 1000, height: 800 });
     await first.page.waitForSelector('.welcome');
+    assert.deepEqual(await first.page.evaluate(() => { const b = document.querySelector('.welcome').getBoundingClientRect(); return [b.left, b.top, b.width === document.documentElement.clientWidth, b.height === window.innerHeight]; }), [0, 0, true, true], 'it covers the whole window');
     assert.match(await first.page.textContent('.welcome'), /Make every waqt count, wisely\./);
     assert.equal(await first.page.inputValue('#welcome-city'), 'Cairo');
     // it is a real dialog: the app behind it cannot be reached
@@ -2062,6 +2092,7 @@ async function setTime(page, hour, minute, ampm) {
     const p = a.page;
     await p.click('#menu-btn');
     await p.click('button:has-text("Settings")');
+    await settingsPage(p, 'updates');
     await p.waitForSelector('#open-logs');
     await p.click('#open-logs');
     await p.waitForFunction(() => (window.__calls || []).includes('openLogsFolder'));
@@ -2075,6 +2106,7 @@ async function setTime(page, hour, minute, ampm) {
     const p = m.page;
     await p.click('#menu-btn');
     await p.click('.drawer-item:has-text("Settings")');
+    await settingsPage(p, 'updates');
     await p.waitForSelector('#update-check');
     assert.equal(service.getSettings().autoUpdateCheck, false);
     const state = (extra) => ({ status: 'idle', version: '9.0.0', notes: '', percent: 0, problem: '', ...extra });
@@ -2103,6 +2135,7 @@ async function setTime(page, hour, minute, ampm) {
     // Leaving the page and coming back keeps the update that is ready
     await p.evaluate(() => WW.showDaily());
     await p.waitForSelector('.zone');
+    await p.evaluate(() => { WW.state.settingsPage = 'data'; });
     await p.evaluate(() => window.__handlers['show-settings']());
     await p.waitForSelector('#update-install');
     await p.waitForFunction(() => { const r = document.querySelector('#update-box').getBoundingClientRect(); return r.top > 0 && r.bottom < window.innerHeight; }); // the notification leads to the update itself
@@ -2128,6 +2161,7 @@ async function setTime(page, hour, minute, ampm) {
     const p = a.page;
     await p.click('#menu-btn');
     await p.click('button:has-text("Settings")');
+    await settingsPage(p, 'general');
     await p.waitForSelector('#tray-icon');
     assert.equal(await p.inputValue('#tray-icon'), 'normal');
     assert.deepEqual(await p.$$eval('#tray-icon option', (o) => o.map((x) => x.textContent)), ['Normal Icon', 'Monochrome Icon']);
@@ -2138,6 +2172,130 @@ async function setTime(page, hour, minute, ampm) {
     await a.browser.close();
   });
 
+  await step('Settings: Themes: a click changes the whole app at once and is saved; Breeze brings the original back', async () => {
+    const service = createService();
+    exampleSeed(service);
+    const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900 });
+    const p = a.page;
+    const font = () => p.evaluate(() => getComputedStyle(document.body).fontFamily);
+    const before = await font();
+    assert.equal(await p.isVisible('#top-nav'), false, 'Breeze has the menu button only');
+    await p.click('#menu-btn');
+    await p.click('.drawer-item:has-text("Settings")');
+    await settingsPage(p, 'themes');
+    assert.deepEqual(await p.$$eval('.theme-card', (els) => els.map((e) => [e.dataset.look, e.getAttribute('aria-pressed'), Boolean(e.querySelector('svg'))])), [['breeze', 'true', true], ['sky', 'false', true]]);
+    await shot(p, 'settings-themes');
+    await p.click('.theme-card[data-look="sky"]');
+    await p.waitForSelector('.theme-card[data-look="sky"][aria-pressed="true"]');
+    assert.equal(service.getSettings().look, 'sky');
+    assert.equal(await p.evaluate(() => document.activeElement.dataset.look), 'sky', 'the keyboard stays on the card');
+    assert.match(await font(), /^"?Alexandria/);
+    await p.waitForFunction(() => /^[1-5]$/.test(document.documentElement.dataset.sky));
+    assert.ok((await p.evaluate(() => window.__sky)).length > 0, 'the title bar is told the zone');
+    assert.deepEqual(await p.$$eval('.top-nav-item', (els) => els.map((e) => [e.textContent, e.getAttribute('aria-current')])),
+      [['Daily View', null], ['Free To-Do List', null], ['Routines', null], ['Statistics', null], ['Prayer Times & Zones', null], ['Settings', 'page']]);
+    // the full-screen reminder follows until it has a look of its own
+    await settingsPage(p, 'fullscreen');
+    assert.equal(await p.locator('.alert-preview .alert-frame.scene-sky').count(), 1);
+    assert.equal(await p.isVisible('#alert-theme-note'), true);
+    await p.$eval('input[aria-label="Background Color"]', (el) => { el.value = '#336699'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await p.waitForFunction(() => !document.querySelector('.alert-preview .scene-sky'));
+    assert.equal(await p.isVisible('#alert-theme-note'), false);
+    // a new window starts with it
+    await p.reload();
+    await p.waitForSelector('.sky-hero');
+    await p.click('.top-nav-item[data-view="settings"]');
+    await settingsPage(p, 'themes');
+    await p.click('.theme-card[data-look="breeze"]');
+    await p.waitForSelector('.theme-card[data-look="breeze"][aria-pressed="true"]');
+    assert.equal(await font(), before);
+    assert.equal(await p.isVisible('#top-nav'), false);
+    assert.deepEqual(await p.evaluate(() => [document.documentElement.dataset.look, document.documentElement.dataset.sky]), [undefined, undefined]);
+    await p.evaluate(() => WW.showDaily());
+    await p.waitForSelector('.hero');
+    assert.deepEqual(realErrors(a.errors), []);
+    await a.browser.close();
+  });
+
+  await step('Sky: Daily View: the line of the day, the zone happening now, the other zones as lines that open, and a task for one zone', async () => {
+    const { at } = require('./ui-harness');
+    const service = createService({ now: at('2026-10-04', '15:40') });
+    exampleSeed(service);
+    service.saveSettings({ look: 'sky' });
+    const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900 });
+    const p = a.page;
+    await p.waitForSelector('.sky-hero');
+    assert.equal(await p.textContent('h1'), '2h 20m until Maghrib');
+    assert.match(await p.textContent('.sky-hero'), /Sunday, October 4, 2026[\s\S]*1448[\s\S]*Planning Day: Oct 4 → Oct 5[\s\S]*1 of 8 done/);
+    assert.deepEqual(await p.$$eval('.sky-label', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' '))), ['Fajr 5:05 AM', 'Dhuhr 11:48 AM', 'Asr 3:14 PM', 'Maghrib 6:00 PM', 'Isha 7:20 PM']);
+    assert.equal(await p.locator('.sky-sun').count(), 1);
+    assert.equal(await p.evaluate(() => window.scrollY), 0, 'the page begins with now');
+    assert.equal(await p.$$eval('.zone', (els) => els.length), 5, 'all five zones');
+    assert.match(await p.textContent('.zone.current'), /Asr → Maghrib[\s\S]*NOW[\s\S]*Read Quran/);
+    await shot(p, 'sky-daily');
+    // a zone opens under its line, and a task in it can be ticked
+    assert.match(await p.textContent('.zone.z1 .sky-row'), /1 conflict[\s\S]*4 not done/);
+    await p.focus('.zone.z1 .sky-row');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('.zone.z1.open .task');
+    assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-expanded')), 'true', 'the keyboard stays on the line');
+    await p.locator('.zone.z1 .task:has-text("Study SQL") .check').click();
+    await p.waitForFunction(() => /3 not done/.test(document.querySelector('.zone.z1').textContent));
+    assert.equal(await p.locator('.zone.z1.open').count(), 1, 'it stays open after a tick');
+    // a task for one zone falls in that zone, and the window says so
+    await p.locator('.zone.z4 .sky-row').click();
+    await p.click('.zone.z4 .sky-add');
+    await p.waitForSelector('.sky-dialog');
+    await p.waitForFunction(() => /Falls in Maghrib → Isha, 6:00 PM – 7:20 PM/.test(document.querySelector('.sky-form-note').textContent));
+    assert.equal(await p.getAttribute('.sky-dialog .dialog-header', 'data-sky'), '4');
+    await shot(p, 'sky-form');
+    await p.fill('#f-title', 'Call home');
+    await p.click('.dialog-footer .btn.primary');
+    await p.waitForFunction(() => /Call home/.test(document.querySelector('.zone.z4').textContent));
+    await p.click('.zone.current .sky-add');
+    await p.waitForFunction(() => /Falls in Asr → Maghrib/.test((document.querySelector('.sky-form-note') || {}).textContent));
+    await p.waitForFunction(() => /3:44 PM|3:4[0-9] PM/.test(document.querySelector('.dialog').textContent)); // soon from now, not at the start of the zone
+    await p.keyboard.press('Escape');
+    // another day has no "now"
+    await p.click('button[aria-label="Next Day"]');
+    await p.waitForFunction(() => /October 5/.test(document.querySelector('h1').textContent));
+    assert.equal(await p.locator('.sky-sun, .sky-moon, .zone.current').count(), 0);
+    assert.equal(await p.$$eval('.zone', (els) => els.length), 5);
+    assert.deepEqual(realErrors(a.errors), []);
+    await a.browser.close();
+  });
+
+  await step('Sky: every page, English and Arabic, light and dark, wide and narrow: nothing runs off the screen or over its neighbour', async () => {
+    const { at } = require('./ui-harness');
+    for (const [language, theme, now, width] of [['en', 'light', '12:40', 1280], ['ar', 'dark', '21:10', 1280], ['ar', 'light', '06:10', 760], ['en', 'dark', '18:20', 1201]]) {
+      const service = createService({ now: at('2026-10-04', now) });
+      exampleSeed(service);
+      service.saveFreeTask({ form: { title: 'A task with no time', notes: '', priority: 'Medium', categoryId: null, durationMinutes: null } });
+      service.saveSettings({ look: 'sky', language, theme });
+      const a = await openApp({ playwright, service, executablePath, width, height: 900, colorScheme: theme });
+      const p = a.page;
+      const name = `${language}-${theme}-${width}`;
+      for (const view of ['showDaily', 'showFree', 'showRoutines', 'showStats', 'showPrayers', 'showSettings']) {
+        await p.evaluate((v) => WW[v](), view);
+        await p.waitForSelector({ showDaily: '.sky-columns', showFree: '.free-add', showRoutines: '#view h1', showStats: '.sky-suns', showPrayers: '.stats-grid', showSettings: '.theme-cards' }[view]);
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${name} ${view}: no sideways scrolling`);
+        assert.equal(await p.isVisible('#top-nav'), width > 1200, `${name}: the row of pages`);
+        assert.equal(await p.isVisible('#menu-btn'), width <= 1200, `${name}: or the menu button`);
+        const over = await p.evaluate(() => { // the pieces of the head of the page do not cover each other
+          const boxes = [...document.querySelectorAll('.topbar-left, .topbar-right, #view h1, .day-sub, .sky-facts, .week-strip, .sky-days .day-actions, .stats-actions')].filter((e) => e.offsetParent).map((e) => [e.className || e.tagName, e.getBoundingClientRect()]);
+          return boxes.flatMap(([n, x], i) => boxes.slice(i + 1).filter(([, y]) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1).map(([m]) => `${n} / ${m}`));
+        });
+        assert.deepEqual(over, [], `${name} ${view}`);
+      }
+      if (language === 'ar') assert.equal(/[٠-٩]/.test(await p.textContent('body')), false);
+      await p.click('#add-btn');
+      await p.waitForSelector('.sky-dialog .sky-sun, .sky-dialog .sky-moon');
+      assert.ok(await p.evaluate(() => document.querySelector('.sky-form-note').getBoundingClientRect().bottom <= document.querySelector('.sky-form .sky-line').getBoundingClientRect().bottom - 80), `${name}: the sentence is above the hills`);
+      assert.deepEqual(realErrors(a.errors), [], name);
+      await a.browser.close();
+    }
+  });
+
   await step('Settings: the two scroll bar switches show and hide their own bars only, and scrolling always works', async () => {
     const service = createService();
     const a = await openApp({ playwright, service, executablePath, height: 520 });
@@ -2146,6 +2304,7 @@ async function setTime(page, hour, minute, ampm) {
     assert.deepEqual(await bars(), ['none', 'none'], 'both are hidden at first');
     await p.click('#menu-btn');
     await p.click('button:has-text("Settings")');
+    await settingsPage(p, 'general');
     const flip = (label) => p.locator(`input[aria-label="${label}"]`).click();
     await flip('Show the scroll bar of the main window');
     await p.waitForFunction(() => document.documentElement.hasAttribute('data-page-scrollbar'));

@@ -1,6 +1,6 @@
 'use strict';
 
-// Settings -> Application -> Updates: the button that asks for a newer version, what was found, the download and the install.
+// Settings -> Updates: the button that asks for a newer version, what was found, the download and the install.
 // The steps are in src/main/updater.js; here only its state is shown.
 
 (function () {

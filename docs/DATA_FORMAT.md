@@ -117,6 +117,7 @@ The Free To-Do list holds tasks that have no time yet. It has no reminders, no z
 - Each task's `reminders` object may contain `"fullScreen": true` (missing means off). Single-occurrence edits in
   `overrides` can carry their own `reminders`, so one day can differ.
 - `settings.autoUpdateCheck` (default `false`): ask GitHub once a day for a newer version. Importing or restoring a backup never changes it: it stays as this computer has it. The time of the last check is in `update.json` in the data folder (`{ "checkedAt": milliseconds }`), not in the export file.
+- `settings.look` (`"breeze"` or `"sky"`, default `"breeze"`): the theme. `settings.theme` (`"system"`, `"light"` or `"dark"`) is light or dark. A file without `look`, or with an unknown one, gets `"breeze"`.
 - `settings` contains `trayIcon` (`"normal"` or `"monochrome"`, default `"normal"`: the icon near the clock; a file without it gets `"normal"`), `fullScreenAlerts`, `fullScreenDefaultForNewTasks`, `alertScreens` (`"all"` or `"main"`) and
   `alertAppearance` (colors as `#rrggbb`, `fontFamily`, `alignment`, and the groups `name`, `notes` and `show`).
   Missing or invalid values are replaced by the defaults when a backup is imported.

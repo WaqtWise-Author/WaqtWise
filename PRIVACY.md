@@ -4,7 +4,7 @@
 
 - **Program privacy statement.** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 - **No network, except for updates you ask for.** Prayer times are calculated on your computer. The app connects to the
-  internet only when you press **Check for Updates** or **Download the Update** (Settings → Application), or once a day if
+  internet only when you press **Check for Updates** or **Download the Update** (Settings → Updates), or once a day if
   you switch on **Check once a day** there. That switch is off at first. The app then asks GitHub for the newest release of this project and,
   when you say so, downloads its installer. GitHub sees this like any visit to its website (your IP address, and that it
   is an update check). Nothing about you, your tasks or your settings is sent, and no number that identifies your computer.

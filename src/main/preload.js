@@ -5,7 +5,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-// The saved theme and language, passed by the main process when it makes the window (webPreferences.additionalArguments),
+// The saved theme, light or dark, language and the zone of the day, passed by the main process when it makes the window (webPreferences.additionalArguments),
 // so the splash can be drawn in them from its first frame (1.7.1). Anything unexpected is ignored.
 function bootInfo() {
   const read = (name, allowed) => {
@@ -13,7 +13,7 @@ function bootInfo() {
     const value = found ? found.slice(name.length + 6) : '';
     return allowed.test(value) ? value : '';
   };
-  return { theme: read('theme', /^(light|dark|system)$/), language: read('lang', /^[a-z]{2}$/) };
+  return { theme: read('theme', /^(light|dark|system)$/), language: read('lang', /^[a-z]{2}$/), look: read('look', /^[a-z]{2,20}$/), zone: read('zone', /^[1-5]$/) };
 }
 
 const EVENTS = ['data-changed', 'missed', 'open-task', 'show-daily', 'show-routines', 'show-settings', 'pause-changed', 'update-changed'];
@@ -35,7 +35,7 @@ contextBridge.exposeInMainWorld('api', {
   removeCustomSound: (id) => ipcRenderer.invoke('remove-custom-sound', String(id)),
   getCustomSoundData: (id) => ipcRenderer.invoke('custom-sound-data', String(id)),
   openLogsFolder: () => ipcRenderer.invoke('open-logs-folder'),
-  // Updates (Settings -> Application): each step is a button of its own; every answer is the state (see src/main/updater.js).
+  // Updates (Settings -> Updates): each step is a button of its own; every answer is the state (see src/main/updater.js).
   getUpdateState: () => ipcRenderer.invoke('update-state'),
   checkForUpdates: () => ipcRenderer.invoke('update-check'),
   downloadUpdate: () => ipcRenderer.invoke('update-download'),
@@ -44,6 +44,8 @@ contextBridge.exposeInMainWorld('api', {
   resumePause: (kind) => ipcRenderer.invoke('resume-pause', kind),
   // How many dialogs are open: the main process darkens the window buttons like the page behind them.
   pageDimmed: (dialogs) => ipcRenderer.send('page-dimmed', Number(dialogs)),
+  // The zone whose sky is on the page (Sky theme): the title bar takes the color at its top.
+  skyZone: (zone) => ipcRenderer.send('sky-zone', Number(zone)),
   on: (channel, callback) => {
     if (!EVENTS.includes(channel)) return;
     ipcRenderer.on(channel, (event, payload) => callback(payload));

@@ -1,6 +1,6 @@
 'use strict';
 
-// The update check (Settings -> Application). A stand-in replaces the update library: nothing here uses the network.
+// The update check (Settings -> Updates). A stand-in replaces the update library: nothing here uses the network.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

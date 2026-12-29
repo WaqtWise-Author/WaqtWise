@@ -87,6 +87,7 @@
     const choices = await WW.call('getReferenceChoices', { taskId: options.taskId || null });
 
     const dlg = WW.openDialog({ title: isEdit ? T('Edit Task') : T('New Task'), wide: true });
+    const drawHead = WW.layout('formHead') ? WW.layout('formHead')(dlg) : null; // the theme's own top of the window, if it has one
     const errorsBox = WW.errorBox();
     const startBox = h('div');
     const startReadout = h('div', { class: 'readout' });
@@ -129,6 +130,7 @@
         placementNote.hidden = true;
       }
 
+      if (drawHead) drawHead(p.placement || null);
       const messages = p.errors.slice();
       showErrors(messages);
       renderRuleSummary(p.rule);

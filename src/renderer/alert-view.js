@@ -71,6 +71,7 @@
     const frame = h('div', { class: 'alert-frame' });
     const bg = state.background && state.background.url ? state.background : null;
     if (bg) backdrop(frame, bg, Boolean(state.fadePicture));
+    else if (a.scene) frame.classList.add(`scene-${a.scene}`); // the theme's picture, drawn by its style sheet
     const stage = h('div', { class: 'alert-stage', role: 'alertdialog', 'aria-modal': handlers ? 'true' : undefined, // the preview in Settings is not modal
       'aria-label': T('Reminder: {title}', { title: item.title }) });
     applyAppearance(stage, a);

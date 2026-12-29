@@ -1,6 +1,6 @@
 'use strict';
 
-// Scroll bars are hidden unless they are switched on (Settings -> Application), and the ones on screen darken with the page
+// Scroll bars are hidden unless they are switched on (Settings -> General), and the ones on screen darken with the page
 // while a dialog is open.
 
 const test = require('node:test');

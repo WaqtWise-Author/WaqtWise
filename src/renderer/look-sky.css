@@ -1,0 +1,283 @@
+/* WaqtWise - the Sky theme (Settings, Themes). Everything here is under :root[data-look='sky'] except the full-screen reminder at the end.
+   The attribute is written twice so these rules win over the light and dark rules of styles.css. The parts that Sky arranges in its own way
+   are made in look-sky.js. light-dark(a, b) = a in light, b in dark. */
+
+/* Alexandria (SIL Open Font License, see fonts-sky/LICENSE-Alexandria.txt): English and Arabic letters, one file for all weights. */
+@font-face { font-family: 'Alexandria'; font-weight: 100 900; font-style: normal; font-display: swap; src: url('fonts-sky/alexandria-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Alexandria'; font-weight: 100 900; font-style: normal; font-display: swap; src: url('fonts-sky/alexandria-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Alexandria'; font-weight: 100 900; font-style: normal; font-display: swap; src: url('fonts-sky/alexandria-arabic.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFE; }
+
+:root[data-look='sky'][data-look] {
+  --font: 'Alexandria', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --bg: light-dark(#ffffff, #101a33);
+  --surface: light-dark(#ffffff, #18233f);
+  --surface-2: light-dark(#eef1f9, #223052);
+  --chip: light-dark(#f1f3fa, #1b2849);
+  --text: light-dark(#1c2547, #eef2ff);
+  --text-soft: light-dark(#5b668c, #a9b5d6);
+  --border: light-dark(#dfe3f0, #2a3860);
+  --accent: light-dark(#1c2547, #ffc36b);
+  --accent-text: light-dark(#ffffff, #2b1700);
+  --gold: light-dark(#b14514, #ffb07f);
+  --danger: light-dark(#b3361f, #ff9b8c);
+  --danger-bg: light-dark(#fdeeea, #3b2433);
+  --warn: light-dark(#8a5a00, #f0b84a);
+  --warn-bg: light-dark(#fff3d9, #3a3020);
+  --ok: light-dark(#23775a, #6fd6ae);
+  --ok-on: light-dark(#ffffff, #0a2a20);
+  --shadow: 0 10px 36px light-dark(rgba(28, 37, 71, 0.18), rgba(0, 0, 0, 0.5));
+  --scrim: rgba(12, 18, 44, 0.5);
+  --heat-empty: light-dark(#eef1f8, #1b2849);
+  --r-card: 26px; --r-ctl-lg: 99px; --r-ctl: 14px; --r-sm: 12px;
+  --gut: clamp(16px, 3vw, 56px);
+  --switch: light-dark(#c4551f, #ffa45c);
+  --chart: light-dark(#2b6ea6, #82b9ea);
+
+  /* the sky of the hour: zone 2 until the zone is known */
+  &, & [data-sky='2'], &[data-sky='2'] { --sky-top: light-dark(#1f6aa8, #195487); --sky-mid: light-dark(#5a9dca, #437ca3); --sky-end: light-dark(#a9d6ea, #81a5b9); --hill-1: light-dark(#5f9fa8, #437884); --hill-2: light-dark(#2f6f7c, #20505c); }
+  &[data-sky='1'], & [data-sky='1'] { --sky-top: light-dark(#2f6f9f, #255780); --sky-mid: light-dark(#86b0c8, #63859b); --sky-end: light-dark(#f7d9c4, #bba79c); --hill-1: light-dark(#6f93ad, #4f6c87); --hill-2: light-dark(#3f6680, #2b4a62); }
+  &[data-sky='3'], & [data-sky='3'] { --sky-top: light-dark(#3a67a8, #2e5187); --sky-mid: light-dark(#66628f, #4f4e74); --sky-end: light-dark(#eda670, #b4815d); --hill-1: light-dark(#9c5a55, #74434a); --hill-2: light-dark(#5b3350, #432742); }
+  &[data-sky='4'], & [data-sky='4'] { --sky-top: light-dark(#5b4a8c, #463c72); --sky-mid: light-dark(#8d5785, #6b456a); --sky-end: light-dark(#f0876a, #b66959); --hill-1: light-dark(#7a3f68, #5a3054); --hill-2: light-dark(#3a2350, #2b1b42); }
+  &[data-sky='5'], & [data-sky='5'] { --sky-top: light-dark(#0d1636, #0c1532); --sky-mid: light-dark(#1c2a58, #17224a); --sky-end: light-dark(#34457f, #293868); --hill-1: light-dark(#1d2a58, #18234c); --hill-2: light-dark(#121b3d, #0f1736); }
+
+  & .z1 { --zf: light-dark(#37749b, #8cc0e0); --zon: light-dark(#ffffff, #101a33); --orb-1: #2f6f9f; --orb-2: #f7d9c4; --orb-h: #3f6680; --orb-x: 26%; --orb-y: 52%; }
+  & .z2 { --zf: light-dark(#247a88, #7fd0d8); --zon: light-dark(#ffffff, #101a33); --orb-1: #3f8fd0; --orb-2: #bfe3f2; --orb-h: #2f6f7c; --orb-x: 50%; --orb-y: 24%; }
+  & .z3 { --zf: light-dark(#a9553f, #f0a07f); --zon: light-dark(#ffffff, #2b1700); --orb-1: #3a67a8; --orb-2: #eda670; --orb-h: #5b3350; --orb-x: 70%; --orb-y: 44%; }
+  & .z4 { --zf: light-dark(#7d4a86, #c79adf); --zon: light-dark(#ffffff, #101a33); --orb-1: #5b4a8c; --orb-2: #f0876a; --orb-h: #3a2350; --orb-x: 76%; --orb-y: 66%; }
+  & .z5 { --zf: light-dark(#34457f, #93a5e6); --zon: light-dark(#ffffff, #101a33); --orb-1: #0d1636; --orb-2: #34457f; --orb-h: #121b3d; --orb-x: 64%; --orb-y: 30%; }
+
+  /* ---- The top of the window and the row of pages ---- */
+  & .titlebar, & .topbar { background: var(--sky-top); color: #fff; }
+  & .topbar { flex-wrap: nowrap; }
+  & .topbar-left { flex: 1; min-width: 0; }
+  & .topbar .icon-btn { border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.16); color: #fff; }
+  & .topbar .icon-btn:hover { background: rgba(255, 255, 255, 0.28); }
+  & :is(.topbar, .sky-hero, .day-head, .back-link) :focus-visible, & .back-link:focus-visible { outline-color: #fff; }
+  & .popover { color: var(--text); }
+  & #bell-btn.bell-empty { opacity: 0.8; }
+  & #add-btn { background: #ffcf6e; border-color: #ffcf6e; color: #2b1700; font-weight: 600; white-space: nowrap; }
+  & .top-nav:not([hidden]) { display: flex; gap: 4px; min-width: 0; }
+  & .top-nav-item { min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: transparent; color: #fff; font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; cursor: pointer; }
+  & .top-nav-item:hover { background: rgba(255, 255, 255, 0.16); }
+  & .top-nav-item.on { background: #fff; color: #1c2547; font-weight: 600; }
+  @media (min-width: 1201px) { & #menu-btn { display: none; } }
+  @media (max-width: 1200px) { & .top-nav:not([hidden]) { display: none; } }
+
+  /* ---- The sky picture ---- */
+  & .sky-hero, & .day-head { position: relative; isolation: isolate; color: #fff; margin: -6px calc(-1 * var(--gut)) 34px; background: linear-gradient(var(--sky-top), var(--sky-mid) 60%, var(--sky-end)); }
+  & .sky-hero { min-height: 400px; padding-bottom: 216px; overflow: hidden; }
+  & .sky-scene { position: absolute; inset: auto 0 0; z-index: -1; } /* it stands at the bottom, so a taller head never covers the line of the day */
+  & .sky-hills { position: absolute; inset: auto 0 0; width: 100%; display: block; }
+  & .hill-1 { fill: var(--hill-1); }
+  & .hill-2 { fill: var(--hill-2); }
+  & .sky-track { position: absolute; inset: 0 calc(var(--gut) + 8px); }
+  & .sky-line { position: absolute; inset: 0; width: 100%; }
+  & .sky-line path { fill: none; stroke: #fff; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  & .sky-line .ahead { stroke-width: 2; stroke-opacity: 0.6; stroke-dasharray: 1 7; }
+  & .sky-line .behind { stroke-width: 3; }
+  &[dir='rtl'] .sky-line { transform: scaleX(-1); }
+  & :is(.sky-dot, .sky-sun, .sky-moon, .sky-glow) { position: absolute; width: var(--d); height: var(--d); margin-block-start: calc(var(--d) / -2); margin-inline-start: calc(var(--d) / -2); border-radius: 50%; }
+  & .sky-dot { --d: 10px; background: #fff; }
+  & .sky-sun { --d: 36px; background: #fff6d8; box-shadow: 0 0 0 3px #ffd98a; }
+  & .sky-moon { --d: 34px; background: radial-gradient(circle at 68% 34%, transparent 13px, #f3f5ff 14px); }
+  & .sky-glow { --d: 170px; background: radial-gradient(circle, rgba(255, 243, 207, 0.9), rgba(255, 226, 160, 0) 70%); }
+  & .sky-label { position: absolute; display: flex; flex-direction: column; font-size: var(--fs-sm); line-height: 1.35; white-space: nowrap; padding: 3px 10px; border-radius: 12px; background: color-mix(in srgb, var(--sky-top) 62%, transparent); }
+  & .sky-label b { font-weight: 600; }
+  & .sky-label.at-1 { margin: 16px -12px 0; }
+  & .sky-label.at-2 { margin-block-start: 14px; transform: translateX(-50%); }
+  & .sky-label.at-3 { margin-block-start: -62px; margin-inline-start: 10px; }
+  & .sky-label.at-4 { margin-block-start: 14px; transform: translateX(-100%); }
+  & .sky-label.at-5 { margin-block-start: -52px; margin-inline-start: 10px; }
+  &[dir='rtl'] .sky-label.at-2 { transform: translateX(50%); }
+  &[dir='rtl'] .sky-label.at-4 { transform: translateX(100%); }
+  & .sky-stars { display: none; }
+  &[data-sky='5'] .sky-stars, & [data-sky='5'] .sky-stars {
+    display: block; position: absolute; inset: 0; opacity: 0.85;
+    background-image: radial-gradient(1.4px 1.4px at 24px 40px, #fff, transparent), radial-gradient(1px 1px at 118px 92px, #fff, transparent), radial-gradient(1.8px 1.8px at 210px 26px, #dfe6ff, transparent), radial-gradient(1px 1px at 290px 130px, #fff, transparent), radial-gradient(1.4px 1.4px at 352px 66px, #fff, transparent), radial-gradient(1px 1px at 70px 168px, #dfe6ff, transparent), radial-gradient(1.2px 1.2px at 180px 190px, #fff, transparent);
+    background-size: 390px 210px;
+  }
+
+  /* ---- Daily View ---- */
+  & .sky-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 32px; padding: 10px var(--gut) 0; }
+  & .sky-top .day-info { flex: 1 1 380px; }
+  & .day-title { font-weight: 600; font-size: clamp(28px, 3.4vw, 44px); letter-spacing: -0.02em; line-height: 1.12; }
+  & .day-sub { color: #fff; font-size: var(--fs-md); display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; }
+  & .day-sub .hijri { margin: 0; }
+  & .sky-facts { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; font-size: var(--fs-sm); max-width: 60ch; }
+  & .sky-facts b { font-weight: 600; }
+  & .plain { unicode-bidi: plaintext; }
+  & .sky-days { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  & :is(.sky-hero, .day-head) .icon-btn { border-radius: 50%; }
+  & .sky-days .day-actions :is(.btn, input[type='date']) { height: 38px; min-height: 0; padding: 0 16px; font-size: var(--fs-sm); }
+  & .sky-hero :is(.btn, input[type='date'], .icon-btn), & .day-head :is(.btn, input[type='date'], .icon-btn) { border: 0; background: rgba(16, 26, 60, 0.34); color: #fff; }
+  & :is(.sky-hero, .day-head) :is(.btn, .icon-btn):hover:not(:disabled) { background: rgba(16, 26, 60, 0.5); }
+  & :is(.sky-hero, .day-head) input[type='date'] { color-scheme: dark; }
+  & .week-chips { gap: 6px; }
+  & .day-chip { width: 62px; height: 68px; border: 0; border-radius: 20px; background: rgba(255, 255, 255, 0.16); color: #fff; }
+  & .day-chip:hover { background: rgba(255, 255, 255, 0.28); }
+  & .day-chip.today { border: 2px solid #fff; }
+  & .day-chip .day-chip-wd, & .day-chip.today .day-chip-wd { color: inherit; letter-spacing: 0; font-weight: 500; }
+  & .day-chip-n { font-size: 19px; font-weight: 600; }
+  & .day-chip.on, & .day-chip.on:hover { background: #fff; color: #1c2547; }
+  & .day-chip-fade { background: #fff; }
+  & .day-chip-track { background: rgba(255, 255, 255, 0.3); margin-top: 3px; }
+  & .day-chip-fill { background: #ffcf6e; }
+  & .day-chip.on .day-chip-track { background: #dfe3f0; }
+  & .day-chip.on .day-chip-fill { background: #c4551f; }
+
+  & .sky-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px 56px; align-items: start; }
+  @media (max-width: 960px) { & .sky-columns { grid-template-columns: minmax(0, 1fr); } }
+  & .sky-h2, & .sky-zone-head .zone-name { margin: 0; font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; }
+  & .sky-h2 { margin-bottom: 4px; }
+  & .zone { background: none; border: 0; border-radius: 0; overflow: visible; }
+  & .sky-zone-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  & .sky-zone-head .zone-range { margin-inline-start: auto; font-weight: 500; color: var(--text-soft); }
+  & .band-chip { letter-spacing: 0; font-weight: 600; }
+  & .band-chip.now-chip { background: light-dark(#fff0e6, #3b2a2a); color: var(--gold); }
+  & .notdone-chip { background: var(--danger-bg); color: var(--danger); }
+  & .conflict-chip { background: var(--warn-bg); color: var(--warn); }
+  & .timeline { flex: none; margin: 16px 0 12px; background: var(--surface-2); }
+  & .sky-figures { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+  & .fig { background: none; border: 0; padding: 0; }
+  & .fig b { font-weight: 600; }
+  & .zone-body { padding: 8px 0 0; }
+  & .empty-zone { padding: 14px 0; }
+  & .task, & .free-row { border-radius: 0; padding: 14px 6px; border-bottom: 1px solid var(--border); background: none; }
+  & .task + .task, & .free-row + .free-row { margin-top: 0; }
+  & .task:hover, & .free-row:hover { background: var(--chip); }
+  & .task.overdue { background: none; }
+  & .task.live .check { border-color: #e8703a; box-shadow: 0 0 0 4px rgba(232, 112, 58, 0.2); }
+  & .check { border-radius: 50%; }
+  & .task-duration { background: none; border: 0; padding: 0; font-weight: 500; }
+  & .tag.pill { background: none; border: 0; padding: 0; }
+  & .task-time { font-weight: 500; }
+  & .sky-add { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 14px; padding: 0 18px; border: 2px dashed var(--border); border-radius: 99px; background: none; color: var(--text-soft); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
+  & .sky-add:hover { border-color: var(--text-soft); color: var(--text); }
+  & .sky-other { border-bottom: 1px solid var(--border); }
+  & .sky-row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 13px 6px; border: 0; background: none; color: var(--text); text-align: start; cursor: pointer; }
+  & .sky-row:hover { background: var(--chip); }
+  & .sky-orb { position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at var(--orb-x) var(--orb-y), #fff6d8 6px, transparent 7px), linear-gradient(var(--orb-1), var(--orb-2)); }
+  & .sky-orb path { fill: var(--orb-h); }
+  & .sky-warn { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: 10px; font-size: var(--fs-xs); color: var(--warn); }
+  & .sky-row-main { flex: 1; min-width: 0; }
+  & .sky-row-main > *, & .sky-row-side > * { display: block; }
+  & .zf-name { font-weight: 600; }
+  & .sky-row-tasks { font-size: var(--fs-sm); color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .sky-row-side { flex: none; text-align: end; font-size: var(--fs-sm); color: var(--text-soft); }
+  & .sky-row-side .zf-range { font-weight: 500; color: var(--text); }
+  & .sky-late { color: var(--danger); font-weight: 600; }
+  & .sky-open { padding: 0 6px 20px; }
+  & .sky-open .timeline { margin-top: 6px; }
+  @media (max-width: 760px) { & .sky-label { font-size: var(--fs-xs); padding: 2px 7px; } & .sky-label.at-3 { display: none; } & .sky-row-side .zf-range { white-space: normal; } }
+
+  /* ---- The other pages: the same sky behind the title ---- */
+  & .day-head { padding: 12px var(--gut) 84px; align-items: center; }
+  & .day-head > * { position: relative; }
+  & .day-head::before, & .day-head::after {
+    content: ''; position: absolute; inset: auto 0 0; z-index: -1; height: 74px; background: var(--hill-1);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1280 74' preserveAspectRatio='none'%3E%3Cpath d='M0 40C179 -2 333 12 512 34S870 -8 1024 20S1216 26 1280 10V74H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  }
+  & .day-head::after { height: 44px; background: var(--hill-2); }
+  & .back-link { display: block; width: calc(100% + 2 * var(--gut)); margin: -6px calc(-1 * var(--gut)) 0; padding: 8px var(--gut) 14px; background: var(--sky-top); color: #fff; text-align: start; font-weight: 500; }
+  & .back-link + .day-head { margin-top: 0; padding: 0 var(--gut) 72px; }
+  & .settings-nav-btn { border-radius: 99px; }
+  & .free-count { color: #fff; }
+  & .settings-nav-label { letter-spacing: 0; }
+  & .settings-section { border: 0; padding: 0; background: none; }
+  & .settings-section h2 { font-size: var(--fs-xl); font-weight: 600; }
+  & .settings-sub { color: var(--text); }
+  & .free-add { background: var(--bg); }
+
+  /* ---- Statistics ---- */
+  & .sky-hero.stats { min-height: 0; padding-bottom: 14px; }
+  & .sky-hero.stats .sky-scene { inset: 0; }
+  & .sky-hero.stats .day-head { margin: 0; padding-bottom: 0; background: none; }
+  & .sky-hero.stats .day-head::before, & .sky-hero.stats .day-head::after { display: none; }
+  & .stats-seg { border: 0; border-radius: 99px; background: rgba(16, 26, 60, 0.34); }
+  & .stats-seg button { border-radius: 99px; color: #fff; font-weight: 500; }
+  & .stats-seg button.on { background: #fff; color: #1c2547; font-weight: 600; }
+  & .stats-to { color: #fff; }
+  & .stats-kpis { gap: 24px; padding-bottom: 28px; margin-bottom: 32px; border-bottom: 1px solid var(--border); }
+  & .stats-grid { --accent: var(--chart); --accent-text: light-dark(#ffffff, #101a33); gap: 48px 56px; }
+  & .stats-card, & .stats-card.kpi { border: 0; border-radius: 0; padding: 0; background: none; }
+  & .stats-card h2 { font-size: 20px; font-weight: 600; }
+  & .kpi-num { font-size: 30px; font-weight: 600; }
+  & .kpi-label { font-weight: 500; }
+  & .kpi-delta { border: 0; }
+  & .meter { height: 16px; background: var(--surface-2); }
+  & .zones-card .meter > div { background: linear-gradient(90deg, var(--orb-1), var(--orb-h)) !important; }
+  & .late-item { background: none; border-bottom: 1px solid var(--border); border-radius: 0; padding: 12px 6px; }
+  & .late-item:hover { background: var(--chip); }
+  & .sky-suns { padding: 6px var(--gut) 0; }
+  & .sky-suns-about { margin: 0; font-size: var(--fs-sm); }
+  & .sky-suns-about b { font-weight: 600; }
+  & .sky-suns-row { display: flex; gap: 6px; }
+  & .sky-sun-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; font-size: var(--fs-sm); line-height: 1.45; white-space: nowrap; }
+  & .sky-sun-col > b { font-weight: 600; min-height: 1.45em; }
+  & .sky-sun-air { position: relative; width: 100%; margin-bottom: 10px; }
+  & .sky-sun-path { position: absolute; bottom: 0; left: 50%; border-left: 2px dotted rgba(255, 255, 255, 0.7); }
+  & .sky-sun-ball { position: absolute; left: 50%; transform: translateX(-50%); display: grid; place-items: center; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 0 5px rgba(255, 226, 150, 0.55); color: #5a3a00; font-size: var(--fs-sm); font-weight: 600; letter-spacing: -0.02em; }
+
+  /* ---- Controls and windows ---- */
+  & .btn { border-color: transparent; background: var(--chip); border-radius: 99px; font-weight: 500; }
+  & .btn:hover:not(:disabled) { background: var(--surface-2); }
+  & .btn.primary, & .btn.primary:hover:not(:disabled) { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  & .btn.danger { background: var(--danger-bg); color: var(--danger); }
+  & :is(input[type='text'], input[type='search'], input[type='number'], input[type='date'], input[type='time'], textarea) { background: var(--chip); border-color: transparent; }
+  & select { background-color: var(--chip); border-color: transparent; }
+  & :is(input[type='text'], input[type='search'], input[type='number'], input[type='date'], input[type='time'], textarea, select):hover { border-color: var(--border); }
+  & :is(input, select, textarea):focus-visible { border-color: var(--accent); }
+  & .segmented { border: 0; padding: 4px; background: var(--chip); }
+  & .segmented button { background: none; border-radius: 11px; min-height: calc(var(--ctl-h) - 6px); }
+  & .segmented button + button { border: 0; }
+  & .segmented button.on { background: var(--accent); color: var(--accent-text); }
+  & .daytoggle button { border-color: transparent; background: var(--chip); }
+  & .daytoggle button.on { background: var(--accent); }
+  & input.onoff { background: light-dark(#b9c1da, #46547f); }
+  & input.onoff:checked { background: var(--switch); }
+  & input.onoff:checked ~ .onoff-state { color: var(--gold); }
+  & .dialog { border: 0; }
+  & .dialog-header, & .dialog-footer { border-color: var(--border); }
+  & .dialog-header h2 { font-weight: 600; }
+  & .sky-dialog { overflow: hidden; }
+  & .sky-dialog .dialog-header { position: relative; isolation: isolate; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; min-height: 196px; padding: 20px 26px; border: 0; color: #fff; background: linear-gradient(var(--sky-top), var(--sky-mid) 60%, var(--sky-end)); overflow: hidden; }
+  & .sky-dialog .dialog-header h2 { flex: 1; font-size: 26px; }
+  & .sky-dialog .dialog-header .icon-btn { order: 2; border-radius: 50%; background: rgba(16, 26, 60, 0.34); color: #fff; }
+  & .sky-form { position: absolute; inset: 0; z-index: -1; }
+  & .sky-form .sky-glow { --d: 84px; }
+  & .sky-form .sky-sun { --d: 26px; }
+  & .sky-form-note { order: 3; width: 100%; margin: 2px 0 0; font-size: var(--fs-sm); min-height: 1.4em; }
+  & .drawer { border-radius: 0; }
+  & .drawer-item { border-radius: 99px; font-weight: 500; }
+  & .toast { border-radius: 99px; padding: 12px 22px; }
+  & .routine-card { padding: 0 0 22px; margin-bottom: 22px; border-bottom: 1px solid var(--border); }
+  & .routine-time { border-color: transparent; background: var(--chip); }
+  & .routine-time.done { background: var(--ok); color: var(--ok-on); }
+  & .heat-day { border-radius: 14px; }
+
+  /* ---- The splash and the first start ---- */
+  & .splash { color: #fff; background: linear-gradient(var(--sky-top), var(--sky-mid) 60%, var(--sky-end)); }
+  & .splash-title { font-weight: 600; }
+  & #splash .splash-slogan { color: #fff; }
+  & .splash-strip > div { background: #fff; opacity: 0.55; }
+  & .welcome-brand { color: #fff; background: linear-gradient(var(--sky-top), var(--sky-mid) 60%, var(--sky-end)); }
+  & .welcome-brand p { color: #fff; }
+}
+
+/* ---- The full-screen reminder: a sunset, while the person has not chosen a look of their own for it (looks.js) ---- */
+.alert-frame.scene-sky { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(#4c3f80, #8a4c7c 52%, #d8705f 74%); }
+.alert-frame.scene-sky::before {
+  content: ''; position: absolute; inset: 0; z-index: -2;
+  background: radial-gradient(circle at 50% 80%, rgba(255, 190, 120, 0.6) 0 14cqh, rgba(255, 190, 130, 0.2) 14.3cqh 26cqh, transparent 26.3cqh);
+}
+.alert-frame.scene-sky::after {
+  content: ''; position: absolute; inset: auto 0 0; z-index: -1; height: 32cqh;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1280 230' preserveAspectRatio='none'%3E%3Cpath fill='%237a3f68' d='M0 46C179 4 333 18 512 40S870 -2 1024 26S1216 32 1280 16V230H0Z'/%3E%3Cpath fill='%233a2350' d='M0 92C256 56 461 78 666 82S1075 50 1280 78V230H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.alert-frame.scene-sky .alert-stage { background: transparent; padding-bottom: 12cqh; }
+.alert-frame.scene-sky :is(.alert-name, .alert-notes, .alert-info, .alert-label) { text-shadow: 0 0 1.6cqmin rgba(58, 35, 80, 0.75); }
+.alert-frame.scene-sky .alert-label { color: #fff; font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 3cqmin; }
+.alert-frame.scene-sky .alert-actions button { border-color: transparent; border-radius: 99cqmin; background: #5d3a7c; font-weight: 600; }
+.alert-frame.scene-sky .alert-actions button:hover:not(:disabled) { background: #714a94; }
+.alert-frame.scene-sky .alert-actions button.primary { background: var(--a-accent); color: #2b1700; }
+.alert-frame.scene-sky .alert-actions button:disabled { opacity: 0.6; }

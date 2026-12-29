@@ -46,7 +46,7 @@ before the next prayer.</p>
 <ul>
 <li>Works <strong>without internet</strong>. Prayer times are calculated on your computer. Only updates use the internet, when you ask for them.</li>
 <li>Everything stays <strong>on your computer</strong>. No account, no sign-in, no tracking. See <a href="privacy.html">PRIVACY</a>.</li>
-<li>English and Arabic (full right-to-left), light and dark themes.</li>
+<li>English and Arabic (full right-to-left), two themes (Breeze and Sky), each in light and dark.</li>
 <li>Free and open source under the GNU GPL v3 or later. See <a href="notice.html">NOTICE</a>.</li>
 </ul>
 <p><img alt="The Daily View" src="assets/screens/daily-light-top.webp" loading="lazy" /></p>
@@ -127,8 +127,8 @@ if it is 1 a.m., you are still in the previous day's last zone, and the app show
 <li><strong>Shorter view:</strong> a zone with no tasks, or a finished zone in the past, shrinks to one line. Click it to
   open it, and use the arrow in its band to hide it again. A zone that is over with something not done stays
   open and says "N not done". When you open today, the view scrolls to the zone happening now.
-  You can turn this off in Settings → Daily View.</li>
-<li><strong>Details you want:</strong> Settings → Daily View chooses which details each row shows.</li>
+  You can turn this off in Settings → Days &amp; Tasks.</li>
+<li><strong>Details you want:</strong> Settings → Days &amp; Tasks chooses which details each row shows.</li>
 </ul>
 <p><img alt="A full day" src="assets/screens/daily-light.webp" loading="lazy" /></p>
 <h2 id="6-tasks">6. Tasks</h2>
@@ -299,8 +299,8 @@ with the arrows.</p>
 </tbody>
 </table>
 <p>Statistics of days that are over are saved, so editing or deleting a task later does not change the past.
-A task counts as <strong>late</strong> if you tick it more than a chosen time after its start (Settings → Application →
-Late tasks). Tasks ticked in very old versions have no tick time and are not counted for lateness.</p>
+A task counts as <strong>late</strong> if you tick it more than a chosen time after its start (Settings → Days &amp; Tasks →
+Late Tasks). Tasks ticked in very old versions have no tick time and are not counted for lateness.</p>
 <h3 id="prayer-times--zones">Prayer Times &amp; Zones</h3>
 <p>Open <strong>Prayer Times &amp; Zones</strong> from the menu to view January through December. Use the arrows to move into past or future periods. Week and Month show daily values. Year shows seven-day averages, with the last point covering the remaining days. Custom accepts up to 800 days. Times follow the same city and clock settings as Daily View. Only Free Time uses the current task schedule. Use Manage on this page to hide or reorder its two charts.</p>
 <table>
@@ -322,7 +322,9 @@ Late tasks). Tasks ticked in very old versions have no tick time and are not cou
 </tbody>
 </table>
 <h2 id="10-settings-section-by-section">10. Settings, Section by Section</h2>
-<p>Open the menu → <strong>Settings</strong>. A row of buttons at the top jumps to each section.</p>
+<p>Open the menu → <strong>Settings</strong>. The list at the side opens one page at a time, in four groups: the app, planning, reminders, and updates
+and data. On a narrow window the list is above the page. (Themes and this division are in versions after 1.8.0; in 1.8.0,
+<strong>Application</strong> has what is now in General, Days &amp; Tasks and Updates.)</p>
 <table>
 <thead>
 <tr>
@@ -332,8 +334,12 @@ Late tasks). Tasks ticked in very old versions have no tick time and are not cou
 </thead>
 <tbody>
 <tr>
-<td><strong>Language</strong></td>
-<td>English or العربية, applied immediately. Your own text (task names, notes, your categories) is never translated. Numbers always use 0123456789.</td>
+<td><strong>Themes</strong></td>
+<td><strong>Breeze</strong> (the original look) or <strong>Sky</strong>, and <strong>Light or Dark</strong> (or follow Windows). See below.</td>
+</tr>
+<tr>
+<td><strong>General / اللغة</strong></td>
+<td><strong>Language</strong>: English or العربية, applied immediately. Your own text (task names, notes, your categories) is never translated. Numbers always use 0123456789. Also <strong>Start with Windows</strong>, the background message, <strong>Tray Icon</strong> (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself) and <strong>Scroll Bars</strong> (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works).</td>
 </tr>
 <tr>
 <td><strong>Prayer Times</strong></td>
@@ -344,12 +350,8 @@ Late tasks). Tasks ticked in very old versions have no tick time and are not cou
 <td>Windows notifications on/off, a sound, the default reminder time (10 minutes before), the snooze length, an optional notification at the start of each zone, and a <strong>Send a Test Notification</strong> button.</td>
 </tr>
 <tr>
-<td><strong>Application</strong></td>
-<td><strong>Updates</strong> (see section 13), <strong>Start with Windows</strong>, the background message, theme (system, light or dark), <strong>Tray Icon</strong> (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself), <strong>Scroll Bars</strong> (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works), first day of the week, <strong>late tasks</strong> (after how long a ticked task counts as late) and working days (used by "last working day" repeats).</td>
-</tr>
-<tr>
-<td><strong>Daily View</strong></td>
-<td>Which details each task row shows (with <em>Show Everything</em>, <em>Standard</em> and <em>Name Only</em> presets and a live preview), and whether empty and finished zones are collapsed.</td>
+<td><strong>Days &amp; Tasks</strong></td>
+<td>First day of the week, working days (used by "last working day" repeats) and <strong>late tasks</strong> (after how long a ticked task counts as late). For the <strong>Daily View</strong>: which details each task row shows (with <em>Show Everything</em>, <em>Standard</em> and <em>Name Only</em> presets and a live preview), and whether empty and finished zones are collapsed.</td>
 </tr>
 <tr>
 <td><strong>Full-Screen Reminder</strong></td>
@@ -364,6 +366,10 @@ Late tasks). Tasks ticked in very old versions have no tick time and are not cou
 <td>Add, rename, colour or delete categories. Deleting one also clears it from tasks.</td>
 </tr>
 <tr>
+<td><strong>Updates</strong></td>
+<td>The version, <strong>Check for Updates</strong> and the daily check (see section 13), and <strong>Open Log Folder</strong>.</td>
+</tr>
+<tr>
 <td><strong>Data</strong></td>
 <td>Export, import, restore from backup.</td>
 </tr>
@@ -371,6 +377,20 @@ Late tasks). Tasks ticked in very old versions have no tick time and are not cou
 </table>
 <p><img alt="Prayer time settings" src="assets/screens/settings-prayer-times.webp" loading="lazy" />
 <img alt="Daily View settings" src="assets/screens/settings-daily-view.webp" loading="lazy" /></p>
+<h3 id="themes">Themes</h3>
+<p>A theme changes the look of every page and window at once. Your tasks, calculations and settings stay the same, and you
+can change the theme whenever you like. Each one works in light and dark, in English and Arabic.</p>
+<ul>
+<li><strong>Breeze</strong> is the look WaqtWise always had, and the one it starts with.</li>
+<li><strong>Sky</strong> shows the sky of the moment at the top of every page: morning, noon, afternoon, sunset or night, by the zone
+  you are in. In the Daily View your day is a line from Fajr to the next Fajr, with the sun (or the moon) at now and the
+  time left until the next prayer. The zone happening now is open under it; the other zones are lines, and a click opens
+  one. <strong>Add a Task to This Zone</strong> starts a task inside that zone. The pages are a row at the top (on a narrow window, the
+  menu button). In Statistics, <strong>Done vs Planned</strong> is drawn as suns: the higher the sun, the more you finished.</li>
+</ul>
+<p><img alt="The Sky theme" src="assets/screens/daily-sky.webp" loading="lazy" /></p>
+<p>The full-screen reminder follows the theme only while you have not changed its look. Once you change one of its colors,
+its font or its background, your own look is used in every theme.</p>
 <p><strong>A city that is not in the list.</strong> Settings → Prayer Times → City → <strong>Custom City…</strong>: type the name, latitude,
 longitude and time zone (for example <code>Asia/Riyadh</code>; a button fills in this computer's time zone), then <strong>Save
 city</strong>. The start and end of each zone are shown in that city's time zone, while your tasks keep using this
@@ -393,7 +413,7 @@ Changing it can move such tasks to other weeks.</p>
   <strong>Export a Copy</strong>.</li>
 <li><strong>If the window ever stays empty:</strong> WaqtWise repairs the window's page by itself (after sleep, a long idle time or a
   start with Windows), and if the first load gets no answer it shows an error with <strong>Try Again</strong>. A small log of what
-  happened (never your tasks or notes) is kept in <code>%APPDATA%\WaqtWise\logs</code>; open it from Settings → Data →
+  happened (never your tasks or notes) is kept in <code>%APPDATA%\WaqtWise\logs</code>; open it from Settings → Updates →
   <strong>Open Log Folder</strong>.</li>
 </ul>
 <p>More: <a href="privacy.html">PRIVACY</a> and the technical <a href="#repo:blob/main/docs/DATA_FORMAT.md">data format</a>.</p>
@@ -404,12 +424,12 @@ Changing it can move such tasks to other weeks.</p>
   first time.</li>
 <li>Click the tray icon to open the window. Right-click for the menu: the <strong>next prayer</strong> and the time until it (a line of information, such as <em>Next Prayer: Fajr in 5h 12m</em>), <strong>Pause Reminders</strong>, <strong>Pause Routines</strong>, <strong>Pause All</strong>, <strong>Open / Show</strong>, <strong>Hide / Minimize</strong> and <strong>Exit</strong>. The two pauses are separate: <strong>Pause Reminders</strong> silences the notifications and full-screen alerts of the tasks in the zones, and <strong>Pause Routines</strong> silences the routines. Each one lasts <strong>30 minutes, 1 hour, 2 hours, until the next prayer, or until the next Fajr</strong> (from Isha until Fajr the next prayer <em>is</em> Fajr, so only <strong>Until the Next Fajr</strong> is offered). Whatever falls inside a pause is skipped (it does not come back later and is not added to the missed reminders). The tray icon's tooltip and the menu show when each pause ends; choose <strong>Resume Reminders</strong> or <strong>Resume Routines</strong> to end it earlier. <strong>Pause All</strong> pauses both together with the same choices (it becomes <strong>Resume All</strong> while both are paused). The pause is not saved: closing the app ends it.
   <strong>Exit</strong> stops the app, and reminders stop too.</li>
-<li>Settings → Application → <strong>Start with Windows</strong> starts it when you log in, quietly in the tray.</li>
+<li>Settings → General → <strong>Start with Windows</strong> starts it when you log in, quietly in the tray.</li>
 <li>The window always opens maximized. A change of your computer's time zone is noticed within about a minute.</li>
 </ul>
 <h2 id="13-updating-and-uninstalling">13. Updating and Uninstalling</h2>
 <ul>
-<li><strong>Update from inside WaqtWise</strong> (in versions after 1.7.3): Settings → Application → <strong>Check for Updates</strong>. If there is a newer
+<li><strong>Update from inside WaqtWise</strong> (in versions after 1.7.3): Settings → Updates → <strong>Check for Updates</strong>. If there is a newer
   version, its number and what is new are shown. Press <strong>Download the Update</strong> (you can keep working meanwhile), then
   <strong>Restart and Update</strong>: WaqtWise closes, updates and opens again. Your tasks and settings are kept. Nothing is downloaded
   or installed until you press the button; an update that was downloaded and not installed is offered again after the next check.</li>

@@ -135,15 +135,15 @@ async function openMenu(page, label) {
 
     // Settings
     await openMenu(app.page, 'Settings');
-    await app.page.waitForSelector('#settings-2');
+    const settingsPage = async (id) => { await app.page.click(`.settings-nav-btn[data-page="${id}"]`); await app.page.waitForSelector(`#settings-${id}`); };
+    await settingsPage('prayers');
     await app.page.selectOption('#settings-country', 'SA');
     await app.page.waitForSelector('.city-results .city-result');
-    await app.page.locator('#settings-2').scrollIntoViewIfNeeded();
-    await section(app.page, '#settings-2', 'settings-prayer-times');
-    await app.page.locator('#settings-5').scrollIntoViewIfNeeded();
-    await section(app.page, '#settings-5', 'settings-daily-view');
-    await app.page.locator('#settings-6').scrollIntoViewIfNeeded();
-    await section(app.page, '#settings-6', 'settings-fullscreen');
+    await section(app.page, '#settings-prayers', 'settings-prayer-times');
+    await settingsPage('days');
+    await section(app.page, '#settings-days', 'settings-daily-view');
+    await settingsPage('fullscreen');
+    await section(app.page, '#settings-fullscreen', 'settings-fullscreen');
     await app.browser.close();
   }
   {
@@ -153,6 +153,15 @@ async function openMenu(page, label) {
     const app = await openApp({ playwright, service, executablePath, width: 1280, height: 1000, colorScheme: 'dark' });
     await app.page.waitForSelector('.zone');
     await shot(app.page, 'daily-dark-top');
+    await app.browser.close();
+  }
+  for (const language of ['en', 'ar']) { // the Sky theme
+    const service = createService({ now: at(DAY, '16:10') });
+    if (language === 'ar') seedArabic(service); else seedEnglish(service);
+    service.saveSettings({ look: 'sky' });
+    const app = await openApp({ playwright, service, executablePath, width: 1280, height: 860 });
+    await app.page.waitForSelector('.sky-hero');
+    await shot(app.page, language === 'ar' ? 'daily-sky-arabic' : 'daily-sky');
     await app.browser.close();
   }
   {

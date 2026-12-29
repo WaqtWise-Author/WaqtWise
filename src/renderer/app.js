@@ -36,7 +36,13 @@
     updateThemeButton();
   };
 
-  // Settings -> Application: the scroll bar of the main window, and the ones of windows, menus and lists (see styles.css).
+  // The parts that stick under the top bar need its real height (it wraps on narrow windows).
+  function fitTopbar() {
+    const bar = document.querySelector('.topbar');
+    if (bar) document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`);
+  }
+
+  // Settings -> General: the scroll bar of the main window, and the ones of windows, menus and lists (see styles.css).
   WW.applyScrollbars = function applyScrollbars(settings) {
     const root = document.documentElement;
     root.toggleAttribute('data-page-scrollbar', settings.showPageScrollbar === true);
@@ -190,10 +196,8 @@
       h('span', { class: `zf-sum${z.taskCount ? ' ok' : ''}` }, summary, h('span', { class: 'zf-chev', 'aria-hidden': 'true' }, WW.icon('chevron-down', 16, 2.4)))));
   }
 
-  function zoneSection(z, day) {
-    if (isFoldable(day, z) && !WW.state.zoneOpen[zoneKey(day, z)]) return foldedZone(day, z);
-    const foldBack = isFoldable(day, z);
-    const notDone = z.isPast && day.isCurrentDay ? z.taskCount - z.doneCount : 0;
+  // The pieces of a zone: every theme shows the same ones (see WW.layout).
+  function zoneTimeline(z) {
     const fill = h('div', { class: 'timeline-fill' });
     // Square, touching pieces: back-to-back tasks look like one continuous band.
     z.segments.forEach((s) =>
@@ -207,7 +211,10 @@
     z.confSegs.forEach((c) =>
       timeline.appendChild(h('div', { class: 'conflict-seg', title: c.title, style: { insetInlineStart: `${c.leftPct}%`, width: `${c.widthPct}%` } })));
     if (z.nowPct !== null) timeline.appendChild(h('div', { class: 'now', style: { insetInlineStart: `${z.nowPct}%` }, title: T('Now') }));
+    return timeline;
+  }
 
+  function zoneTasks(z) {
     const body = h('div', { class: 'zone-body' });
     z.continued.forEach((c) =>
       body.appendChild(h('div', {
@@ -218,18 +225,35 @@
       body.appendChild(h('div', { class: 'empty-zone', text: T('No tasks in this zone yet.') }));
     }
     z.tasks.forEach((t) => body.appendChild(taskRow(t)));
+    return body;
+  }
 
+  function zoneFigures(z) {
+    return [
+      h('span', { class: 'fig' }, T('Total'), ' ', h('b', { text: z.totalLabel })),
+      h('span', { class: 'fig' }, T('Scheduled'), ' ', h('b', { text: z.scheduledLabel })),
+      h('span', { class: 'fig free' }, T('Free'), ' ', h('b', { text: z.freeLabel }))];
+  }
+
+  function zoneChips(z, day) {
+    const notDone = z.isPast && day.isCurrentDay ? z.taskCount - z.doneCount : 0;
+    return [
+      z.isCurrent ? h('span', { class: 'band-chip now-chip', text: T('NOW') }) : null,
+      notDone > 0 ? h('span', { class: 'band-chip notdone-chip', text: TP(notDone, '{n} not done', '{n} not done') }) : null,
+      z.conflictCount ? h('span', { class: 'band-chip conflict-chip' }, WW.icon('warn', 13, 2.6), TP(z.conflictCount, '1 conflict', '{n} conflicts')) : null];
+  }
+
+  function zoneSection(z, day) {
+    if (isFoldable(day, z) && !WW.state.zoneOpen[zoneKey(day, z)]) return foldedZone(day, z);
+    const foldBack = isFoldable(day, z);
     const pct = percent(z.doneCount, z.taskCount);
-    const conflictText = TP(z.conflictCount, '1 conflict', '{n} conflicts');
 
     return h('section', { class: `zone z${z.index} ${z.isCurrent ? 'current' : ''}`, 'aria-label': z.name },
       h('div', { class: 'zone-band' },
         h('div', { class: 'zone-band-left' },
           WW.zoneIcon(z.index, 26),
           h('h2', { class: 'zone-name' }, z.name),
-          z.isCurrent ? h('span', { class: 'band-chip now-chip', text: T('NOW') }) : null,
-          notDone > 0 ? h('span', { class: 'band-chip notdone-chip', text: TP(notDone, '{n} not done', '{n} not done') }) : null,
-          z.conflictCount ? h('span', { class: 'band-chip conflict-chip' }, WW.icon('warn', 13, 2.6), conflictText) : null),
+          zoneChips(z, day)),
         h('span', { class: 'zone-band-right' },
           h('span', { class: 'zone-range', text: `${z.startLabel} – ${z.endLabel}` }),
           foldBack ? h('button', {
@@ -239,17 +263,14 @@
           }, WW.icon('chevron-up', 16, 2.4)) : null)),
       h('div', { class: 'zone-summary' },
         h('div', { class: 'zone-summary-main' },
-          h('div', { class: 'zone-times' }, h('span', { text: z.startLabel }), timeline, h('span', { text: z.endLabel })),
-          h('div', { class: 'zone-figures' },
-            h('span', { class: 'fig' }, T('Total'), ' ', h('b', { text: z.totalLabel })),
-            h('span', { class: 'fig' }, T('Scheduled'), ' ', h('b', { text: z.scheduledLabel })),
-            h('span', { class: 'fig free' }, T('Free'), ' ', h('b', { text: z.freeLabel })))),
+          h('div', { class: 'zone-times' }, h('span', { text: z.startLabel }), zoneTimeline(z), h('span', { text: z.endLabel })),
+          h('div', { class: 'zone-figures' }, zoneFigures(z))),
         h('div', { class: 'zone-done', role: 'img', 'aria-label': T('{pct}% done: {done} of {total} tasks', { pct, done: z.doneCount, total: z.taskCount }) },
           donut(76, 30, 8, pct, 'var(--zf)', 16),
           h('div', {},
             h('div', { class: 'stat-label', text: T('Completed') }),
             h('div', { class: 'stat-value' }, T('{done} of {total}', { done: z.doneCount, total: z.taskCount }))))),
-      body);
+      zoneTasks(z));
   }
 
   function heroCard(day) {
@@ -416,22 +437,32 @@
     h('span', { class: 'day-chip-n', text: String(d.day) }),
     h('span', { class: 'day-chip-track', 'aria-hidden': 'true' }, h('span', { class: 'day-chip-fill', style: { width: `${d.pct}%` } })));
 
-    root.append(
-      h('div', { class: 'day-head' },
-        h('div', { class: 'day-info' },
-          h('h1', { class: 'day-title', text: day.dateTitle }),
-          h('div', { class: 'day-sub' },
-            day.hijri ? h('span', { class: 'hijri', text: day.hijri }) : null,
-            h('span', { text: day.planningLine })),
-          h('div', { class: 'day-actions' },
-            h('button', { class: 'btn', text: T('Today'), onclick: () => WW.showDay(WW.state.todayKey || day.currentPlanningDayKey) }),
-            picker)),
-        h('div', { class: 'week-strip', role: 'group', 'aria-label': T('Days of This Week') },
-          stepButton(-1, T('Previous Day')),
-          h('div', { class: 'week-chips' }, week.days.map(chip)),
-          stepButton(1, T('Next Day')))),
-      heroCard(day),
-      h('div', { class: 'zones' }, day.zones.map((z) => zoneSection(z, day))));
+    const actions = h('div', { class: 'day-actions' },
+      h('button', { class: 'btn', text: T('Today'), onclick: () => WW.showDay(WW.state.todayKey || day.currentPlanningDayKey) }),
+      picker);
+    const weekStrip = h('div', { class: 'week-strip', role: 'group', 'aria-label': T('Days of This Week') },
+      stepButton(-1, T('Previous Day')),
+      h('div', { class: 'week-chips' }, week.days.map(chip)),
+      stepButton(1, T('Next Day')));
+    const arranged = WW.layout('day'); // the theme's own arrangement of the page, if it has one
+    if (arranged) {
+      root.append(...arranged(day, {
+        actions, weekStrip, chips: zoneChips, timeline: zoneTimeline, figures: zoneFigures, tasks: zoneTasks, setOpen: setZoneOpen,
+        isOpen: (d, z, usual) => { const chosen = WW.state.zoneOpen[zoneKey(d, z)]; return chosen === undefined ? usual : chosen; },
+      }));
+    } else {
+      root.append(
+        h('div', { class: 'day-head' },
+          h('div', { class: 'day-info' },
+            h('h1', { class: 'day-title', text: day.dateTitle }),
+            h('div', { class: 'day-sub' },
+              day.hijri ? h('span', { class: 'hijri', text: day.hijri }) : null,
+              h('span', { text: day.planningLine })),
+            actions),
+          weekStrip),
+        heroCard(day),
+        h('div', { class: 'zones' }, day.zones.map((z) => zoneSection(z, day))));
+    }
     restoreFocus(memory);
     if (step) slideStrip(root, step);
     if (WW.state.focusStep) {
@@ -456,6 +487,7 @@
       WW.state.todayKey = day.currentPlanningDayKey;
       renderDay();
       if (keepScroll) window.scrollTo(0, scrollY);
+      else if (WW.layout('day')) window.scrollTo(0, 0); // the theme's page begins with what is happening now
       else if (day.isCurrentDay) {
         // Opening today: when the zone happening now (or the next one with something in it) starts low on the screen,
         // scroll it up. When it is already well in view the top of the page - the "Right Now" card - stays.
@@ -471,8 +503,9 @@
     return WW.showDay(WW.state.dayKey || WW.state.todayKey);
   };
 
-  WW.showSettings = function showSettings() {
+  WW.showSettings = function showSettings(page) {
     WW.nextView();
+    if (page) WW.state.settingsPage = page;
     WW.state.view = 'settings';
     WW.renderSettings();
     window.scrollTo(0, 0);
@@ -638,25 +671,50 @@
     if (wasOpen) button.focus({ preventScroll: true });
   }
 
+  // The pages, in the order of the menu.
+  const PAGES = () => [
+    ['daily', 'calendar', T('Daily View'), () => WW.showDaily()],
+    ['free', 'check', T('Free To-Do List') + (WW.state.freeCount ? ` (${WW.state.freeCount})` : ''), () => WW.showFree()],
+    ['routines', 'bell', T('Routines'), () => WW.showRoutines()],
+    ['stats', 'chart', T('Statistics'), () => WW.showStats({ range: 'week' })],
+    ['prayers', 'sun', T('Prayer Times & Zones'), () => WW.showPrayers({ range: 'year', anchorKey: WW.state.todayKey })],
+    ['settings', 'gear', T('Settings'), () => WW.showSettings()],
+  ];
+
+  // In a theme that shows the pages as a row at the top, the row is drawn here (on a narrow window the menu button takes its place).
+  WW.refreshNav = async function refreshNav() {
+    const nav = document.getElementById('top-nav');
+    if (!nav) return;
+    const draw = () => {
+      const focused = nav.contains(document.activeElement) ? document.activeElement.dataset.view : null;
+      clear(nav).append(...PAGES().map(([view, , label, open]) => h('button', {
+        class: `top-nav-item ${WW.state.view === view ? 'on' : ''}`, type: 'button', 'data-view': view, 'aria-current': WW.state.view === view ? 'page' : null, text: label, onclick: () => open(),
+      })));
+      const again = focused && nav.querySelector(`[data-view="${focused}"]`);
+      if (again) again.focus({ preventScroll: true });
+    };
+    nav.hidden = !WW.layout('topNav');
+    if (nav.hidden) { clear(nav); return; }
+    draw();
+    const before = WW.state.freeCount;
+    if (WW.refreshFreeCount) await WW.refreshFreeCount();
+    if (WW.state.freeCount !== before && !nav.hidden) draw();
+  };
+
   async function openDrawer() {
     closePopovers();
     if (WW.refreshFreeCount) await WW.refreshFreeCount();
     const drawer = document.getElementById('drawer');
-    const item = (icon, label, fn, active) => h('button', {
-      class: `drawer-item ${active ? 'active' : ''}`, type: 'button',
-      onclick: () => { closeDrawer(); fn(); },
-    }, WW.icon(icon, 20, 1.9), label);
+    const items = PAGES().map(([view, icon, label, open]) => h('button', {
+      class: `drawer-item ${WW.state.view === view ? 'active' : ''}`, type: 'button',
+      onclick: () => { closeDrawer(); open(); },
+    }, WW.icon(icon, 20, 1.9), label));
     clear(drawer).append(
       h('div', { class: 'drawer-head' },
         h('img', { class: 'app-logo', src: 'logo.png', alt: '' }),
         h('div', { class: 'drawer-title', text: 'WaqtWise' }),
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': T('Close Menu'), onclick: closeDrawer }, WW.icon('close', 18, 2))),
-      item('calendar', T('Daily View'), () => WW.showDaily(), WW.state.view === 'daily'),
-      item('check', T('Free To-Do List') + (WW.state.freeCount ? ` (${WW.state.freeCount})` : ''), () => WW.showFree(), WW.state.view === 'free'),
-      item('bell', T('Routines'), () => WW.showRoutines(), WW.state.view === 'routines'),
-      item('chart', T('Statistics'), () => WW.showStats({ range: 'week' }), WW.state.view === 'stats'),
-      item('sun', T('Prayer Times & Zones'), () => WW.showPrayers({ range: 'year', anchorKey: WW.state.todayKey }), WW.state.view === 'prayers'),
-      item('gear', T('Settings'), () => WW.showSettings(), WW.state.view === 'settings'));
+      ...items);
     drawer.hidden = false;
     document.getElementById('scrim').hidden = false;
     document.getElementById('menu-btn').setAttribute('aria-expanded', 'true');
@@ -755,6 +813,7 @@
     const add = document.getElementById('add-btn');
     if (add) clear(add).append(WW.icon('plus', 16, 2.6), T('New Task'));
     WW.applyTheme(boot.settings.theme);
+    WW.applyLook(boot.settings.look);
     WW.applyScrollbars(boot.settings);
     if (WW.refreshBell) WW.refreshBell();
     if (WW.state.view === 'settings') WW.renderSettings();
@@ -925,6 +984,10 @@
     put('menu-btn', WW.icon('menu', 22, 1.9));
     put('bell-btn', WW.icon('bell'));
     clear(document.getElementById('add-btn')).append(WW.icon('plus', 16, 2.6), T('New Task'));
+    // Every page draws itself into #view: that is the moment to mark it in the row of pages (themes that have one).
+    new MutationObserver(() => { if (document.getElementById('top-nav').children.length || WW.layout('topNav')) WW.refreshNav(); }).observe(view(), { childList: true });
+    fitTopbar();
+    window.addEventListener('resize', fitTopbar);
     updateThemeButton();
     if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', updateThemeButton);
 
@@ -997,6 +1060,7 @@
     // The window keeps itself fresh: current zone, overdue marks, and changes made elsewhere.
     setInterval(() => {
       if (document.hidden || anyDialogOpen()) return;
+      WW.refreshSky();
       // The Statistics screen is heavy, so it is recalculated only when asked for (opening it, changing the range, a change of data).
       if (WW.state.view === 'daily') WW.afterChange();
       else refreshBell();
@@ -1012,11 +1076,9 @@
       });
       window.api.on('pause-changed', (state) => WW.refreshPauseBanner(state));
       window.api.on('show-routines', () => { if (!anyDialogOpen()) WW.showRoutines(); });
-      window.api.on('show-settings', async () => { // the notification about an update: straight to the Updates row
+      window.api.on('show-settings', async () => { // the notification about an update: straight to the Updates page
         if (anyDialogOpen()) return;
-        await WW.showSettings();
-        const box = document.getElementById('update-box');
-        if (box) box.scrollIntoView({ block: 'center' });
+        WW.showSettings('updates');
       });
       window.api.on('open-task', ({ taskId, dateKey }) => {
         if (taskId && dateKey) WW.openTaskDetails({ taskId, dateKey });

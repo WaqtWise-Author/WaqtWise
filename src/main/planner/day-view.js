@@ -7,7 +7,7 @@ const { t, tp, getLanguage, weekdayShort, weekdayLong, monthLong } = require('..
 const core = require('../../core');
 
 const {
-  localCategoryName, occurrencesForPlanningDay, getOccurrences, computeDayLayout, currentPlanningDayKey, remindersInWindow, reminderOffsets, computeStats, computeRoutineStats, computePrayerTrends, resolveCity, describeStart, describeRule, normalizeRule, addDaysToKey, dateKey, formatTime12, formatDuration, formatKeyShort, weekdayOfKey, parseDateKey, isValidKey,
+  localCategoryName, deriveZone, occurrencesForPlanningDay, getOccurrences, computeDayLayout, currentPlanningDayKey, remindersInWindow, reminderOffsets, computeStats, computeRoutineStats, computePrayerTrends, resolveCity, describeStart, describeRule, normalizeRule, addDaysToKey, dateKey, formatTime12, formatDuration, formatKeyShort, weekdayOfKey, parseDateKey, isValidKey,
 } = core;
 
 // The first non-empty line of a note, cut short for a task row.
@@ -157,6 +157,11 @@ class DayViewMethods {
     if (taskFirst) return t('You have {time} free before “{task}”.', { time, task: next.title });
     const following = zones[zoneIndex + 1];
     return following ? t('You have {time} free before {zone}.', { time, zone: following.name }) : '';
+  }
+
+  // The zone happening now, 1 to 5 (the Sky theme takes its colors from it).
+  getNowZone() {
+    return deriveZone(this.provider(), this.now()).zone.index;
   }
 
   getDay(planningKey) {

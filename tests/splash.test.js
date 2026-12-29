@@ -43,6 +43,13 @@ test('splash boot: the saved theme and language are applied before the first fra
   assert.equal(en.slogan.textContent, 'Make every waqt count, wisely.');
 });
 
+test('splash boot: the theme (Breeze needs nothing) and the zone of now are there from the first frame', () => {
+  const sky = runBoot({ theme: 'light', language: 'en', look: 'sky', zone: '4' }).root.dataset;
+  assert.deepEqual([sky.look, sky.sky], ['sky', '4']);
+  const breeze = runBoot({ theme: 'light', language: 'en', look: 'breeze', zone: '' }).root.dataset;
+  assert.deepEqual([breeze.look, breeze.sky], [undefined, undefined]);
+});
+
 test('splash boot: without boot information nothing changes (tests, a page opened alone)', () => {
   const none = runBoot(undefined);
   assert.deepEqual(none.root, { dataset: {}, lang: 'en', dir: 'ltr' });

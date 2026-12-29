@@ -42,6 +42,7 @@ const METHOD_LABELS = {
 };
 
 const THEMES = ['light', 'dark', 'system'];
+const { LOOKS } = require('./looks');
 const { DEFAULT_TASK_INFO, validateTaskInfo } = require('./task-info');
 
 // Sounds made inside the app (no sound files). The names are played by src/renderer/sounds.js.
@@ -203,7 +204,8 @@ const DEFAULT_SETTINGS = {
   showBackgroundMessage: true, // the "still running in the background" message on first close
   backgroundMessageShown: false,
   welcomeShown: false, // the first-run "choose your city" screen
-  theme: 'system',
+  theme: 'system', // light or dark
+  look: 'breeze', // the theme of the app: one of LOOKS (looks.js)
   trayIcon: 'normal', // 'normal' (colored) or 'monochrome' (white on a dark taskbar, black on a light one)
   language: 'en', // 'en' English or 'ar' Arabic (right to left)
   workingDays: [0, 1, 2, 3, 4], // Sunday - Thursday
@@ -260,6 +262,7 @@ function validateSettings(settings) {
   if ('hijriAdjustment' in s && ![-1, 0, 1].includes(s.hijriAdjustment)) errors.push(t('Hijri adjustment must be -1, 0 or +1'));
   if ('language' in s && !['en', 'ar'].includes(s.language)) errors.push(t('Choose English or Arabic'));
   if ('theme' in s && !THEMES.includes(s.theme)) errors.push(t('Theme must be Light, Dark or System'));
+  if ('look' in s && !LOOKS.includes(s.look)) errors.push(t('Choose one of the themes in the list'));
   if ('defaultReminderOffsetMinutes' in s && !isWholeNumber(s.defaultReminderOffsetMinutes, 0, 10080)) {
     errors.push(t('Default reminder time must be a whole number of minutes (0 or more)'));
   }
@@ -368,6 +371,7 @@ module.exports = {
   METHOD_KEYS,
   METHOD_LABELS,
   THEMES,
+  LOOKS,
   DONE_SOUNDS,
   ALERT_SOUNDS,
   STATS_CHARTS,

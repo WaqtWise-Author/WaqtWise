@@ -33,7 +33,7 @@ before the next prayer.
 
 - Works **without internet**. Prayer times are calculated on your computer. Only updates use the internet, when you ask for them.
 - Everything stays **on your computer**. No account, no sign-in, no tracking. See [PRIVACY](../PRIVACY.md).
-- English and Arabic (full right-to-left), light and dark themes.
+- English and Arabic (full right-to-left), two themes (Breeze and Sky), each in light and dark.
 - Free and open source under the GNU GPL v3 or later. See [NOTICE](../NOTICE.md).
 
 ![The Daily View](images/daily-light-top.webp)
@@ -93,8 +93,8 @@ The main screen shows one day: the zones from top to bottom, with tasks inside t
 - **Shorter view:** a zone with no tasks, or a finished zone in the past, shrinks to one line. Click it to
   open it, and use the arrow in its band to hide it again. A zone that is over with something not done stays
   open and says "N not done". When you open today, the view scrolls to the zone happening now.
-  You can turn this off in Settings → Daily View.
-- **Details you want:** Settings → Daily View chooses which details each row shows.
+  You can turn this off in Settings → Days & Tasks.
+- **Details you want:** Settings → Days & Tasks chooses which details each row shows.
 
 ![A full day](images/daily-light.webp)
 
@@ -237,8 +237,8 @@ The charts (use **Manage** to show, hide or reorder them):
 | Routines | For each routine: the share of its times done, the current streak, the last days as small squares, and the time you miss most often |
 
 Statistics of days that are over are saved, so editing or deleting a task later does not change the past.
-A task counts as **late** if you tick it more than a chosen time after its start (Settings → Application →
-Late tasks). Tasks ticked in very old versions have no tick time and are not counted for lateness.
+A task counts as **late** if you tick it more than a chosen time after its start (Settings → Days & Tasks →
+Late Tasks). Tasks ticked in very old versions have no tick time and are not counted for lateness.
 
 ### Prayer Times & Zones
 
@@ -251,22 +251,42 @@ Open **Prayer Times & Zones** from the menu to view January through December. Us
 
 ## 10. Settings, Section by Section
 
-Open the menu → **Settings**. A row of buttons at the top jumps to each section.
+Open the menu → **Settings**. The list at the side opens one page at a time, in four groups: the app, planning, reminders, and updates
+and data. On a narrow window the list is above the page. (Themes and this division are in versions after 1.8.0; in 1.8.0,
+**Application** has what is now in General, Days & Tasks and Updates.)
 
 | Section | What you can change |
 | --- | --- |
-| **Language** | English or العربية, applied immediately. Your own text (task names, notes, your categories) is never translated. Numbers always use 0123456789. |
+| **Themes** | **Breeze** (the original look) or **Sky**, and **Light or Dark** (or follow Windows). See below. |
+| **General / اللغة** | **Language**: English or العربية, applied immediately. Your own text (task names, notes, your categories) is never translated. Numbers always use 0123456789. Also **Start with Windows**, the background message, **Tray Icon** (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself) and **Scroll Bars** (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works). |
 | **Prayer Times** | Country and city (or a custom city), calculation method (12 are offered), minutes to add or subtract for each prayer, and the Hijri date adjustment. |
 | **Reminders & Notifications** | Windows notifications on/off, a sound, the default reminder time (10 minutes before), the snooze length, an optional notification at the start of each zone, and a **Send a Test Notification** button. |
-| **Application** | **Updates** (see section 13), **Start with Windows**, the background message, theme (system, light or dark), **Tray Icon** (the normal colored icon near the clock, or a monochrome one that is white on a dark taskbar and black on a light one and follows Windows by itself), **Scroll Bars** (two switches, one for the main window and one for the windows, menus and lists inside the app; both are hidden by default and scrolling always works), first day of the week, **late tasks** (after how long a ticked task counts as late) and working days (used by "last working day" repeats). |
-| **Daily View** | Which details each task row shows (with *Show Everything*, *Standard* and *Name Only* presets and a live preview), and whether empty and finished zones are collapsed. |
+| **Days & Tasks** | First day of the week, working days (used by "last working day" repeats) and **late tasks** (after how long a ticked task counts as late). For the **Daily View**: which details each task row shows (with *Show Everything*, *Standard* and *Name Only* presets and a live preview), and whether empty and finished zones are collapsed. |
 | **Full-Screen Reminder** | Whether new tasks get it, which screens, colours, font, name and note sizes, details and buttons shown, and ready-made looks. |
 | **Sounds** | The sound for finishing a task and for the full-screen alert (or off), and **My Sounds**: your own sound files. |
 | **Categories** | Add, rename, colour or delete categories. Deleting one also clears it from tasks. |
+| **Updates** | The version, **Check for Updates** and the daily check (see section 13), and **Open Log Folder**. |
 | **Data** | Export, import, restore from backup. |
 
 ![Prayer time settings](images/settings-prayer-times.webp)
 ![Daily View settings](images/settings-daily-view.webp)
+
+### Themes
+
+A theme changes the look of every page and window at once. Your tasks, calculations and settings stay the same, and you
+can change the theme whenever you like. Each one works in light and dark, in English and Arabic.
+
+- **Breeze** is the look WaqtWise always had, and the one it starts with.
+- **Sky** shows the sky of the moment at the top of every page: morning, noon, afternoon, sunset or night, by the zone
+  you are in. In the Daily View your day is a line from Fajr to the next Fajr, with the sun (or the moon) at now and the
+  time left until the next prayer. The zone happening now is open under it; the other zones are lines, and a click opens
+  one. **Add a Task to This Zone** starts a task inside that zone. The pages are a row at the top (on a narrow window, the
+  menu button). In Statistics, **Done vs Planned** is drawn as suns: the higher the sun, the more you finished.
+
+![The Sky theme](images/daily-sky.webp)
+
+The full-screen reminder follows the theme only while you have not changed its look. Once you change one of its colors,
+its font or its background, your own look is used in every theme.
 
 **A city that is not in the list.** Settings → Prayer Times → City → **Custom City…**: type the name, latitude,
 longitude and time zone (for example `Asia/Riyadh`; a button fills in this computer's time zone), then **Save
@@ -292,7 +312,7 @@ Changing it can move such tasks to other weeks.
   **Export a Copy**.
 - **If the window ever stays empty:** WaqtWise repairs the window's page by itself (after sleep, a long idle time or a
   start with Windows), and if the first load gets no answer it shows an error with **Try Again**. A small log of what
-  happened (never your tasks or notes) is kept in `%APPDATA%\WaqtWise\logs`; open it from Settings → Data →
+  happened (never your tasks or notes) is kept in `%APPDATA%\WaqtWise\logs`; open it from Settings → Updates →
   **Open Log Folder**.
 
 More: [PRIVACY](../PRIVACY.md) and the technical [data format](DATA_FORMAT.md).
@@ -304,12 +324,12 @@ More: [PRIVACY](../PRIVACY.md) and the technical [data format](DATA_FORMAT.md).
   first time.
 - Click the tray icon to open the window. Right-click for the menu: the **next prayer** and the time until it (a line of information, such as *Next Prayer: Fajr in 5h 12m*), **Pause Reminders**, **Pause Routines**, **Pause All**, **Open / Show**, **Hide / Minimize** and **Exit**. The two pauses are separate: **Pause Reminders** silences the notifications and full-screen alerts of the tasks in the zones, and **Pause Routines** silences the routines. Each one lasts **30 minutes, 1 hour, 2 hours, until the next prayer, or until the next Fajr** (from Isha until Fajr the next prayer *is* Fajr, so only **Until the Next Fajr** is offered). Whatever falls inside a pause is skipped (it does not come back later and is not added to the missed reminders). The tray icon's tooltip and the menu show when each pause ends; choose **Resume Reminders** or **Resume Routines** to end it earlier. **Pause All** pauses both together with the same choices (it becomes **Resume All** while both are paused). The pause is not saved: closing the app ends it.
   **Exit** stops the app, and reminders stop too.
-- Settings → Application → **Start with Windows** starts it when you log in, quietly in the tray.
+- Settings → General → **Start with Windows** starts it when you log in, quietly in the tray.
 - The window always opens maximized. A change of your computer's time zone is noticed within about a minute.
 
 ## 13. Updating and Uninstalling
 
-- **Update from inside WaqtWise** (in versions after 1.7.3): Settings → Application → **Check for Updates**. If there is a newer
+- **Update from inside WaqtWise** (in versions after 1.7.3): Settings → Updates → **Check for Updates**. If there is a newer
   version, its number and what is new are shown. Press **Download the Update** (you can keep working meanwhile), then
   **Restart and Update**: WaqtWise closes, updates and opens again. Your tasks and settings are kept. Nothing is downloaded
   or installed until you press the button; an update that was downloaded and not installed is offered again after the next check.

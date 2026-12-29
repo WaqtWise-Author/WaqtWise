@@ -353,6 +353,31 @@ test('The window buttons get exactly the color of the darkened page while a dial
   app.cleanup();
 });
 
+test('Sky theme: the title bar takes the color at the top of the sky, of the zone the page shows, and a new window starts with it', async () => {
+  const { SKY_TOP } = require('../src/core/looks');
+  const app = await launch();
+  const win = app.win();
+  await app.svc('saveSettings', { theme: 'light', look: 'sky' });
+  assert.ok(Object.values(SKY_TOP.light).includes(win.overlay.color), 'until the page speaks: the zone happening now');
+  assert.equal(win.overlay.symbolColor, '#ffffff');
+  for (const zone of [1, 2, 3, 4, 5]) {
+    app.ipcOn['sky-zone'](undefined, zone);
+    assert.equal(win.overlay.color, SKY_TOP.light[zone]);
+  }
+  for (const bad of [0, 6, '3', null, NaN, 'constructor']) app.ipcOn['sky-zone'](undefined, bad);
+  app.ipcOn['sky-zone']({ sender: {} }, 1);
+  assert.equal(win.overlay.color, SKY_TOP.light[5], 'only our own page, and only a real zone');
+  await app.svc('saveSettings', { theme: 'dark' });
+  assert.equal(win.overlay.color, SKY_TOP.dark[5]);
+  app.win().emit('closed');
+  trayItem(app, 'Open / Show').click();
+  const args = app.windows[1].options.webPreferences.additionalArguments;
+  assert.ok(args.includes('--ww-look=sky') && args.some((x) => /^--ww-zone=[1-5]$/.test(x)), args.join(' '));
+  await app.svc('saveSettings', { look: 'breeze' });
+  assert.equal(app.windows[1].overlay.color, '#071a2e', 'Breeze has its own color back');
+  app.cleanup();
+});
+
 test('Changing the theme while a dialog is open keeps the window buttons darkened', async () => {
   const app = await launch();
   const win = app.win();
@@ -502,7 +527,7 @@ test('The saved theme and language are passed to a new window', async () => {
   await app.svc('saveSettings', { theme: 'dark' });
   app.win().emit('closed');
   trayItem(app, 'Open / Show').click();
-  assert.deepEqual(app.windows[1].options.webPreferences.additionalArguments, ['--ww-theme=dark', '--ww-lang=en']);
+  assert.deepEqual(app.windows[1].options.webPreferences.additionalArguments, ['--ww-theme=dark', '--ww-lang=en', '--ww-look=breeze']);
   app.cleanup();
 });
 
@@ -1237,7 +1262,7 @@ test('The preload script exposes only the expected functions', () => {
   };
   delete require.cache[require.resolve('../src/main/preload.js')];
   require('../src/main/preload.js');
-  assert.deepEqual(Object.keys(exposed.api).sort(), ['addAlertImages', 'addCustomSounds', 'boot', 'call', 'checkForUpdates', 'downloadUpdate', 'exportData', 'getAlertImages', 'getAlertPreviewPicture', 'getCustomSoundData', 'getPauseState', 'getUpdateState', 'importData', 'installUpdate', 'on', 'openLogsFolder', 'pageDimmed', 'previewAlert', 'ready', 'removeAlertImage', 'removeCustomSound', 'resumePause', 'testNotification']);
+  assert.deepEqual(Object.keys(exposed.api).sort(), ['addAlertImages', 'addCustomSounds', 'boot', 'call', 'checkForUpdates', 'downloadUpdate', 'exportData', 'getAlertImages', 'getAlertPreviewPicture', 'getCustomSoundData', 'getPauseState', 'getUpdateState', 'importData', 'installUpdate', 'on', 'openLogsFolder', 'pageDimmed', 'previewAlert', 'ready', 'removeAlertImage', 'removeCustomSound', 'resumePause', 'skyZone', 'testNotification']);
   exposed.api.call('getDay', '2030-01-10');
   assert.deepEqual(sent[0], ['svc', 'getDay', ['2030-01-10']]);
 });
@@ -1256,17 +1281,17 @@ test('The page is told the saved theme and language by the window arguments (onl
     }
     return exposed.api.boot;
   };
-  assert.deepEqual(load(['x', '--ww-theme=dark', '--ww-lang=ar']), { theme: 'dark', language: 'ar' });
-  assert.deepEqual(load(['x', '--ww-theme=system', '--ww-lang=en']), { theme: 'system', language: 'en' });
-  assert.deepEqual(load(['x', '--ww-theme=<script>', '--ww-lang=arabic']), { theme: '', language: '' }, 'anything else is ignored');
-  assert.deepEqual(load(['x']), { theme: '', language: '' });
+  assert.deepEqual(load(['x', '--ww-theme=dark', '--ww-lang=ar', '--ww-look=sky', '--ww-zone=3']), { theme: 'dark', language: 'ar', look: 'sky', zone: '3' });
+  assert.deepEqual(load(['x', '--ww-theme=system', '--ww-lang=en', '--ww-look=breeze']), { theme: 'system', language: 'en', look: 'breeze', zone: '' });
+  assert.deepEqual(load(['x', '--ww-theme=<script>', '--ww-lang=arabic', '--ww-look=a"b', '--ww-zone=9']), { theme: '', language: '', look: '', zone: '' }, 'anything else is ignored');
+  assert.deepEqual(load(['x']), { theme: '', language: '', look: '', zone: '' });
 });
 
 test('The window is made at the size of the work area, with the saved theme and language, and is shown only when drawn and loaded', async () => {
   const app = await launch();
   const win = app.win();
   assert.deepEqual([win.options.x, win.options.y, win.options.width, win.options.height], [0, 0, 1920, 1040], 'no jump when it is maximized');
-  assert.deepEqual(win.options.webPreferences.additionalArguments, ['--ww-theme=system', '--ww-lang=en']);
+  assert.deepEqual(win.options.webPreferences.additionalArguments, ['--ww-theme=system', '--ww-lang=en', '--ww-look=breeze']);
   win.keepLoading = true; // the page has drawn, but is not finished loading (its logo is not in yet)
   win.emit('ready-to-show');
   assert.equal(win.visible, false, 'not shown yet: it would show a half-drawn splash');

@@ -26,6 +26,7 @@ const { FileStore } = require('./store');
 const { ReminderEngine } = require('../core/reminder-engine');
 const { RoutineEngine } = require('../core/routine-engine');
 const { formatTime12 } = require('../core/time');
+const { SKY_TOP } = require('../core/looks');
 const { isValidSnoozeOption } = require('../core/snooze');
 const { createElectronNotifier, findActionUrlInArgv, APP_ID, PROTOCOL } = require('./toast');
 const { createTray } = require('./tray');
@@ -147,7 +148,25 @@ const TITLE_COLORS = {
 function titleBarColors() {
   const choice = service ? service.getSettings().theme : 'system';
   const dark = choice === 'dark' || (choice !== 'light' && nativeTheme.shouldUseDarkColors);
+  if (service && service.getSettings().look === 'sky') return { color: SKY_TOP[dark ? 'dark' : 'light'][skyZone || nowZone()], symbolColor: '#ffffff' };
   return dark ? TITLE_COLORS.dark : TITLE_COLORS.light;
+}
+
+// Sky theme: the title bar has the color at the top of the sky that is on the page. The page says which zone that is; until then
+// (the splash) it is the zone happening now.
+let skyZone = 0;
+function nowZone() {
+  try {
+    return service.getNowZone();
+  } catch (error) {
+    return 2;
+  }
+}
+
+// What the page needs to draw its first frame (the splash) in the saved look: see preload.js and splash-boot.js.
+function bootArguments() {
+  const s = service ? service.getSettings() : { theme: 'system', language: 'en', look: 'breeze' };
+  return [`--ww-theme=${s.theme}`, `--ww-lang=${s.language}`, `--ww-look=${s.look}`, ...(s.look === 'sky' ? [`--ww-zone=${nowZone()}`] : [])];
 }
 
 // Windows draws the three window buttons above the page, so the dark layer behind a dialog cannot cover them. The page says how
@@ -187,6 +206,7 @@ nativeTheme.on('updated', applyTitleBarTheme);
 function createWindow({ visible }) {
   rendererReady = false;
   openDialogs = 0;
+  skyZone = 0;
   showOnReady = visible;
   showAfterReload = false;
   Object.assign(winState, { createdAt: Date.now(), loadFinishedAt: 0, loadFailed: false, crashed: false, painted: false, shown: false });
@@ -212,7 +232,7 @@ function createWindow({ visible }) {
       nodeIntegration: false,
       sandbox: true,
       // The saved theme and language, so the splash is drawn in them from its first frame (see preload.js, splash-boot.js).
-      additionalArguments: [`--ww-theme=${service ? service.getSettings().theme : 'system'}`, `--ww-lang=${service ? service.getSettings().language : 'en'}`],
+      additionalArguments: bootArguments(),
     },
   });
   mainWindow.setMenuBarVisibility(false);
@@ -1205,6 +1225,12 @@ function registerIpc() {
   ipcMain.on('page-dimmed', (event, dialogs) => {
     if (!fromMainWindow(event)) return;
     openDialogs = Number.isInteger(dialogs) && dialogs > 0 ? Math.min(dialogs, 5) : 0;
+    applyTitleBarTheme();
+  });
+
+  ipcMain.on('sky-zone', (event, zone) => {
+    if (!fromMainWindow(event) || !Number.isInteger(zone) || !SKY_TOP.light[zone] || zone === skyZone) return;
+    skyZone = zone;
     applyTitleBarTheme();
   });
 
