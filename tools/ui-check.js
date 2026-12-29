@@ -2574,7 +2574,8 @@ async function setTime(page, hour, minute, ampm) {
       await Promise.all([a.page.waitForTimeout(500), l.page.waitForTimeout(500)]);
       const [inApp, real] = [await a.page.evaluate(measure), await l.page.evaluate(measure)];
       assert.equal(inApp.length, real.length);
-      inApp.forEach(([name, ...box], i) => box.forEach((n, k) => assert.ok(Math.abs(n - real[i][k + 1]) <= 24, `${look} ${name}: ${box.map(Math.round)} in Settings, ${real[i].slice(1).map(Math.round)} on the screen`)));
+      // (small letters are rounded to whole pixels on some computers, so a line of them may be a little longer or shorter)
+      inApp.forEach(([name, ...box], i) => box.forEach((n, k) => assert.ok(Math.abs(n - real[i][k + 1]) <= (k === 2 ? Math.max(24, real[i][3] * 0.06) : 24), `${look} ${name}: ${box.map(Math.round)} in Settings, ${real[i].slice(1).map(Math.round)} on the screen`)));
       if (look === 'dial') {
         const inside = await l.page.evaluate(() => [...document.querySelectorAll('.alert-label, .alert-name, .alert-notes, .alert-info > *, .alert-actions > *')].every((e) => {
           const range = document.createRange();
