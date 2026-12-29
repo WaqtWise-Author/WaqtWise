@@ -235,7 +235,7 @@
 /* ---- The full-screen reminder, while the person has not chosen a look of their own for it (looks.js) ---- */
 /* The class is written three times: in the preview in Settings these rules must win over the rules of the pages above. */
 .alert-frame.scene-dial.scene-dial.scene-dial { position: relative; isolation: isolate; overflow: hidden; background: #10333b; }
-.alert-frame.scene-dial.scene-dial.scene-dial .dial-arch { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.alert-frame.scene-dial.scene-dial.scene-dial .dial-arch { position: absolute; top: 0; left: 50%; z-index: -1; width: 177.78cqh; height: 100cqh; transform: translateX(-50%); overflow: visible; } /* as big as the screen is high, on every shape of screen */
 .alert-frame.scene-dial.scene-dial.scene-dial .dial-arch path { fill: none; }
 .alert-frame.scene-dial.scene-dial.scene-dial .dial-arch .z1 { stroke: #7cc4d8; }
 .alert-frame.scene-dial.scene-dial.scene-dial .dial-arch .z2 { stroke: #f4cc62; }
@@ -251,7 +251,7 @@
 .alert-frame.scene-dial.scene-dial.scene-dial.z5 .alert-stage { --a-accent: #a5aaf0 !important; }
 .alert-frame.scene-dial.scene-dial.scene-dial .alert-stage { background: transparent; justify-content: center; padding: 30cqh 13cqw 6cqh; gap: 2.2cqh; }
 .alert-frame.scene-dial.scene-dial.scene-dial .alert-label { color: inherit; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 3cqmin; }
-.alert-frame.scene-dial.scene-dial.scene-dial .alert-name { max-width: 46cqw; max-height: 27cqh; font-weight: 500 !important; letter-spacing: -0.02em; }
+.alert-frame.scene-dial.scene-dial.scene-dial .alert-name { max-width: min(46cqw, 82cqh); max-height: 27cqh; font-weight: 500 !important; letter-spacing: -0.02em; }
 .alert-frame.scene-dial.scene-dial.scene-dial .alert-notes { max-height: 13cqh; font-size: min(3.6cqmin, 34px) !important; }
 .alert-frame.scene-dial.scene-dial.scene-dial .alert-info .chip b { font-weight: 500; }
 .alert-frame.scene-dial.scene-dial.scene-dial .alert-actions button { border-color: transparent; border-radius: 99cqmin; background: #1d5361; font-weight: 500; }
@@ -259,3 +259,10 @@
 .alert-frame.scene-dial.scene-dial.scene-dial .alert-actions button.primary { background: var(--a-accent); color: #1c0d06; font-weight: 600; }
 .alert-frame.scene-dial.scene-dial.scene-dial .alert-actions button:disabled { opacity: 0.6; }
 .alert-frame.scene-dial.scene-dial.scene-dial .alert-more { bottom: 1.5cqh; }
+/* Over the person's own picture (Settings, "The Theme's Look"): blur, darkening and glass are theirs, the arrangement is the theme's. */
+.alert-frame.scene-dial.scene-dial.scene-dial.with-picture .scene-glass { position: absolute; top: 25.83cqh; left: 50%; width: 159.44cqh; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: rgb(9 34 40 / calc(var(--a-glass-dim, 0.4) * 0.75 + 0.25)); backdrop-filter: blur(var(--a-glass-blur, 24px)) saturate(140%); }
+.alert-frame.scene-dial.scene-dial.scene-dial.with-picture .dial-arch { z-index: auto; }
+.alert-frame.scene-dial.scene-dial.scene-dial.with-picture .alert-notes { color: #e2eeee !important; }
+.alert-frame.scene-dial.scene-dial.scene-dial.with-picture .alert-actions button { background: rgb(255 255 255 / 0.18); }
+.alert-frame.scene-dial.scene-dial.scene-dial.with-picture .alert-actions button:hover:not(:disabled) { background: rgb(255 255 255 / 0.3); }
+.alert-frame.scene-dial.scene-dial.scene-dial.with-picture .alert-actions button.primary, .alert-frame.scene-dial.scene-dial.scene-dial.with-picture .alert-actions button.primary:hover:not(:disabled) { background: var(--a-accent); }

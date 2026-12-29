@@ -282,3 +282,24 @@
 .alert-frame.scene-sky.scene-sky.scene-sky .alert-actions button:hover:not(:disabled) { background: #714a94; }
 .alert-frame.scene-sky.scene-sky.scene-sky .alert-actions button.primary { background: var(--a-accent); color: #2b1700; }
 .alert-frame.scene-sky.scene-sky.scene-sky .alert-actions button:disabled { opacity: 0.6; }
+/* Over the person's own picture (Settings, "The Theme's Look"): blur, darkening and glass are theirs, the arrangement is the theme's. */
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture { background: #1b1533; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture::before, .alert-frame.scene-sky.scene-sky.scene-sky.with-picture::after { content: none; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way { position: absolute; top: 0; left: 50%; width: max(100cqw, 177.78cqh); transform: translateX(-50%); overflow: visible; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way:dir(rtl) { transform: translateX(-50%) scaleX(-1); }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way path { fill: none; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .way-behind { stroke: #ffffff; stroke-width: 4; stroke-linecap: round; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .way-ahead { stroke: #ffffff; stroke-opacity: 0.75; stroke-width: 3.4; stroke-dasharray: 0.1 10; stroke-linecap: round; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way .way-dot { fill: #ffffff; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way .way-glow { fill: #ffe2a0; opacity: 0.28; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way .way-sun { fill: #fff6d8; stroke: #ffd98a; stroke-width: 4; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way .way-moon { fill: #f3f5ff; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-stage { justify-content: center; padding: 20cqh 8cqw 6.5cqh; gap: 2.4cqh; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-glass { gap: 2cqh; padding: 2.8cqmin 5cqmin; border-radius: 5cqmin; background: rgb(27 21 51 / calc(var(--a-glass-dim, 0.4) * 0.75 + 0.25)); }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-name { max-height: 25cqh; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-notes { max-height: 11cqh; font-size: min(3.8cqmin, 36px) !important; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-actions { margin-top: 0.6cqh; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-actions button { background: rgb(255 255 255 / 0.2); }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-actions button:hover:not(:disabled) { background: rgb(255 255 255 / 0.32); }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-actions button.primary, .alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-actions button.primary:hover:not(:disabled) { background: var(--a-accent); }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-more { bottom: 1.4cqh; }

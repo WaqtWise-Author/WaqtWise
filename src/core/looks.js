@@ -25,14 +25,16 @@
   };
 
   // What each theme changes in the full-screen reminder. light-dark(a, b): a in light, b in dark.
+  // windowColor: the window itself before its page is drawn (a plain color: the window does not know light-dark() or var()).
   const SCENES = {
-    sky: { backgroundColor: '#3a2350', textColor: '#ffffff', accentColor: '#ffcf6e', fontFamily: 'Alexandria', alignment: 'center', name: '#ffffff', notes: '#ffffff' },
+    sky: { windowColor: '#3a2350', backgroundColor: '#3a2350', textColor: '#ffffff', accentColor: '#ffcf6e', fontFamily: 'Alexandria', alignment: 'center', name: '#ffffff', notes: '#ffffff' },
     desk: {
+      windowColor: '#191b1c',
       backgroundColor: 'light-dark(#f2f4f4, #191b1c)', textColor: 'light-dark(#191d1d, #f1f3f2)', accentColor: 'light-dark(#0b6f73, #5cc4bd)',
       fontFamily: 'IBM Plex Sans', alignment: 'left', name: 'light-dark(#191d1d, #f1f3f2)', notes: 'light-dark(#5b6463, #a9b0af)',
     },
-    dial: { backgroundColor: '#10333b', textColor: '#f2faf8', accentColor: '#f4cc62', fontFamily: 'Readex Pro', alignment: 'center', name: '#f2faf8', notes: '#c4dcdc' },
-    columns: { backgroundColor: 'var(--col)', textColor: 'var(--col-ink)', accentColor: 'var(--col-go)', fontFamily: 'Rubik', alignment: 'left', name: 'var(--col-ink)', notes: 'var(--col-ink)' }, // the colors of the zone (look-columns.css)
+    dial: { windowColor: '#10333b', backgroundColor: '#10333b', textColor: '#f2faf8', accentColor: '#f4cc62', fontFamily: 'Readex Pro', alignment: 'center', name: '#f2faf8', notes: '#c4dcdc' },
+    columns: { windowColor: '#1b1526', backgroundColor: 'var(--col)', textColor: 'var(--col-ink)', accentColor: 'var(--col-go)', fontFamily: 'Rubik', alignment: 'left', name: 'var(--col-ink)', notes: 'var(--col-ink)' }, // the colors of the zone (look-columns.css)
   };
 
   // The colors, letters and sizes of the full-screen reminder as they are before anyone changes them (settings.js; a test checks that).
@@ -45,12 +47,17 @@
 
   // How the full-screen reminder is drawn. A theme dresses it only while the person has not chosen a look of their own for it:
   // one changed color, letter or size, or a picture behind it, and it is drawn exactly as chosen, whatever the theme.
-  function alertLook(settings) {
+  // Pictures with the theme's look (alertBackground.style: 'theme') is a choice of its own: `withPicture` (this reminder has a
+  // picture) asks for that one. The theme then gives its colors, font and arrangement; the sizes of the letters stay the person's.
+  function alertLook(settings, withPicture = false) {
     const own = settings.alertAppearance;
     const scene = SCENES[settings.look];
-    if (!scene || settings.alertBackground.mode === 'images' || !isPlain(own, PLAIN_ALERT)) return own;
+    const { mode, style } = settings.alertBackground;
+    if (!scene) return own;
+    if (mode === 'images' && style !== 'theme') return own;
+    if (!(mode === 'images' && withPicture) && !isPlain(own, PLAIN_ALERT)) return own;
     const { name, notes, ...rest } = scene;
-    return { ...own, ...rest, scene: settings.look, mode: settings.theme, name: { ...own.name, color: name }, notes: { ...own.notes, color: notes } };
+    return { ...own, ...rest, scene: settings.look, mode: withPicture ? 'dark' : settings.theme, name: { ...own.name, color: name }, notes: { ...own.notes, color: notes } };
   }
 
   return { LOOKS, SKY_TOP, TITLE_BARS, SCENES, PLAIN_ALERT, alertLook };

@@ -239,3 +239,17 @@
 .alert-frame.scene-desk.scene-desk.scene-desk .band-labels > span { min-width: max-content; padding-inline-end: 1cqw; }
 .alert-frame.scene-desk.scene-desk.scene-desk .band-labels > span > span { display: block; }
 .alert-frame.scene-desk.scene-desk.scene-desk .band-labels .on { font-weight: 600; }
+/* Over the person's own picture (Settings, "The Theme's Look"): blur, darkening and glass are theirs, the arrangement is the theme's. */
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .scene-glass { position: absolute; inset-block: 0; inset-inline: 0 40cqw; border-inline-end: 1px solid rgb(255 255 255 / 0.18); background: rgb(18 22 24 / calc(var(--a-glass-dim, 0.4) * 0.75 + 0.25)); backdrop-filter: blur(var(--a-glass-blur, 24px)) saturate(140%); }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-stage { width: 60cqw; margin-inline-end: auto; padding: 6cqh 4.6cqw 21cqh; background: transparent; gap: 2.4cqh; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-name { max-height: 32cqh; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-notes { max-height: 16cqh; color: #d5dcda !important; font-size: min(3.6cqmin, 34px) !important; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-info { font-size: 2.6cqmin; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-actions { gap: 1.4cqmin; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-actions button { padding: 1.7cqmin 2.2cqmin; font-size: 2.4cqmin; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .band { inset: auto 4.6cqw 6.5cqh; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .band-bars i { opacity: 0.35; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .band-bars i.past { opacity: 0.6; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .band-bars i.on { opacity: 1; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .band-labels { opacity: 1; }
+.alert-frame.scene-desk.scene-desk.scene-desk.with-picture .alert-more { bottom: 1.6cqh; }

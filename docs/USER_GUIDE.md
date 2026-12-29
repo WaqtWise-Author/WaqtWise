@@ -198,6 +198,10 @@ the start time the whole screen (all screens, if you have several) shows the tas
   - **Background Blur** (0 to 100%) and **Darken** (0 to 80%), in steps of 10, so the text stays easy to read.
   - **Text Panel**: **None** (the text sits on the picture) or **Glass** (a frosted panel, with its own **Glass Blur** and **Glass Darken**, 0 to 80%).
   - **Text Position**: **Center** or **Bottom** (with a dark fade at the bottom).
+  - **Look With a Picture** (in every theme except Breeze): **My Colors and Font**, or **The Theme’s Look**: the theme sets
+    the colors, the font and the place of the text over your picture, and the blur, the darkening and the glass are still
+    yours. Sky draws the way of the sun, Desk a panel at the side with the day under the text, Dial the ring of zones
+    around the text, and Columns a panel in the color of the zone. Change a color or the font, and your own look is back.
   - **Use Pictures For**: **Every Reminder**, or **Only Tasks I Choose**. Each task can also choose for itself in its
     form, under the full-screen switch: **Alert Background** = *As in Settings*, *Picture* or *Solid Color*.
     **Routine Alerts**: **Follow This Setting** or always **Solid Color**. The small preview and **Preview Full Screen** show the result.
@@ -306,7 +310,9 @@ can change the theme whenever you like. Each one works in light and dark, in Eng
 ![The Columns theme](images/daily-columns.webp)
 
 The full-screen reminder follows the theme only while you have not changed its look. Once you change one of its colors,
-its font or its background, your own look is used in every theme.
+its font or its background, your own look is used in every theme. With a picture of yours you can choose **The Theme’s
+Look** (Settings → Full-screen reminder → Background → **Look With a Picture**): the picture stays, and the theme arranges
+the rest.
 
 **A city that is not in the list.** Settings → Prayer Times → City → **Custom City…**: type the name, latitude,
 longitude and time zone (for example `Asia/Riyadh`; a button fills in this computer's time zone), then **Save

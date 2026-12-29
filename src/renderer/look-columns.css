@@ -259,3 +259,13 @@
 .alert-frame.scene-columns.scene-columns.scene-columns .alert-actions.snooze-choices button { height: 10cqh; }
 .alert-frame.scene-columns.scene-columns.scene-columns .alert-more { inset: 7.5cqh 5cqw auto auto; opacity: 1; }
 .alert-frame.scene-columns.scene-columns.scene-columns .alert-stage:dir(rtl) .alert-more { inset: 7.5cqh auto auto 5cqw; }
+/* Over the person's own picture (Settings, "The Theme's Look"): blur, darkening and glass are theirs, the arrangement is the theme's. */
+/* The glass is colored: never less than 82% of the zone's color, so the words on it can be read over any picture. Without glass the words are white. */
+.alert-frame.scene-columns.scene-columns.scene-columns.with-picture .scene-glass { position: absolute; inset-block: 0; inset-inline: 0 38cqw; background: color-mix(in srgb, var(--col) calc(82% + var(--a-glass-dim, 0.4) * 20%), transparent); backdrop-filter: blur(var(--a-glass-blur, 24px)) saturate(140%); }
+.alert-frame.scene-columns.scene-columns.scene-columns.with-picture .alert-stage { background: transparent; }
+.alert-frame.scene-columns.scene-columns.scene-columns.with-picture .alert-stage > :is(.alert-label, .alert-name, .alert-notes, .alert-info) { max-width: 52cqw; }
+.alert-frame.scene-columns.scene-columns.scene-columns.with-picture .alert-info { font-size: 2.6cqmin; }
+.alert-frame.scene-columns.scene-columns.scene-columns.with-picture .alert-more { color: #ffffff; }
+.alert-frame.scene-columns.scene-columns.scene-columns.with-picture:not(.with-glass) .alert-stage > :is(.alert-label, .alert-name, .alert-notes, .alert-info) { color: #ffffff !important; }
+.alert-frame.scene-columns.scene-columns.scene-columns.with-picture.with-glass .alert-stage > :is(.alert-label, .alert-name, .alert-notes, .alert-info) { text-shadow: none; }
+.alert-frame.scene-columns.scene-columns.scene-columns.with-picture .alert-actions button { text-shadow: none; }

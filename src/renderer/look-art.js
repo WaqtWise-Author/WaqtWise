@@ -51,9 +51,25 @@
     const c = [640, 760];
     const total = day.zones.reduce((n, z) => n + z.minutes, 0);
     const start = (i) => (day.zones.slice(0, i).reduce((n, z) => n + z.minutes, 0) / total - day.at) * 360;
-    return svg({ class: 'dial-arch', viewBox: '0 0 1280 720', preserveAspectRatio: 'xMidYMin slice', 'aria-hidden': 'true' },
+    return svg({ class: 'dial-arch', viewBox: '0 0 1280 720', 'aria-hidden': 'true' },
       ...day.zones.map((z, i) => ({ class: `z${i + 1}`, d: arc(c, 620, start(i) + 0.5, start(i + 1) - 0.5), 'stroke-width': i + 1 === day.zone ? 92 : 58 })),
       { class: 'dial-hand-edge', d: spoke(c, 556, 684, 0) }, { class: 'dial-hand', d: spoke(c, 556, 684, 0) });
+  }
+
+  // The day as the way of the sun over a picture (Sky): from Fajr at the start of the line to the next Fajr at its end, a dot at each
+  // prayer, and the sun (after Maghrib the moon) where the task starts.
+  function sunWay(day) {
+    const total = day.zones.reduce((n, z) => n + z.minutes, 0);
+    const place = (part) => [1280 * (0.03 + 0.94 * part), 172 - 124 * Math.sin(Math.PI * part)];
+    const line = (from, to) => { const n = Math.max(2, Math.round((to - from) * 60)); return `M${Array.from({ length: n + 1 }, (_, i) => at(place(from + ((to - from) * i) / n))).join('L')}`; };
+    const spot = (part, r) => { const [x, y] = place(part); return `M${at([x - r, y])}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`; };
+    const starts = day.zones.map((z, i) => day.zones.slice(0, i).reduce((n, x) => n + x.minutes, 0) / total);
+    const [x, y] = place(day.at);
+    return svg({ class: 'sun-way', viewBox: '0 0 1280 210', 'aria-hidden': 'true' },
+      { class: 'way-ahead', d: line(day.at, 1) }, { class: 'way-behind', d: line(0, day.at) },
+      ...starts.map((part) => ({ class: 'way-dot', d: spot(part, 5) })),
+      { class: 'way-glow', d: spot(day.at, 46) },
+      day.at < starts[3] ? { class: 'way-sun', d: spot(day.at, 21) } : { class: 'way-moon', d: `M${at([x + 7, y - 20])}A21 21 0 1 0 ${at([x + 20, y + 7])}A17 17 0 1 1 ${at([x + 7, y - 20])}Z` });
   }
 
   const duration = (m) => (m >= 60 ? T('{h}h {m}m', { h: Math.floor(m / 60), m: m % 60 }) : T('{m}m', { m }));
@@ -62,6 +78,7 @@
 
   // What a theme adds to the full-screen reminder: given its frame and its stage (alert-view.js) and the day of the reminder.
   WW.alertScenes = {
+    sky: (frame, stage, day, picture) => { if (picture) frame.append(sunWay(day)); }, // without a picture Sky has its own sunset
     desk: (frame, stage, day) => { stage.append(band(day)); },
     dial: (frame, stage, day) => { frame.append(arch(day)); },
   };

@@ -2589,6 +2589,94 @@ async function setTime(page, hour, minute, ampm) {
     }));
   });
 
+  await step('Full-screen reminder: the theme arranges it over the person’s picture (their choice), the same in Settings and on the screen', async () => {
+    const id = 'a'.repeat(24);
+    const url = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#3a5a80"/></svg>')}`;
+    const parts = () => { // every part at its place, in the 1280 x 720 of the frame, and what is drawn behind the words
+      const f = document.querySelector('.alert-frame');
+      const b = f.getBoundingClientRect();
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left - b.left, r.top - b.top, r.width, r.height].map((n) => (n * 1280) / b.width); };
+      return {
+        places: [...f.querySelectorAll('.alert-label, .alert-name, .alert-notes, .alert-info, .alert-actions, .band, .scene-glass, .sun-way, .dial-arch')].map((e) => [e.getAttribute('class'), ...box(e)]),
+        picture: Boolean(f.querySelector('.alert-picture')),
+        glass: f.querySelectorAll('.scene-glass, .alert-glass').length,
+        art: { sky: '.sun-way', desk: '.band', dial: '.dial-arch', columns: '.scene-glass' }[f.className.match(/scene-(\w+)/)?.[1]],
+        drawn: ['.sun-way', '.band', '.dial-arch'].filter((q) => f.querySelector(q)),
+      };
+    };
+    const cases = ['sky', 'desk', 'dial', 'columns'].flatMap((look) => [[look, 'en', 'light'], [look, 'ar', 'dark']]);
+    const check = async ([look, language, theme]) => {
+      const service = createService();
+      service.saveSettings({ look, language, theme, alertBackground: { mode: 'images', images: [{ id, name: 'Hills' }], fixedId: id, panel: 'glass' } });
+      const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900, colorScheme: theme });
+      const p = a.page;
+      await p.evaluate(() => WW.showSettings('fullscreen'));
+      await p.waitForSelector('.alert-preview .alert-picture');
+      assert.equal(await p.$('.alert-preview [class*="scene-"]'), null, `${look}: as before until it is chosen`);
+      assert.ok(await p.$('[data-bg^="position-"]'));
+      await p.click('[data-bg="style-theme"]');
+      await p.waitForSelector(`.alert-preview .scene-${look} .alert-picture`);
+      assert.equal(await p.$('[data-bg^="position-"]'), null, 'the theme decides where the text stands');
+      assert.equal(service.getSettings().alertBackground.style, 'theme');
+
+      // the real reminder with the same task
+      const { appearance, pictureAppearance } = service.getAlertConfig();
+      assert.equal(appearance.scene, look);
+      const item = service.getAlertSample();
+      const { blur, dim, panel, glassBlur, glassDim, position } = service.getSettings().alertBackground;
+      const background = { url, blur, dim, panel, glassBlur, glassDim, position };
+      await p.evaluate(([x, c, bg]) => { WW.AlertView.render(document.querySelector('.alert-preview'), { item: x, remaining: 0, appearance: c, snoozeMinutes: 5, guardActive: false, background: bg }, null); const f = document.querySelector('.alert-preview .alert-frame'); f.style.zoom = String(f.parentElement.clientWidth / 1280); }, [item, pictureAppearance, background]);
+      const l = await openAlertPage({ playwright, executablePath, width: 1280, height: 720 });
+      await l.page.evaluate((st) => window.__render(st), { items: [item], appearance: pictureAppearance, language, snoozeMinutes: 5, guardMs: 0, background });
+      await l.page.waitForSelector('.alert-picture');
+      await Promise.all([p.waitForTimeout(600), l.page.waitForTimeout(600)]);
+      const [inApp, real] = [await p.evaluate(parts), await l.page.evaluate(parts)];
+      for (const x of [inApp, real]) {
+        assert.deepEqual([x.picture, x.glass], [true, 1], `${look}: the picture and one glass`);
+        assert.deepEqual(x.drawn, look === 'columns' ? [] : [x.art], `${look}: its own drawing`);
+      }
+      inApp.places.forEach(([name, ...box], i) => box.forEach((n, k) => assert.ok(Math.abs(n - real.places[i][k + 1]) <= (k === 2 ? Math.max(24, real.places[i][3] * 0.06) : 24), `${look} ${language} ${name}: ${box.map(Math.round)} in Settings, ${real.places[i].slice(1).map(Math.round)} on the screen`)));
+
+      // the words stay inside the glass, and inside the screen
+      const outside = await l.page.evaluate((round) => {
+        const g = document.querySelector('.scene-glass, .alert-glass').getBoundingClientRect();
+        return [...document.querySelectorAll(`.alert-label, .alert-name, .alert-notes, .alert-info > *${document.querySelector('.scene-columns') ? '' : ', .alert-actions > *'}`)].filter((e) => {
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          return [...range.getClientRects()].some((r) => (round
+            ? [r.left, r.right].some((x) => Math.hypot(x - 640, r.top + r.height * 0.2 - 760) > 574)
+            : r.left < g.left - 1 || r.right > g.right + 1 || r.top < g.top - 1 || r.bottom > Math.min(g.bottom, innerHeight) + 1));
+        }).map((e) => e.className || e.textContent);
+      }, look === 'dial');
+      assert.deepEqual(outside, [], `${look} ${language}: words outside the glass`);
+      if (look === 'desk' || look === 'columns') { // the panel is on the side where reading starts, the picture is free on the other
+        const [, left] = real.places.find(([n]) => n === 'scene-glass');
+        assert.ok(language === 'ar' ? left > 400 : left < 2, `${look} ${language}: panel at ${left}`);
+      }
+      // blur, darkening and glass stay the person's: without glass there is none
+      await l.page.evaluate((st) => window.__render(st), { items: [item], appearance: pictureAppearance, language, snoozeMinutes: 5, guardMs: 0, background: { ...background, panel: 'none' } });
+      await l.page.waitForSelector('.alert-picture');
+      assert.equal((await l.page.evaluate(parts)).glass, 0);
+
+      // a color of their own brings their own look back, also over the picture
+      await p.click(language === 'ar' ? 'button:has-text("أخضر هادئ")' : 'button:has-text("Calm Green")');
+      await p.waitForFunction(() => document.querySelector('.alert-preview .alert-picture') && !document.querySelector('.alert-preview [class*="scene-"]'));
+      assert.equal(service.getSettings().alertBackground.style, 'own');
+      assert.deepEqual([...realErrors(a.errors), ...l.errors], [], look);
+      await a.browser.close();
+      await l.browser.close();
+    };
+    for (let i = 0; i < cases.length; i += 4) await Promise.all(cases.slice(i, i + 4).map(check)); // four themes at a time
+    // Breeze has no arrangement of its own: the choice is not offered
+    const service = createService();
+    service.saveSettings({ alertBackground: { mode: 'images', images: [{ id, name: 'Hills' }], fixedId: id } });
+    const a = await openApp({ playwright, service, executablePath });
+    await a.page.evaluate(() => WW.showSettings('fullscreen'));
+    await a.page.waitForSelector('.alert-preview .alert-picture');
+    assert.equal(await a.page.$('[data-bg^="style-"]'), null);
+    await a.browser.close();
+  });
+
   await step('Desk: Statistics: tasks by zone and day as a table; a range that does not suit it keeps the usual card', async () => {
     const { at } = require('./ui-harness');
     const service = createService({ now: at('2026-10-10', '20:00') }); // the last day of the week

@@ -41,7 +41,8 @@ function createAlertManager({ BrowserWindow, screen, preloadPath, pagePath, getC
     const config = getConfig();
     return {
       items,
-      appearance: config.appearance,
+      // a reminder with a picture may be drawn in another way (the theme's), also in the moment before its picture is there
+      appearance: (items.length && items[0].backgroundId && config.pictureAppearance) || config.appearance,
       snoozeMinutes: config.snoozeMinutes,
       language: config.language || 'en',
       guardMs,
@@ -101,7 +102,7 @@ function createAlertManager({ BrowserWindow, screen, preloadPath, pagePath, getC
       maximizable: false,
       show: false,
       title: 'WaqtWise reminder',
-      backgroundColor: config.appearance.backgroundColor,
+      backgroundColor: config.appearance.windowColor || config.appearance.backgroundColor,
       webPreferences: {
         preload: preloadPath,
         contextIsolation: true,

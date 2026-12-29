@@ -123,6 +123,37 @@ test('The full-screen reminder: the theme draws it only while the person has no 
   assert.deepEqual(plain.alertAppearance, DEFAULT_ALERT_APPEARANCE, 'the saved look is never changed by a theme');
 });
 
+test('The full-screen reminder over a picture: the theme arranges it only when the person chooses that', () => {
+  const pictures = (patch) => mergeSettings(DEFAULT_SETTINGS, { ...patch, alertBackground: { mode: 'images', style: 'theme' } });
+  assert.equal(DEFAULT_SETTINGS.alertBackground.style, 'own', 'nothing changes by itself');
+  for (const look of LOOKS.slice(1)) {
+    const s = pictures({ look, theme: 'light', alertAppearance: { backgroundColor: '#102030', name: { size: 90 } } });
+    const over = alertLook(s, true);
+    assert.deepEqual([over.scene, over.mode, over.name.size], [look, 'dark', 90], 'the theme, the sizes of the person');
+    assert.equal(alertLook(s), s.alertAppearance, 'a reminder without a picture keeps the changed colors');
+    assert.equal(alertLook(pictures({ look })).scene, look, 'and is the theme’s when nothing was changed');
+    const own = mergeSettings(s, { alertBackground: { style: 'own' } });
+    assert.equal(alertLook(own, true), own.alertAppearance);
+    assert.match(over.windowColor, /^#[0-9a-f]{6}$/, 'the window itself needs a plain color');
+  }
+  const breeze = pictures({});
+  assert.equal(alertLook(breeze, true), breeze.alertAppearance, 'Breeze has no arrangement of its own');
+});
+
+test('The service sends both looks, and the day for the sun line of Sky only where it is drawn', () => {
+  const { createService, at } = require('../tools/ui-harness');
+  const s = createService({ now: at('2026-10-04', '15:40') });
+  s.saveSettings({ look: 'sky' });
+  assert.equal(s.getAlertSample().day, undefined);
+  const image = { id: 'a'.repeat(24), name: 'Hills' };
+  s.saveSettings({ alertBackground: { mode: 'images', images: [image], fixedId: image.id } });
+  assert.deepEqual([s.getAlertSample().day, s.getAlertConfig().pictureAppearance.scene], [undefined, undefined]);
+  s.saveSettings({ alertBackground: { style: 'theme' } });
+  assert.equal(s.getAlertSample().day.zones.length, 5);
+  assert.equal(s.getAlertConfig().pictureAppearance.scene, 'sky');
+  assert.throws(() => s.saveSettings({ alertBackground: { style: 'other' } }));
+});
+
 test('The service gives a theme what it draws: the zone of now, where a start falls in its zone, and the reminder', () => {
   const { createService, at } = require('../tools/ui-harness');
   // the example day: Fajr 5:05 AM, Dhuhr 11:48 AM, Asr 3:14 PM, Maghrib 6:00 PM, Isha 7:20 PM

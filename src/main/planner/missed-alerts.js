@@ -149,9 +149,11 @@ class MissedAlertMethods {
   }
 
   // The day around a moment, for the themes that draw it on the full-screen reminder: its five zones and where the moment falls.
-  // Nothing (undefined) when the reminder is not drawn by such a theme.
+  // Nothing when the reminder is not drawn by such a theme. (Sky draws the day only over a picture.)
   alertDay(moment) {
-    if (!['desk', 'dial', 'columns'].includes(alertLook(this.settings).scene)) return {};
+    const drawn = ['desk', 'dial', 'columns'].includes(alertLook(this.settings).scene)
+      || (this.settings.alertBackground.mode === 'images' && Boolean(alertLook(this.settings, true).scene));
+    if (!drawn) return {};
     const { zoneIndex, boundaries } = core.deriveZone(this.provider(), moment);
     const zones = core.getZones(boundaries);
     const start = zones[0].start.getTime();
@@ -168,6 +170,7 @@ class MissedAlertMethods {
     const s = this.settings;
     return {
       appearance: copy(alertLook(s)), // the person's own look, or the theme's while they have none
+      pictureAppearance: copy(alertLook(s, true)), // the same for a reminder that has a picture
       screens: s.alertScreens,
       language: s.language,
       snoozeMinutes: s.snoozeMinutes,

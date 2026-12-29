@@ -12,6 +12,7 @@ New
 - **Dial**, a fourth theme: the day around a 24-hour clock with noon at the top, the zones as a ring, the tasks inside it and the hand at now. The clock is beside the New Task form too, and Statistics has a ring for each zone and each day.
 - **Columns**, a fifth theme: five full-height columns in strong colors. The free time between the tasks is a button that starts a task exactly there.
 - The full-screen reminder follows the theme only while you have not changed its look.
+- **Your picture with the theme's look** (Settings → Full-Screen Reminder → Background → **Look With a Picture**): the reminder can keep your own picture and be arranged by the theme. Sky draws the way of the sun over it, Desk puts the words on a glass panel at the side with the day under them, Dial draws the ring of zones around a glass circle, and Columns has a panel in the color of the zone. Blur, darkening and glass are still yours. Nothing changes until you choose it.
 
 Improved
 - **Settings is divided into pages** with a list at the side, instead of one very long page: Themes and General, then Prayer Times, Days & Tasks and Categories, then the three pages about reminders, then Updates and Data. Every setting is still there. *Application* is gone: its settings are in General, Days & Tasks and Updates; what the Daily View shows is in Days & Tasks; Open Log Folder is in Updates.
@@ -21,6 +22,7 @@ Fixed
 - The box where you type your city looks like the other boxes.
 - Statistics in Arabic: the percentages of *Completion Trend* are inside the chart, and the times in *Lateness by Zone and Category* no longer run into the text beside them.
 - Settings → Full-Screen Reminder: with your own picture and a glass panel, the small preview showed the picture behind the glass mirrored. It now looks like the real reminder, in every theme.
+- The full-screen reminder in Arabic: the dots and tails under the last line of the task name and of the notes were cut off.
 - The sample of the full-screen reminder in Settings writes its duration in Arabic when the app is in Arabic.
 
 ## 1.8.0

@@ -267,11 +267,12 @@
     const themeNote = h('p', { class: 'hint', id: 'alert-theme-note', text: T('The theme draws this reminder while its look is unchanged. Change a color, the font or the background and your own look is used instead.') });
 
     function drawPreview() {
-      const appearance = window.WWLooks.alertLook(WW.state.settings);
+      const background = previewBackground();
+      const appearance = window.WWLooks.alertLook(WW.state.settings, Boolean(background));
       themeNote.hidden = !appearance.scene;
       const { frame } = WW.AlertView.render(preview, {
         item: sampleItem(), remaining: 0, appearance,
-        snoozeMinutes: WW.state.settings.snoozeMinutes, guardActive: false, background: previewBackground(),
+        snoozeMinutes: WW.state.settings.snoozeMinutes, guardActive: false, background,
       }, null);
       // zoom, not transform: a glass panel (backdrop-filter) inside a scaled box shows the picture behind it mirrored and out of place
       const fit = () => { frame.style.zoom = String(preview.clientWidth / 1280); };
@@ -281,11 +282,14 @@
 
     // Change one appearance value. `commit` false = only update the preview while a slider is being dragged.
     async function change(keys, value, commit = true) {
-      WW.state.settings = { ...WW.state.settings, alertAppearance: setIn(WW.state.settings.alertAppearance, keys, value) };
+      // a color, the font or where the text stands, while the theme draws the reminder over a picture: the person's own look again
+      const own = isLook(keys) && themeOnPicture();
+      WW.state.settings = { ...WW.state.settings, alertAppearance: setIn(WW.state.settings.alertAppearance, keys, value), ...(own ? { alertBackground: { ...bgValue(), style: 'own' } } : {}) };
       drawPreview();
+      if (own) drawBackground();
       if (!commit) return;
       try {
-        WW.state.settings = await WW.call('saveSettings', { alertAppearance: nestedPatch(keys, value) });
+        WW.state.settings = await WW.call('saveSettings', { alertAppearance: nestedPatch(keys, value), ...(own ? { alertBackground: { style: 'own' } } : {}) });
       } catch (error) {
         WW.toast(error.message, 'error');
         WW.state.settings = await WW.call('getSettings');
@@ -313,7 +317,7 @@
       class: 'btn small', type: 'button', text: label,
       onclick: async () => {
         const preset = await WW.call('getAlertPreset', key);
-        WW.state.settings = await WW.call('saveSettings', { alertAppearance: preset });
+        WW.state.settings = await WW.call('saveSettings', { alertAppearance: preset, ...(themeOnPicture() ? { alertBackground: { style: 'own' } } : {}) });
         const y = window.scrollY;
         WW.renderSettings();
         window.scrollTo(0, y);
@@ -324,6 +328,9 @@
     const bgBox = h('div', { class: 'settings-grid', id: 'alert-bg-settings' });
     const images = () => WW.state.alertImages || [];
     const bgValue = () => WW.state.settings.alertBackground;
+    const themed = () => Boolean(window.WWLooks.SCENES[WW.state.settings.look]); // Breeze has no arrangement of its own for the reminder
+    const themeOnPicture = () => themed() && bgValue().mode === 'images' && bgValue().style === 'theme';
+    const isLook = (keys) => ['backgroundColor', 'textColor', 'accentColor', 'fontFamily', 'alignment'].includes(keys[0]) || keys[1] === 'color';
 
     // The picture the small preview shows: the fixed one (or the first), with the chosen blur, darkening and panel.
     function previewBackground() {
@@ -429,6 +436,9 @@
           row(T('Which Picture'), h('div', {},
             choices(T('Which Picture'), 'pick', [['fixed', T('One Fixed Picture')], ['random', T('Random Each Time')]]),
             h('p', { class: 'hint', text: bg.pick === 'fixed' ? T('Click a picture to choose the one that is shown.') : T('A different picture each time (never the same one twice in a row).') }))),
+          themed() ? row(T('Look With a Picture'), h('div', {},
+            choices(T('Look With a Picture'), 'style', [['own', T('My Colors and Font')], ['theme', T('The Theme’s Look')]]),
+            h('p', { class: 'hint', text: bg.style === 'theme' ? T('The theme sets the colors, the font and the place of the text over your picture. Blur, darkening and glass are still yours.') : T('Your colors, your font and the text position you choose here.') }))) : null,
           row(T('Background Blur'), percent('blur', 100, T('Background Blur'))),
           row(T('Darken'), h('div', {}, percent('dim', 80, T('Darken')), h('p', { class: 'hint', text: T('Makes the picture darker so the text is easy to read.') }))),
           row(T('Text Panel'), h('div', {},
@@ -436,7 +446,7 @@
             bg.panel === 'glass' ? h('div', { style: { marginTop: '10px' } },
               h('div', { class: 'hint', text: T('Glass Blur') }), percent('glassBlur', 100, T('Glass Blur')),
               h('div', { class: 'hint', style: { marginTop: '8px' }, text: T('Glass Darken') }), percent('glassDim', 80, T('Glass Darken'))) : null)),
-          row(T('Text Position'), choices(T('Text Position'), 'position', [['center', T('Center')], ['bottom', T('Bottom')]])),
+          themeOnPicture() ? null : row(T('Text Position'), choices(T('Text Position'), 'position', [['center', T('Center')], ['bottom', T('Bottom')]])),
           row(T('Use Pictures For'), h('div', {},
             h('select', { class: 'sel-auto', id: 'alert-bg-usefor', 'aria-label': T('Use Pictures For'), onchange: (e) => saveBackground({ useFor: e.target.value }) },
               h('option', { value: 'all', text: T('Every Reminder'), selected: bg.useFor === 'all' }),
@@ -447,7 +457,7 @@
       // Keep the keyboard where it was (the controls are drawn again after each change).
       const active = document.activeElement;
       const again = active && bgBox.contains(active) ? (active.id ? `#${active.id}` : active.dataset.bg ? `[data-bg="${active.dataset.bg}"]` : null) : null;
-      clear(bgBox).append(...rows);
+      clear(bgBox).append(...rows.filter(Boolean));
       if (again) { const el = bgBox.querySelector(again); if (el) el.focus(); }
     }
     drawBackground();

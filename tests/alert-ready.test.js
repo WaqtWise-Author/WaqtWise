@@ -41,7 +41,7 @@ function setup(displays = [D1, D2], screens = 'all') {
     BrowserWindow: FakeWindow,
     screen: { getPrimaryDisplay: () => D1, getAllDisplays: () => all },
     preloadPath: 'p', pagePath: 'q',
-    getConfig: () => ({ appearance: { backgroundColor: '#000' }, snoozeMinutes: 5, language: 'en', screens, sound: { id: 'bell', volume: 70, repeat: false, stopAfterMinutes: 0 } }),
+    getConfig: () => ({ appearance: { backgroundColor: '#000' }, pictureAppearance: { backgroundColor: 'var(--col)', scene: 'columns', windowColor: '#1b1526' }, snoozeMinutes: 5, language: 'en', screens, sound: { id: 'bell', volume: 70, repeat: false, stopAfterMinutes: 0 } }),
     info: (message, data) => infos.push([message, data]),
   });
   return { manager, made, infos, setDisplays: (d) => { all = d; } };
@@ -80,6 +80,20 @@ test('an alert takes the ready windows (no new window), draws at once, and is sh
   assert.equal(made[0].focused, true);
   assert.ok(infos.some(([m, d]) => m === 'Alert windows opened' && d.prepared === 2 && d.new === 0));
   assert.ok(infos.some(([m, d]) => m === 'Alert window shown' && d.how === 'painted'));
+});
+
+test('a reminder with a picture is drawn in the look for pictures, any other one in the usual look', () => {
+  const { manager, made } = setup([D1], 'main');
+  manager.prepare();
+  manager.sendTo(made[0].webContents);
+  manager.show([{ ...item('a'), backgroundId: 'x' }]);
+  assert.equal(renders(made[0]).at(-1).appearance.scene, 'columns');
+  const plain = setup([D1], 'main');
+  plain.manager.prepare();
+  plain.manager.sendTo(plain.made[0].webContents);
+  plain.manager.show([{ ...item('b'), backgroundId: null }]);
+  assert.equal(renders(plain.made[0]).at(-1).appearance.scene, undefined);
+  assert.equal(plain.made[0].options.backgroundColor, '#000');
 });
 
 test('no ready window: a new one is made, not shown at "ready to show" (empty), told what to draw when its page asks, shown when painted', () => {

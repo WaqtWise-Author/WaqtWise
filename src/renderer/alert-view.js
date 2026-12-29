@@ -39,7 +39,7 @@
   // address of up to a few MB, is not given to the page again, and the blurred picture is not made again (1.7.2).
   let pictureNode = null;
   let pictureUrl = null;
-  function backdrop(frame, bg, fade) {
+  function backdrop(frame, bg, fade, scene) {
     const blurPx = (bg.blur / 100) * 40;
     let picture = pictureNode && pictureUrl === bg.url ? pictureNode : null;
     if (!picture) {
@@ -53,7 +53,7 @@
       }
     }
     picture.style.setProperty('--a-blur', `calc(${blurPx} * 100cqw / 1280)`);
-    const shade = h('div', { class: `alert-shade ${bg.position === 'bottom' ? 'bottom' : ''}`, 'aria-hidden': 'true' });
+    const shade = h('div', { class: `alert-shade ${bg.position === 'bottom' && !scene ? 'bottom' : ''}`, 'aria-hidden': 'true' });
     shade.style.setProperty('--a-dim', String(bg.dim / 100));
     frame.append(picture, shade);
     frame.classList.add('with-picture');
@@ -70,8 +70,8 @@
     const { item, appearance: a } = state;
     const frame = h('div', { class: 'alert-frame' });
     const bg = state.background && state.background.url ? state.background : null;
-    if (bg) backdrop(frame, bg, Boolean(state.fadePicture));
-    else if (a.scene) { // the theme's picture, drawn by its style sheet, in the colors of the zone the task starts in
+    if (bg) backdrop(frame, bg, Boolean(state.fadePicture), a.scene);
+    if (a.scene) { // drawn by the theme (its style sheet), in the colors of the zone the task starts in; over the person's picture if there is one
       frame.classList.add(`scene-${a.scene}`, `z${(item.day && item.day.zone) || item.zoneIndex || 2}`);
       if (a.mode === 'light' || a.mode === 'dark') frame.style.colorScheme = a.mode;
     }
@@ -139,9 +139,14 @@
 
     if (bg) {
       stage.classList.add('on-picture');
-      if (bg.position === 'bottom') stage.classList.add('at-bottom');
-      // The text on a frosted glass panel (the notes about more tasks stay at the edge of the screen)
-      if (bg.panel === 'glass') {
+      if (bg.position === 'bottom' && !a.scene) stage.classList.add('at-bottom');
+      if (bg.panel === 'glass') frame.classList.add('with-glass');
+      if (bg.panel === 'glass' && a.scene && a.scene !== 'sky') {
+        // the glass has the shape of the theme (look-<id>.css); it lies under the text, not around it
+        frame.append(h('div', { class: 'scene-glass', 'aria-hidden': 'true' }));
+        stage.append(...parts);
+      } else if (bg.panel === 'glass') {
+        // The text on a frosted glass panel (the notes about more tasks stay at the edge of the screen)
         const more = parts.filter((p) => p && p.classList && p.classList.contains('alert-more'));
         const glass = h('div', { class: 'alert-glass' }, parts.filter((p) => !more.includes(p)));
         stage.append(glass, ...more);
@@ -151,7 +156,7 @@
     } else {
       stage.append(...parts);
     }
-    if (!bg && a.scene && item.day && WW.alertScenes && WW.alertScenes[a.scene]) WW.alertScenes[a.scene](frame, stage, item.day);
+    if (a.scene && item.day && WW.alertScenes && WW.alertScenes[a.scene]) WW.alertScenes[a.scene](frame, stage, item.day, Boolean(bg));
     frame.appendChild(stage);
     clear(root).appendChild(frame);
     if (watcher) { watcher.disconnect(); watcher = null; }
