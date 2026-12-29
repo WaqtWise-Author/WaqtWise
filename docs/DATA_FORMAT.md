@@ -1,6 +1,6 @@
 # WaqtWise Backup File Format
 
-A full backup (Settings -> Backup, after 1.9.1) is one zip file:
+A full backup (Settings -> Backup, since 1.10.0) is one zip file:
 
 - `data.json`: the JSON below;
 - `sounds/<id>.snd`: the sounds in `settings.customSounds`, as they were added;

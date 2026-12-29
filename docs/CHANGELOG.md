@@ -3,7 +3,7 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
-## Next version (not released yet)
+## 1.10.0
 
 New
 - **A full backup in one zip file** (Settings → Backup): tasks, free tasks, routines, statistics and every setting, with the sounds and pictures you added inside it. On another computer, or after reinstalling Windows, one file brings everything back.

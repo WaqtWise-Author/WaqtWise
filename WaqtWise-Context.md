@@ -1,6 +1,6 @@
 # WaqtWise — Project Context
 
-## Full backup, plain checklist, empty title bar (after 1.9.1)
+## Full backup, plain checklist, empty title bar (1.10.0)
 
 Asked for by the owner on 29 December 2026: they restored an automatic copy believing it was the file they had saved, and their sounds and pictures were not in the file. They chose the two-column checklist from three drawings.
 
