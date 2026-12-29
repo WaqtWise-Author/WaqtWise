@@ -728,7 +728,7 @@
   "Some saved reminder information was damaged and was reset": "بعض معلومات التذكيرات المحفوظة كانت تالفة وتمت إعادة ضبطها",
   "Sound": "الصوت",
   "Sounds": "الأصوات",
-  "Sounds are played by WaqtWise itself, from its own sounds or your files, and play only while it is running. They are separate from the Windows notification sound above.": "يشغّل WaqtWise الأصوات بنفسه، من أصواته الخاصة أو من ملفاتك، وتعمل فقط أثناء تشغيله. وهي منفصلة عن صوت إشعارات ويندوز أعلاه.",
+  "Sounds are played by WaqtWise itself, from its own sounds or your files, and play only while it is running. The sound of the Windows notifications is separate: it is in Reminders & Notifications.": "يشغّل WaqtWise الأصوات بنفسه، من أصواته الخاصة أو من ملفاتك، وتعمل فقط أثناء تشغيله. أما صوت إشعارات ويندوز فمنفصل، وتجده في «التذكيرات والإشعارات».",
   "Standard": "الوضع العادي",
   "Start Time": "وقت البدء",
   "Start WaqtWise when Windows starts (in the tray)": "تشغيل WaqtWise عند بدء ويندوز (في الشريط)",

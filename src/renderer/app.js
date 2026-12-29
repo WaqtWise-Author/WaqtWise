@@ -420,6 +420,7 @@
   function renderDay() {
     const day = WW.state.day;
     const memory = focusMemory();
+    const putBack = WW.layout('remember') ? WW.layout('remember')() : null; // what the theme keeps across a redraw
     const root = clear(view());
     const step = WW.state.step;
     WW.state.step = null;
@@ -465,6 +466,7 @@
         heroCard(day),
         h('div', { class: 'zones' }, day.zones.map((z) => zoneSection(z, day))));
     }
+    if (putBack) putBack();
     restoreFocus(memory);
     if (step) slideStrip(root, step);
     if (WW.state.focusStep) {
@@ -473,6 +475,19 @@
       if (arrow) arrow.focus({ preventScroll: true });
     }
   }
+
+  // A page that is drawn again between the press and the release of the mouse button takes the click away: its element is gone. That
+  // happens when one click both brings the window to the front (which refreshes the page) and presses something. So a redraw of the
+  // page on screen waits for the release (never longer than a moment: a release outside the window may not be reported).
+  let press = null; // { over: promise, end() } while a button is down
+  document.addEventListener('pointerdown', () => {
+    if (press) press.end();
+    const mine = {};
+    mine.over = new Promise((resolve) => { mine.end = () => { if (press === mine) press = null; resolve(); }; });
+    press = mine;
+    setTimeout(mine.end, 1500);
+  }, true);
+  for (const type of ['pointerup', 'pointercancel', 'dragstart']) document.addEventListener(type, () => { if (press) setTimeout(press.end, 0); }, true); // (the click comes right after the release)
 
   // Only the newest request may draw: an older answer that arrives late must not replace the day the person chose.
   WW.showDay = async function showDay(key) {
@@ -484,6 +499,7 @@
       WW.state.view = 'daily';
       WW.state.dayKey = key;
       const day = await WW.call('getDay', key);
+      if (keepScroll && press) await press.over;
       if (!WW.isLatestView(seq)) return;
       WW.state.day = day;
       WW.state.todayKey = day.currentPlanningDayKey;
@@ -516,9 +532,11 @@
   // Redraw the day on screen. If it was "today" and a new Planning Day has begun since (Fajr passed while the window
   // was open or hidden in the tray), move on to the new day instead of staying on yesterday.
   WW.refreshDay = async function refreshDay() {
-    const wasToday = WW.state.dayKey === WW.state.todayKey;
-    await WW.showDay(WW.state.dayKey);
-    if (wasToday && WW.state.view === 'daily' && WW.state.todayKey && WW.state.todayKey !== WW.state.dayKey) {
+    const key = WW.state.dayKey;
+    const wasToday = key === WW.state.todayKey;
+    await WW.showDay(key);
+    // A new planning day has begun: go on to it (not when the person chose another day in the meantime).
+    if (wasToday && WW.state.dayKey === key && WW.state.view === 'daily' && WW.state.todayKey && WW.state.todayKey !== WW.state.dayKey) {
       await WW.showDay(WW.state.todayKey);
     }
   };
@@ -691,14 +709,17 @@
     const draw = () => {
       const focused = nav.contains(document.activeElement) ? document.activeElement.dataset.view : null;
       const side = WW.layout('topNav') === 'side';
-      clear(nav).append(...PAGES().map(([view, icon, label, open]) => h('button', {
+      const parts = [...PAGES().map(([view, icon, label, open]) => h('button', {
         class: `top-nav-item ${WW.state.view === view ? 'on' : ''}`, type: 'button', 'data-view': view, 'aria-current': WW.state.view === view ? 'page' : null, onclick: () => open(),
-      }, side ? WW.icon(icon, WW.layout('navIcon') || 20, 1.8) : null, h('span', { text: label }))), ...(WW.layout('navFoot') ? [WW.layout('navFoot')()] : []));
+      }, side ? WW.icon(icon, WW.layout('navIcon') || 20, 1.8) : null, h('span', { text: label }))), ...(WW.layout('navFoot') ? [WW.layout('navFoot')()] : [])];
+      // Only what changed is replaced: a button that is being pressed must still be there when it is released.
+      if (nav.children.length !== parts.length) clear(nav).append(...parts);
+      else parts.forEach((part, i) => { if (!nav.children[i].isEqualNode(part)) nav.children[i].replaceWith(part); });
       const again = focused && nav.querySelector(`[data-view="${focused}"]`);
       if (again) again.focus({ preventScroll: true });
     };
     nav.hidden = !WW.layout('topNav');
-    if (nav.hidden) { clear(nav); return; }
+    if (nav.hidden) { clear(nav); fitTopbar(); return; }
     draw();
     fitTopbar();
     const before = WW.state.freeCount;
@@ -1064,14 +1085,16 @@
 
     // The window keeps itself fresh: current zone, overdue marks, and changes made elsewhere.
     setInterval(() => {
-      if (document.hidden || anyDialogOpen()) return;
+      if (document.hidden) return;
       WW.refreshSky();
+      if (anyDialogOpen()) return;
       // The Statistics screen is heavy, so it is recalculated only when asked for (opening it, changing the range, a change of data).
       if (WW.state.view === 'daily') WW.afterChange();
       else refreshBell();
     }, 30000);
-    window.addEventListener('focus', () => { if (!anyDialogOpen()) WW.afterChange(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !anyDialogOpen()) WW.afterChange(); });
+    const wake = () => { WW.refreshSky(); if (!anyDialogOpen()) WW.afterChange(); };
+    window.addEventListener('focus', wake);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
     if (window.api && window.api.on) {
       window.api.on('data-changed', () => { if (document.hidden) return; if (!anyDialogOpen()) WW.afterChange(); else refreshBell(); });

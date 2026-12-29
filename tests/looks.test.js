@@ -121,6 +121,11 @@ test('The full-screen reminder: the theme draws it only while the person has no 
   assert.equal(alertLook(picture), picture.alertAppearance);
   for (const key of Object.keys(ALERT_PRESETS).filter((k) => k !== 'dark')) assert.equal(alertLook({ ...plain, alertAppearance: ALERT_PRESETS[key].appearance }).scene, undefined, key);
   assert.deepEqual(plain.alertAppearance, DEFAULT_ALERT_APPEARANCE, 'the saved look is never changed by a theme');
+  // the ready-made "Dark" look has the colors of the plain one: that it was chosen is remembered beside it
+  assert.equal(DEFAULT_SETTINGS.alertOwnLook, false);
+  const dark = mergeSettings(plain, { alertAppearance: ALERT_PRESETS.dark.appearance, alertOwnLook: true });
+  assert.equal(alertLook(dark), dark.alertAppearance);
+  assert.equal(alertLook(mergeSettings(dark, { alertBackground: { mode: 'images', style: 'theme' } }), true).scene, 'sky', 'over a picture the choice there counts');
 });
 
 test('The full-screen reminder over a picture: the theme arranges it only when the person chooses that', () => {

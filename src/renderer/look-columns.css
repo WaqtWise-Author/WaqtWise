@@ -97,6 +97,7 @@
   & .cols-free { display: flex; align-items: center; gap: 6px; flex: 1; width: 100%; min-height: 32px; padding: 4px; border: 0; border-radius: 8px; background: none; color: inherit; font-size: var(--fs-sm); font-weight: 500; text-align: start; cursor: pointer; }
   & .cols-piece:is(.words-low, .words-high) > * { min-height: 68px; }
   & .cols-piece > .cols-now { min-height: 0; }
+  & .cols-gap { min-height: 26px; } /* a gap too short for a button, with the line of now in it */
   & .words-low > .cols-free { align-items: flex-end; }
   & .words-high > .cols-free { align-items: flex-start; }
   & .cols-free:hover { background: color-mix(in srgb, var(--zon) 14%, transparent); }
@@ -110,7 +111,8 @@
   & .cols .task > .task-main { grid-area: 1 / 1 / 2 / 4; }
   & .cols .task > .check { grid-area: 1 / 4 / 2 / 5; }
   & .cols .task > .task-time { grid-area: 2 / 1 / 3 / 2; width: auto; font-weight: 500; }
-  & .cols .task-time small { display: none; }
+  & .cols .task-time, & .cols .task-time small { white-space: nowrap; } /* the end time and "next day" under the start */
+  & .cols .task-time small { color: inherit; font-size: inherit; }
   & .cols .task > .task-duration { grid-area: 2 / 2 / 3 / 3; padding: 0; border: 0; background: none; font-weight: 400; }
   & .cols .task > .prio { grid-area: 2 / 4 / 3 / 5; justify-self: center; margin-top: 5px; }
   & .cols .task:has(.cols-lane) { grid-template-rows: auto auto 1fr; padding-bottom: 14px; }

@@ -13,11 +13,12 @@
   WW.layout = (page) => (WW.layouts[WW.look()] || {})[page] || null;
 
   // A new task for one zone of a day: `minutes` after the zone begins. Without them: at its beginning, or soon from now when it is the
-  // zone happening now.
-  WW.addToZone = async function addToZone(z, day, minutes) {
+  // zone happening now. `room`: the free minutes there; a new task is not made longer than that.
+  WW.addToZone = async function addToZone(z, day, minutes, room) {
     const form = await WW.call('newTaskDefaults', day.planningDayKey);
     form.start = { mode: 'prayer', prayer: ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'][z.index - 1], direction: 'after', minutes: minutes || 0 };
     if (minutes === undefined && z.isCurrent) form.start.minutes = Math.min(z.minutes - 1, Math.ceil((z.minutes * z.nowPct) / 100 / 5) * 5);
+    if (room) form.durationMinutes = Math.min(form.durationMinutes, room);
     WW.openTaskForm({ mode: 'create', defaultKey: day.planningDayKey, prefill: form });
   };
 

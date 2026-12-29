@@ -53,9 +53,10 @@
     const own = settings.alertAppearance;
     const scene = SCENES[settings.look];
     const { mode, style } = settings.alertBackground;
+    const changed = settings.alertOwnLook || !isPlain(own, PLAIN_ALERT); // (alertOwnLook: a ready-made look was chosen; "Dark" has the colors of the plain one)
     if (!scene) return own;
     if (mode === 'images' && style !== 'theme') return own;
-    if (!(mode === 'images' && withPicture) && !isPlain(own, PLAIN_ALERT)) return own;
+    if (!(mode === 'images' && withPicture) && changed) return own;
     const { name, notes, ...rest } = scene;
     return { ...own, ...rest, scene: settings.look, mode: withPicture ? 'dark' : settings.theme, name: { ...own.name, color: name }, notes: { ...own.notes, color: notes } };
   }

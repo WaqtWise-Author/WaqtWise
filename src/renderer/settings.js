@@ -15,6 +15,7 @@
       WW.state.settings = await WW.call('saveSettings', patch);
       WW.applyTheme(WW.state.settings.theme);
       if (patch.look) WW.applyLook(WW.state.settings.look);
+      else if (patch.weekStart !== undefined && WW.refreshNav) WW.refreshNav(); // the month beside the pages (Desk)
       WW.applyScrollbars(WW.state.settings);
     } catch (error) {
       WW.toast(error.message, 'error');
@@ -168,7 +169,7 @@
       h('option', { value: '0', text: T('Never (until a button is pressed)'), selected: !st.alertSoundStopMinutes }),
       Array.from({ length: 10 }, (_, i) => h('option', { value: String(i + 1), text: TP(i + 1, '{n} minute', '{n} minutes'), selected: st.alertSoundStopMinutes === i + 1 })));
     return h('div', {},
-      h('p', { class: 'dialog-message', text: T('Sounds are played by WaqtWise itself, from its own sounds or your files, and play only while it is running. They are separate from the Windows notification sound above.') }),
+      h('p', { class: 'dialog-message', text: T('Sounds are played by WaqtWise itself, from its own sounds or your files, and play only while it is running. The sound of the Windows notifications is separate: it is in Reminders & Notifications.') }),
       h('div', { class: 'settings-grid' },
         row(T('Task Done'), soundPicker({ label: T('Task Done'), options: WW.sounds.DONE_OPTIONS, idKey: 'doneSound', volumeKey: 'doneSoundVolume',
           extra: h('p', { class: 'hint', text: T('Plays when you tick a task as done.') }) })),
@@ -313,16 +314,22 @@
     const select = (keys, options, label) => h('select', { class: 'sel-auto', 'aria-label': label, onchange: (e) => change(keys, e.target.value) },
       options.map(([v, l]) => h('option', { value: v, text: l, selected: value(keys) === v })));
 
-    const presets = h('div', { class: 'row' }, presetList().map(([key, label]) => h('button', {
-      class: 'btn small', type: 'button', text: label,
-      onclick: async () => {
-        const preset = await WW.call('getAlertPreset', key);
-        WW.state.settings = await WW.call('saveSettings', { alertAppearance: preset, ...(themeOnPicture() ? { alertBackground: { style: 'own' } } : {}) });
-        const y = window.scrollY;
-        WW.renderSettings();
-        window.scrollTo(0, y);
-      },
-    })));
+    const chooseLook = async (patch) => {
+      WW.state.settings = await WW.call('saveSettings', patch);
+      const y = window.scrollY;
+      WW.renderSettings();
+      window.scrollTo(0, y);
+    };
+    // In a theme that draws the reminder itself, the first button gives it back to the theme (what is shown stays as chosen).
+    const presets = h('div', { class: 'row', id: 'alert-presets' },
+      window.WWLooks.SCENES[WW.state.settings.look] ? h('button', {
+        class: 'btn small', type: 'button', 'data-preset': 'theme', text: T('The Theme’s Look'),
+        onclick: () => chooseLook({ alertAppearance: window.WWLooks.PLAIN_ALERT, alertOwnLook: false, alertBackground: { style: 'theme' } }),
+      }) : null,
+      presetList().map(([key, label]) => h('button', {
+        class: 'btn small', type: 'button', 'data-preset': key, text: label,
+        onclick: async () => chooseLook({ alertAppearance: await WW.call('getAlertPreset', key), alertOwnLook: true, ...(themeOnPicture() ? { alertBackground: { style: 'own' } } : {}) }),
+      })));
 
     // ---- the picture behind the alert (1.4.0) ----
     const bgBox = h('div', { class: 'settings-grid', id: 'alert-bg-settings' });

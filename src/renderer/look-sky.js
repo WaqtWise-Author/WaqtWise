@@ -76,7 +76,8 @@
   function otherZone(z, day, parts) {
     const open = parts.isOpen(day, z, !WW.state.settings.collapseZones || (!day.isCurrentDay && z.taskCount > 0));
     const late = z.isPast ? z.taskCount - z.doneCount : 0;
-    const names = [...z.continued.map((c) => `↳ ${c.title}`), ...z.tasks.map((t) => t.title)].join(T(', '));
+    // each name is a piece of its own, so the first task stands first whatever the language of the names
+    const names = [...z.continued.map((c) => `↳ ${c.title}`), ...z.tasks.map((t) => t.title)].flatMap((name, i) => [i ? T(', ') : '', h('bdi', { text: name })]);
     const side = z.taskCount ? doneText(z) : T('{free} free', { free: z.freeLabel });
     return h('section', { class: `zone z${z.index} sky-other ${open ? 'open' : 'folded'}`, 'aria-label': z.name },
       h('button', {
@@ -86,7 +87,7 @@
       h('span', { class: 'sky-orb', 'aria-hidden': 'true' }, svg({ viewBox: '0 0 48 48' }, { d: 'M0 35Q14 27 27 33T48 31V48H0Z' })),
       h('span', { class: 'sky-row-main' },
         h('span', { class: 'zf-name' }, z.name, !open && z.conflictCount ? h('span', { class: 'sky-warn' }, WW.icon('warn', 13, 2.6), TP(z.conflictCount, '1 conflict', '{n} conflicts')) : null),
-        h('span', { class: 'sky-row-tasks', text: names || T('No Tasks') })),
+        h('span', { class: 'sky-row-tasks' }, names.length ? names : T('No Tasks'))),
       h('span', { class: 'sky-row-side' },
         h('span', { class: 'zf-range', text: `${z.startLabel} – ${z.endLabel}` }),
         h('span', { class: late > 0 ? 'sky-late' : '', text: late > 0 ? TP(late, '{n} not done', '{n} not done') : side })),

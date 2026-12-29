@@ -309,7 +309,8 @@ can change the theme whenever you like. Each one works in light and dark, in Eng
 
 ![The Columns theme](images/daily-columns.webp)
 
-The full-screen reminder follows the theme only while you have not changed its look. Once you change one of its colors,
+The full-screen reminder follows the theme only while you have not changed its look (**Ready-Made Looks → The Theme’s Look**
+brings the theme back). Once you change one of its colors,
 its font or its background, your own look is used in every theme. With a picture of yours you can choose **The Theme’s
 Look** (Settings → Full-screen reminder → Background → **Look With a Picture**): the picture stays, and the theme arranges
 the rest.

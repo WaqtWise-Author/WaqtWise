@@ -9,12 +9,14 @@
   // ---- Daily View ---------------------------------------------------------------------------------------------------------
 
   // What stands in a column, in the order of the day: the tasks, what comes in from the zone before, and the free time (10 minutes or more).
-  function piecesOf(z) {
+  // A shorter gap is left out, unless now is in it: the line of now needs a place.
+  function piecesOf(z, now) {
     const busy = z.segments.map((s, i) => ({ from: s.from, to: s.from + s.minutes, task: z.tasks[i], cont: z.continued[i - z.tasks.length] })).sort((a, b) => a.from - b.from || a.to - b.to);
     const pieces = [];
     let at = 0;
     for (const b of [...busy, { from: z.minutes, to: z.minutes }]) {
       if (b.from - at >= 10) pieces.push({ from: at, to: b.from, free: true });
+      else if (now !== null && now >= at && now < b.from) pieces.push({ from: at, to: b.from, gap: true });
       if (b.task || b.cont) pieces.push(b);
       at = Math.max(at, b.to);
     }
@@ -25,19 +27,19 @@
     const now = z.isCurrent ? (z.minutes * z.nowPct) / 100 : null;
     const scale = Math.min(2.1, 560 / z.minutes); // the zone of now is drawn to time: a longer task is a taller card
     let marked = false;
-    const items = piecesOf(z).map((p) => {
-      let el;
+    const items = piecesOf(z, now).map((p) => {
+      let el = null;
       if (p.free) {
         // where now is inside the gap: what is left of it, from the next round time (5:00, 5:05...)
         const start = now !== null && now > p.from && now < p.to ? Math.min(p.to - 1, Math.ceil((z.startMinute + now) / 5) * 5 - z.startMinute) : p.from;
         const time = WW.art.duration(p.to - start);
-        el = h('button', { class: 'cols-free', type: 'button', 'aria-label': T('Add a task to {zone}: {time} free', { zone: z.name, time }), onclick: () => WW.addToZone(z, data, start) }, WW.icon('plus', 15, 2.8), T('{time} free', { time }));
+        el = h('button', { class: 'cols-free', type: 'button', 'aria-label': T('Add a task to {zone}: {time} free', { zone: z.name, time }), onclick: () => WW.addToZone(z, data, start, p.to - start) }, WW.icon('plus', 15, 2.8), T('{time} free', { time }));
       } else if (p.task) el = parts.row(p.task);
-      else {
+      else if (!p.gap) {
         const open = () => WW.openTaskDetails({ taskId: p.cont.taskId, dateKey: p.cont.dateKey });
         el = h('div', { class: 'continues', role: 'button', tabindex: '0', text: T('↳ Continues from “{title}” ({minutes} here, until {end})', { title: p.cont.title, minutes: p.cont.minutesLabel, end: p.cont.endLabel }), onclick: open, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } });
       }
-      const box = h('div', { class: 'cols-piece' }, el);
+      const box = h('div', { class: `cols-piece${p.gap ? ' cols-gap' : ''}` }, el);
       if (z.isCurrent) {
         box.style.minHeight = `${Math.round(Math.min(260, (p.to - p.from) * scale))}px`;
         if (!marked && now >= p.from && now < p.to) {
@@ -47,7 +49,7 @@
           if (p.task) el.append(h('div', { class: 'cols-lane' }, line));
           else {
             box.append(line);
-            box.classList.add((now - p.from) * 2 < p.to - p.from ? 'words-low' : 'words-high');
+            if (!p.gap) box.classList.add((now - p.from) * 2 < p.to - p.from ? 'words-low' : 'words-high');
           }
         }
       }

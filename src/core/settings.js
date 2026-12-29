@@ -211,6 +211,7 @@ const DEFAULT_SETTINGS = {
   workingDays: [0, 1, 2, 3, 4], // Sunday - Thursday
   weekStart: 0, // first day of the week: 6 Saturday, 0 Sunday or 1 Monday
   // Full-screen reminder at the exact start time
+  alertOwnLook: false, // a ready-made look was chosen for the full-screen reminder: no theme draws it, even if its colors are the plain ones
   fullScreenAlerts: true, // master switch; each task still has its own switch
   fullScreenDefaultForNewTasks: false,
   alertScreens: 'all', // 'all' screens, or only the 'main' one
@@ -298,7 +299,7 @@ function validateSettings(settings) {
   if ('trayIcon' in s && !TRAY_ICONS.includes(s.trayIcon)) errors.push(t('Choose the normal or the monochrome tray icon'));
   if ('alertAppearance' in s) errors.push(...validateAppearance(s.alertAppearance));
   if ('alertBackground' in s) errors.push(...validateAlertBackground(s.alertBackground));
-  for (const key of ['notificationsEnabled', 'soundEnabled', 'zoneStartNotifications', 'startWithWindows', 'autoUpdateCheck', 'showBackgroundMessage', 'backgroundMessageShown', 'welcomeShown', 'fullScreenAlerts', 'fullScreenDefaultForNewTasks', 'alertSoundRepeat', 'useCustomCity', 'collapseZones', 'showPageScrollbar', 'showListScrollbars']) {
+  for (const key of ['notificationsEnabled', 'soundEnabled', 'zoneStartNotifications', 'startWithWindows', 'autoUpdateCheck', 'showBackgroundMessage', 'backgroundMessageShown', 'welcomeShown', 'alertOwnLook', 'fullScreenAlerts', 'fullScreenDefaultForNewTasks', 'alertSoundRepeat', 'useCustomCity', 'collapseZones', 'showPageScrollbar', 'showListScrollbars']) {
     if (key in s && typeof s[key] !== 'boolean') errors.push(`${key} must be on or off`);
   }
   return errors;

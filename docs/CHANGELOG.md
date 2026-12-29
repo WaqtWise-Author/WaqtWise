@@ -3,6 +3,25 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
+## Next version (not released yet)
+
+Improved
+- Settings → Full-Screen Reminder → Ready-Made Looks: in Sky, Desk, Dial and Columns the first button is **The Theme’s Look**, which gives the reminder back to the theme.
+
+Fixed
+- When WaqtWise was behind another window, the click that brought it to the front was sometimes lost: a page in the list, or a task, did not open until the second click.
+- Choosing another day while the page was being refreshed no longer brings you back to today.
+- Desk: a double click on *Mark as Done* beside the day could mark the next task too, and on *Duplicate* made two copies.
+- Desk: the details beside the day jumped back to the top every 30 seconds while you were reading or using the keyboard, and *Not Done* could be missing after the window was hidden.
+- Desk: the month at the side follows *First Day of the Week* at once.
+- Desk: with *Light or Dark* on System, the full-screen reminder was light even when Windows was dark.
+- Sky, Desk, Dial and Columns: the ready-made look **Dark** for the full-screen reminder can be chosen.
+- Columns: the end time (when it is switched on) and *next day* are shown, a task made from a short free time is not longer than that time, and the line of now is there in a short gap too.
+- Sky: the sky has the right colors as soon as the window comes back, no stars stand over a morning in the task form, the selected missed reminder is marked when you use the keyboard, and in Arabic a zone's row begins with its first task.
+- Sky, reminder over your picture: near Fajr the sun was outside the screen on 16:10, 3:2 and 5:4 screens.
+- Sky and Dial: on 5:4 and 4:3 screens the reminder shows the whole task name and every button when the snooze choices are open.
+- Settings → Sounds says where the sound of the Windows notifications is.
+
 ## 1.9.0
 
 New

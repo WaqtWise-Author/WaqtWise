@@ -73,7 +73,7 @@
     if (bg) backdrop(frame, bg, Boolean(state.fadePicture), a.scene);
     if (a.scene) { // drawn by the theme (its style sheet), in the colors of the zone the task starts in; over the person's picture if there is one
       frame.classList.add(`scene-${a.scene}`, `z${(item.day && item.day.zone) || item.zoneIndex || 2}`);
-      if (a.mode === 'light' || a.mode === 'dark') frame.style.colorScheme = a.mode;
+      frame.style.colorScheme = a.mode === 'light' || a.mode === 'dark' ? a.mode : 'light dark'; // 'system': as Windows
     }
     const stage = h('div', { class: 'alert-stage', role: 'alertdialog', 'aria-modal': handlers ? 'true' : undefined, // the preview in Settings is not modal
       'aria-label': T('Reminder: {title}', { title: item.title }) });

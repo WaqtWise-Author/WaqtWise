@@ -173,6 +173,7 @@
   // ---- Task details (read only) --------------------------------------------------------------------------
 
   // A theme may show them beside the day instead of in a window (WW.layout('details')); `quiet` = it fills that place again by itself.
+  let acted = { id: '', at: 0 }; // the button of the details beside the day that worked last, and when
   WW.openTaskDetails = async function openTaskDetails({ taskId, dateKey, quiet }) {
     let d;
     try {
@@ -218,7 +219,18 @@
     const after = () => { leave(); WW.afterChange(); };
     // Delete, Duplicate and Done run one at a time (a double click does the job once); the buttons wait while one works.
     const footerButtons = () => [...dlg.footer.querySelectorAll('button')];
-    const guard = (fn) => WW.oneAtATime(async () => { try { await fn(); } catch (error) { WW.toast(error.message, 'error'); } }, footerButtons);
+    const once = (fn) => WW.oneAtATime(async () => { try { await fn(); } catch (error) { WW.toast(error.message, 'error'); } }, footerButtons);
+    // The window closes after the work. Beside the day the buttons stay, perhaps already for the next task: the second click of a
+    // double click must not work on that one. (Another button may be pressed at once.)
+    const guard = (fn) => {
+      let id = '';
+      const run = once(async () => { try { await fn(); } finally { acted = { id, at: performance.now() }; } });
+      return (e) => {
+        if (beside && acted.id === e.currentTarget.id && performance.now() - acted.at < 600) return undefined;
+        id = e.currentTarget.id;
+        return run();
+      };
+    };
     put(dlg.footer,
       h('button', { class: 'btn danger', type: 'button', id: 'details-delete', text: T('Delete'), onclick: guard(async () => {
         let scope = 'all';

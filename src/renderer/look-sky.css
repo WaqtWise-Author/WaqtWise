@@ -54,6 +54,7 @@
   & .topbar .icon-btn:hover { background: rgba(255, 255, 255, 0.28); }
   & :is(.topbar, .sky-hero, .day-head, .back-link) :focus-visible, & .back-link:focus-visible { outline-color: #fff; }
   & .popover { color: var(--text); }
+  & .topbar .popover :focus-visible { outline-color: var(--accent); }
   & #bell-btn.bell-empty { opacity: 0.8; }
   & #add-btn { background: #ffcf6e; border-color: #ffcf6e; color: #2b1700; font-weight: 600; white-space: nowrap; }
   & .top-nav:not([hidden]) { display: flex; gap: 4px; min-width: 0; }
@@ -96,6 +97,7 @@
     background-image: radial-gradient(1.4px 1.4px at 24px 40px, #fff, transparent), radial-gradient(1px 1px at 118px 92px, #fff, transparent), radial-gradient(1.8px 1.8px at 210px 26px, #dfe6ff, transparent), radial-gradient(1px 1px at 290px 130px, #fff, transparent), radial-gradient(1.4px 1.4px at 352px 66px, #fff, transparent), radial-gradient(1px 1px at 70px 168px, #dfe6ff, transparent), radial-gradient(1.2px 1.2px at 180px 190px, #fff, transparent);
     background-size: 390px 210px;
   }
+  & [data-sky]:not([data-sky='5']) .sky-stars { display: none; } /* a sky of its own (the task form) at another hour */
 
   /* ---- Daily View ---- */
   & .sky-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 32px; padding: 10px var(--gut) 0; }
@@ -285,7 +287,7 @@
 /* Over the person's own picture (Settings, "The Theme's Look"): blur, darkening and glass are theirs, the arrangement is the theme's. */
 .alert-frame.scene-sky.scene-sky.scene-sky.with-picture { background: #1b1533; }
 .alert-frame.scene-sky.scene-sky.scene-sky.with-picture::before, .alert-frame.scene-sky.scene-sky.scene-sky.with-picture::after { content: none; }
-.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way { position: absolute; top: 0; left: 50%; width: max(100cqw, 177.78cqh); transform: translateX(-50%); overflow: visible; }
+.alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way { position: absolute; top: 0; left: 50%; width: 100cqw; transform: translateX(-50%); overflow: visible; } /* as wide as the screen, on every shape of screen: its ends are Fajr */
 .alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way:dir(rtl) { transform: translateX(-50%) scaleX(-1); }
 .alert-frame.scene-sky.scene-sky.scene-sky.with-picture .sun-way path { fill: none; }
 .alert-frame.scene-sky.scene-sky.scene-sky.with-picture .way-behind { stroke: #ffffff; stroke-width: 4; stroke-linecap: round; }
@@ -303,3 +305,13 @@
 .alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-actions button:hover:not(:disabled) { background: rgb(255 255 255 / 0.32); }
 .alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-actions button.primary, .alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-actions button.primary:hover:not(:disabled) { background: var(--a-accent); }
 .alert-frame.scene-sky.scene-sky.scene-sky.with-picture .alert-more { bottom: 1.4cqh; }
+/* On a screen that is nearly square (5:4, 4:3) the letters follow its width: the buttons keep to their rows and the task name keeps its room. */
+.alert-frame.scene-sky.scene-sky.scene-sky {
+  @container (min-aspect-ratio: 1 / 1) and (max-aspect-ratio: 3 / 2) {
+    & .alert-info { font-size: 1.75cqw; }
+    & .alert-actions { gap: 1.2cqw; }
+    & .alert-actions button { padding: 1.1cqw 2.1cqw; font-size: 1.6cqw; }
+    & .alert-actions button.snooze-more { padding-inline: 1.3cqw; }
+    & .snooze-choices button { padding: 0.8cqw 1.6cqw; font-size: 1.4cqw; }
+  }
+}

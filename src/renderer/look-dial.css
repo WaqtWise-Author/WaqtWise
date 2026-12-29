@@ -266,3 +266,13 @@
 .alert-frame.scene-dial.scene-dial.scene-dial.with-picture .alert-actions button { background: rgb(255 255 255 / 0.18); }
 .alert-frame.scene-dial.scene-dial.scene-dial.with-picture .alert-actions button:hover:not(:disabled) { background: rgb(255 255 255 / 0.3); }
 .alert-frame.scene-dial.scene-dial.scene-dial.with-picture .alert-actions button.primary, .alert-frame.scene-dial.scene-dial.scene-dial.with-picture .alert-actions button.primary:hover:not(:disabled) { background: var(--a-accent); }
+/* On a screen that is nearly square (5:4, 4:3) the letters follow its width: the buttons keep to their rows and the task name keeps its room. */
+.alert-frame.scene-dial.scene-dial.scene-dial {
+  @container (min-aspect-ratio: 1 / 1) and (max-aspect-ratio: 3 / 2) {
+    & .alert-info { font-size: 1.75cqw; }
+    & .alert-actions { gap: 1.2cqw; }
+    & .alert-actions button { padding: 1.1cqw 2.1cqw; font-size: 1.6cqw; }
+    & .alert-actions button.snooze-more { padding-inline: 1.3cqw; }
+    & .snooze-choices button { padding: 0.8cqw 1.6cqw; font-size: 1.4cqw; }
+  }
+}

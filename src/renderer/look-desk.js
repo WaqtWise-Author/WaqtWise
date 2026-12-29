@@ -63,6 +63,20 @@
     if (row) row.focus({ preventScroll: true });
   }
 
+  // The pane is made again with the page (every 30 seconds): how far it was scrolled and the button that had the keyboard.
+  function remember() {
+    const { host, box } = pane;
+    if (!host || !box || !box.isConnected) return null;
+    const top = host.scrollTop;
+    const el = box.contains(document.activeElement) ? document.activeElement : null;
+    return () => {
+      if (!pane.host || !pane.host.isConnected || !pane.box) return;
+      pane.host.scrollTop = top;
+      const again = el && (el.isConnected ? el : el.id && pane.box.querySelector(`#${el.id}`));
+      if (again) again.focus({ preventScroll: true });
+    };
+  }
+
   // Asked for by WW.openTaskDetails: a place with the same parts as a dialog, or null for the usual window.
   function details({ d, taskId, dateKey, quiet }) {
     if (WW.state.view !== 'daily' || !pane.host || !pane.host.isConnected || !roomBeside.matches || document.querySelector('.overlay')) return null;
@@ -70,10 +84,11 @@
     const t = WW.state.day.zones.flatMap((z) => z.tasks).find((x) => occ(x) === key);
     if (quiet && (key !== pane.wanted || pane.closed)) return null; // another task was chosen in the meantime
     if (!t) return null; // a task of another day (from the bell, for example) opens in the window
-    const now = JSON.stringify([d, t.leftLabel, i18n.getLanguage()]);
+    const now = JSON.stringify([d, t.leftLabel, t.overdue, i18n.getLanguage()]);
     if (quiet && now === pane.last && pane.box && pane.box.isConnected) return null; // nothing changed: the keyboard stays where it is
     const byKeyboard = !quiet && document.activeElement && document.activeElement.matches('.task:focus-visible');
     if (!quiet) pane.chosen = key;
+    const putBack = pane.shown === key ? remember() : null; // the same task with a new time: the reader stays at the same line
     const head = t.leftLabel ? `${T('In Progress')}, ${T('{time} left', { time: t.leftLabel })}` : t.overdue ? T('Not Done') : '';
     const body = h('div', { class: 'desk-pane-body' });
     const footer = h('div', { class: 'desk-pane-foot' });
@@ -87,6 +102,7 @@
     pane.host.hidden = false;
     clear(pane.host).appendChild(box);
     markRow();
+    if (putBack) queueMicrotask(putBack); // when its text and buttons are in
     if (byKeyboard) setTimeout(() => { const edit = footer.querySelector('#details-edit'); if (edit) edit.focus(); }, 0);
     return { box, body, footer, close: closePane };
   }
@@ -186,5 +202,5 @@
     };
   }
 
-  WW.layouts.desk = { topNav: 'side', navFoot: calendar, leftInRow: true, day, details, statsCards: { zones: zonesTable }, formHead };
+  WW.layouts.desk = { topNav: 'side', navFoot: calendar, leftInRow: true, day, details, remember, statsCards: { zones: zonesTable }, formHead };
 })();

@@ -2677,6 +2677,181 @@ async function setTime(page, hour, minute, ampm) {
     await a.browser.close();
   });
 
+  // One theme on the example day, for the steps below.
+  const inLook = async (look, time, fn, { settings = {}, date = '2026-10-04', ...size } = {}) => {
+    const { at } = require('./ui-harness');
+    const clock = { now: at(date, time) };
+    const service = createService(clock);
+    exampleSeed(service);
+    service.saveSettings({ look, theme: 'light', ...settings });
+    const a = await openApp({ playwright, service, executablePath, width: 1440, height: 900, ...size });
+    await a.page.waitForSelector('.day-title');
+    await fn(a.page, service, clock, at);
+    assert.deepEqual(realErrors(a.errors), [], look);
+    await a.browser.close();
+  };
+  const occurrences = (service, pattern) => service.getDay('2026-10-04').zones.flatMap((z) => z.tasks).filter((t) => pattern.test(t.title));
+  const addAt = (service, title, time, durationMinutes) => service.saveTask({ mode: 'create', form: { title, start: { mode: 'fixed', time }, durationMinutes, date: '2026-10-04', recurrence: null, reminders: { enabled: false, offsets: [] }, priority: 'Medium', categoryId: null, notes: '' } });
+
+  await step('Themes: a click that also brings the window to the front is not lost, on the pages and on the day', async () => {
+    await Promise.all(['breeze', 'sky', 'desk', 'dial', 'columns'].map((look) => inLook(look, '14:00', async (p) => {
+      // Windows gives the window the focus (the page is drawn again) and then the same press
+      const press = async (selector) => {
+        await p.locator(selector).first().scrollIntoViewIfNeeded();
+        const b = await p.locator(selector).first().boundingBox();
+        await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await p.evaluate(() => document.addEventListener('pointerdown', () => window.dispatchEvent(new Event('focus')), { capture: true, once: true }));
+        await p.mouse.down();
+        await p.waitForTimeout(120);
+        await p.mouse.up();
+      };
+      if (look !== 'breeze') {
+        for (let i = 0; i < 3; i += 1) {
+          await press('#top-nav [data-view="stats"]');
+          await p.waitForFunction(() => WW.state.view === 'stats' && document.querySelector('.stats-card, .bars-card'), null, { timeout: 5000 });
+          await p.evaluate(() => WW.showDaily());
+          await p.waitForSelector('.day-title');
+          await p.waitForTimeout(200);
+        }
+      }
+      await press(look === 'desk' ? '.desk-cal-day:not(.on)' : '.day-chip:not(.on)');
+      await p.waitForFunction(() => WW.state.dayKey !== '2026-10-04', null, { timeout: 5000 });
+    })));
+  });
+
+  await step('Desk: a double click in the details beside the day works once; a redraw keeps the place, the keyboard and the state', async () => {
+    await Promise.all([
+      inLook('desk', '14:00', async (p, service) => {
+        addAt(service, 'Alpha', '14:30', 30);
+        addAt(service, 'Beta', '15:00', 14);
+        await p.evaluate(() => WW.afterChange());
+        await p.waitForFunction(() => document.querySelector('.desk-pane h2')?.textContent === 'Alpha');
+        const twice = async (selector) => { const b = await p.locator(selector).boundingBox(); for (let i = 0; i < 2; i += 1) { await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await p.waitForTimeout(150); } await p.waitForTimeout(300); };
+        await twice('#details-done');
+        assert.deepEqual(occurrences(service, /Alpha|Beta/).map((t) => t.done), [true, false], 'the next task is not marked too');
+        await p.click('.task:has-text("Exercise")');
+        await p.waitForFunction(() => document.querySelector('.desk-pane h2').textContent === 'Exercise');
+        await p.waitForTimeout(600);
+        await twice('#details-duplicate');
+        assert.equal(occurrences(service, /Exercise/).length, 2, 'one copy');
+      }),
+      inLook('desk', '10:10', async (p, service) => {
+        const taskId = service.data.tasks.find((t) => t.title === 'Exercise').id;
+        const { form } = service.getTaskForEdit({ taskId, dateKey: '2026-10-04' });
+        service.saveTask({ mode: 'edit', taskId, dateKey: '2026-10-04', scope: 'all', form: { ...form, notes: Array.from({ length: 60 }, (_, i) => `line ${i}`).join('\n') } });
+        await p.evaluate(() => WW.afterChange());
+        await p.click('.task:has-text("Exercise")');
+        await p.waitForFunction(() => /line 59/.test(document.querySelector('.desk-pane').textContent));
+        await p.focus('#details-edit');
+        await p.evaluate(() => { document.querySelector('.desk-pane').scrollTop = 300; });
+        await p.evaluate(() => WW.afterChange());
+        await p.waitForTimeout(300);
+        assert.deepEqual(await p.evaluate(() => [document.querySelector('.desk-pane').scrollTop, document.activeElement.id]), [300, 'details-edit']);
+        // the first day of the week, changed in Settings, is seen at once in the month beside it
+        await p.evaluate(() => WW.showSettings('days'));
+        await p.selectOption('select[aria-label="First Day of the Week"]', '1');
+        await p.waitForFunction(() => document.querySelector('.desk-cal-wd').textContent === 'Mo');
+      }),
+      inLook('desk', '14:00', async (p, service, clock, at) => {
+        await p.click('.task:has-text("Read Quran")');
+        await p.waitForFunction(() => document.querySelector('.desk-pane h2').textContent === 'Read Quran');
+        clock.now = at('2026-10-04', '16:30'); // the window was in the tray the whole time
+        await p.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await p.waitForFunction(() => /Not Done/.test(document.querySelector('.desk-pane-head').textContent));
+      }),
+    ]);
+  });
+
+  await step('Columns: the end time and "next day" are shown, a short free time gives a short task, the line of now is there in a short gap', async () => {
+    await inLook('columns', '12:33', async (p, service) => {
+      addAt(service, 'Next one', '12:38', 30);
+      await p.evaluate(() => WW.afterChange());
+      await p.waitForSelector('.task:has-text("Next one")');
+      assert.equal(await p.locator('.cols-now:visible').count(), 1);
+      assert.equal(await p.locator('.task:has-text("Study SQL") .task-end:visible').count(), 1);
+      assert.equal(await p.locator('.task:has-text("Night reading") .task-time small:visible').count(), 2);
+      assert.equal(await p.evaluate(() => [...document.querySelectorAll('.cols .task')].every((e) => e.scrollWidth <= e.clientWidth + 1)), true, 'the times fit in the cards');
+      await p.click('.cols-free:has-text("15m free")');
+      await p.fill('#f-title', 'Gap');
+      await p.click('.dialog-footer .btn.primary');
+      await p.waitForSelector('.dialog', { state: 'detached' });
+      const [made] = occurrences(service, /^Gap$/);
+      assert.deepEqual([made.durationLabel, occurrences(service, /Study SQL/)[0].startLabel], ['15m', '8:00 AM']);
+      assert.equal(await p.locator('.task:has-text("Gap") .conflict').count(), 0);
+    }, { settings: { taskInfo: { endTime: true } } });
+  });
+
+  await step('Sky: the sky follows the clock when the window comes back, the form has the sky of its hour, the bell shows the keyboard, Arabic rows begin with the first task', async () => {
+    await inLook('sky', '22:00', async (p, service, clock, at) => {
+      assert.equal(await p.evaluate(() => document.documentElement.dataset.sky), '5');
+      await p.click('#add-btn'); // 9:00 AM
+      await p.waitForSelector('.overlay [data-sky="1"]');
+      assert.equal(await p.locator('.overlay .sky-stars:visible').count(), 0, 'no stars in the morning');
+      await p.keyboard.press('Escape');
+      await p.waitForSelector('.overlay', { state: 'detached' });
+      clock.now = at('2026-10-05', '08:00');
+      await p.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await p.waitForFunction(() => document.documentElement.dataset.sky === '1');
+      service.addMissed([{ taskId: 't2', dateKey: '2026-10-05', title: 'Study SQL', start: new Date('2026-10-05T05:00:00Z'), zoneName: 'Fajr → Dhuhr', alreadyStarted: true }]);
+      await p.evaluate(() => window.__handlers['data-changed']());
+      await p.waitForSelector('#bell-btn .bell-badge');
+      await p.focus('#bell-btn');
+      await p.keyboard.press('Enter');
+      await p.waitForSelector('#bell-panel .upcoming-item:focus-visible');
+      assert.notEqual(await p.evaluate(() => getComputedStyle(document.activeElement).outlineColor), 'rgb(255, 255, 255)', 'white on a white panel is not seen');
+    });
+    await inLook('sky', '15:40', async (p) => {
+      const first = await p.evaluate(() => { const row = [...document.querySelectorAll('.sky-row-tasks')].find((e) => /Morning Routine/.test(e.textContent)); const r = row.getBoundingClientRect(); const x = row.querySelector('bdi').getBoundingClientRect(); return [row.scrollWidth > row.clientWidth, Math.abs(r.right - x.right) < 3]; });
+      assert.deepEqual(first, [true, true], 'the first name stands at the start of the row');
+    }, { settings: { language: 'ar' }, width: 1201 });
+  });
+
+  await step('Full-screen reminder: Desk follows Windows, the ready-made Dark look stays, and nearly square screens show everything', async () => {
+    const id = 'a'.repeat(24);
+    const { at } = require('./ui-harness');
+    const url = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10"><rect width="16" height="10" fill="#456"/></svg>')}`;
+    const l = await openAlertPage({ playwright, executablePath, width: 1280, height: 720 });
+    const draw = async (service, look, picture) => {
+      const c = service.getAlertConfig();
+      await l.page.evaluate(() => WW.AlertView.closeSnoozeChoices());
+      await l.page.evaluate((st) => window.__render(st), { items: [service.getAlertSample()], appearance: picture ? c.pictureAppearance : c.appearance, language: 'en', snoozeMinutes: 5, guardMs: 0, background: picture ? { url, blur: 0, dim: 30, panel: 'glass', glassBlur: 40, glassDim: 40, position: 'center' } : null });
+      await l.page.waitForSelector(`.scene-${look}${picture ? ' .alert-picture' : ''}`);
+    };
+    const desk = createService();
+    desk.saveSettings({ look: 'desk', theme: 'system' });
+    for (const [colorScheme, color] of [['dark', 'rgb(25, 27, 28)'], ['light', 'rgb(242, 244, 244)']]) {
+      await l.page.emulateMedia({ colorScheme });
+      await draw(desk, 'desk', false);
+      assert.equal(await l.page.evaluate(() => getComputedStyle(document.querySelector('.alert-stage')).backgroundColor), color, `Windows is ${colorScheme}`);
+    }
+    for (const look of ['sky', 'dial']) {
+      const service = createService({ now: at('2026-10-04', '05:10') }); // just after Fajr: the sun is at the very start of its way
+      service.saveSettings({ look, alertBackground: { mode: 'images', images: [{ id, name: 'Hills' }], fixedId: id, style: 'theme' } });
+      for (const [width, height] of [[1920, 1200], [1280, 1024], [1024, 768], [2256, 1504]]) {
+        await l.page.setViewportSize({ width, height });
+        await draw(service, look, true);
+        if (look === 'sky') assert.equal(await l.page.evaluate(() => { const r = document.querySelector('.way-sun').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), true, `the sun at ${width}x${height}`);
+        await l.page.click('.snooze-more');
+        await l.page.waitForSelector('.snooze-choices');
+        await l.page.waitForTimeout(250);
+        const seen = await l.page.evaluate(() => { const n = document.querySelector('.alert-name'); return [n.scrollHeight <= n.clientHeight + 2, [...document.querySelectorAll('.alert-actions button')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })]; });
+        assert.deepEqual(seen, [true, true], `${look} ${width}x${height}: the whole name and every button`);
+      }
+    }
+    assert.deepEqual(l.errors, []);
+    await l.browser.close();
+    await inLook('sky', '14:00', async (p, service) => {
+      await p.evaluate(() => WW.showSettings('fullscreen'));
+      await p.waitForSelector('.alert-preview .scene-sky');
+      await p.click('[data-preset="dark"]');
+      await p.waitForFunction(() => document.querySelector('.alert-preview .alert-frame') && !document.querySelector('.alert-preview .scene-sky'));
+      assert.equal(service.getAlertConfig().appearance.scene, undefined, 'the real one too');
+      await p.click('[data-preset="theme"]');
+      await p.waitForSelector('.alert-preview .scene-sky');
+      assert.equal(service.getAlertConfig().appearance.scene, 'sky');
+    });
+  });
+
   await step('Desk: Statistics: tasks by zone and day as a table; a range that does not suit it keeps the usual card', async () => {
     const { at } = require('./ui-harness');
     const service = createService({ now: at('2026-10-10', '20:00') }); // the last day of the week
