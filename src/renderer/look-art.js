@@ -39,10 +39,28 @@
     };
   }
 
-  WW.art = { svg, band, dayOf };
+  // ---- Rings (Dial) ----
+
+  const point = (c, r, deg) => { const a = ((deg - 90) * Math.PI) / 180; return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]; };
+  const at = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  const arc = (c, r, from, to) => `M${at(point(c, r, from))}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${at(point(c, r, to))}`;
+  const spoke = (c, r1, r2, deg) => `M${at(point(c, r1, deg))}L${at(point(c, r2, deg))}`;
+
+  // The day as a big arc over the reminder, turned so that the start of the task stands at the top.
+  function arch(day) {
+    const c = [640, 760];
+    const total = day.zones.reduce((n, z) => n + z.minutes, 0);
+    const start = (i) => (day.zones.slice(0, i).reduce((n, z) => n + z.minutes, 0) / total - day.at) * 360;
+    return svg({ class: 'dial-arch', viewBox: '0 0 1280 720', preserveAspectRatio: 'xMidYMin slice', 'aria-hidden': 'true' },
+      ...day.zones.map((z, i) => ({ class: `z${i + 1}`, d: arc(c, 620, start(i) + 0.5, start(i + 1) - 0.5), 'stroke-width': i + 1 === day.zone ? 92 : 58 })),
+      { class: 'dial-hand-edge', d: spoke(c, 556, 684, 0) }, { class: 'dial-hand', d: spoke(c, 556, 684, 0) });
+  }
+
+  WW.art = { svg, band, dayOf, arc, spoke, point };
 
   // What a theme adds to the full-screen reminder: given its frame and its stage (alert-view.js) and the day of the reminder.
   WW.alertScenes = {
     desk: (frame, stage, day) => { stage.append(band(day)); },
+    dial: (frame, stage, day) => { frame.append(arch(day)); },
   };
 })();

@@ -14,7 +14,7 @@ const read = (name) => fs.readFileSync(path.join(dir, name), 'utf8');
 const sky = read('look-sky.css');
 
 test('The theme: Breeze (the look the app always had) unless another one is chosen; bad values are refused', () => {
-  assert.deepEqual(LOOKS, ['breeze', 'sky', 'desk']);
+  assert.deepEqual(LOOKS, ['breeze', 'sky', 'desk', 'dial']);
   assert.equal(DEFAULT_SETTINGS.look, 'breeze');
   assert.equal(sanitizeSettings({ theme: 'dark' }).look, 'breeze', 'data saved before themes existed');
   assert.equal(sanitizeSettings({ look: 'sky' }).look, 'sky');

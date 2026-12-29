@@ -130,7 +130,7 @@
         placementNote.hidden = true;
       }
 
-      if (drawHead) drawHead(p.placement || null);
+      if (drawHead) drawHead(p.placement || null, { startLabel: p.resolved ? p.resolved.startLabel : '', minutes: f.durationMinutes });
       const messages = p.errors.slice();
       showErrors(messages);
       renderRuleSummary(p.rule);

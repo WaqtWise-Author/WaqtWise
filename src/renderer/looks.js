@@ -51,6 +51,17 @@
         ${[38, 57, 77, 96, 115, 134].map((y, i) => `<rect x="60" y="${y - 4}" width="8" height="8" rx="2" fill="${i < 2 ? '#0b6f73' : 'none'}" stroke="${i < 2 ? '#0b6f73' : '#5b6463'}" stroke-width="1.4"/><rect x="76" y="${y - 3}" width="${[52, 38, 60, 44, 56, 34][i]}" height="6" rx="3" fill="#191d1d" opacity="${i < 2 ? 0.35 : 0.8}"/>`).join('')}
         <path d="M172 30V150M50 30H240" stroke="#e2e6e5"/><rect x="180" y="40" width="46" height="7" rx="3" fill="#191d1d"/><rect x="180" y="56" width="34" height="5" rx="2" fill="#5b6463" opacity=".6"/><rect x="180" y="68" width="40" height="5" rx="2" fill="#5b6463" opacity=".6"/><rect x="180" y="126" width="50" height="14" rx="4" fill="#0b6f73"/>`),
     },
+    {
+      id: 'dial', name: T('Dial'), about: T('Your day around a clock: the five zones as a ring, your tasks inside it, and the hand at now.'),
+      picture: () => {
+        const { arc, spoke } = WW.art;
+        const c = [88, 78];
+        const ring = [[-103, -3, '#7cc4d8'], [-3, 48, '#f4cc62'], [48, 90, '#f2925a'], [90, 110, '#df7597'], [110, 257, '#8f95e3']];
+        return picture(`<rect width="240" height="150" fill="#10333b"/><rect width="24" height="150" fill="#0c292f"/><rect x="4" y="8" width="16" height="16" rx="5" fill="#f2925a"/><g fill="#a9c8c9"><circle cx="12" cy="36" r="3"/><circle cx="12" cy="52" r="3"/><circle cx="12" cy="68" r="3"/></g>
+          <g fill="none">${ring.map(([a, b, color], i) => `<path d="${arc(c, 50, a + 1.5, b - 1.5)}" stroke="${color}" stroke-width="${i === 2 ? 14 : 10}"/>`).join('')}<circle cx="88" cy="78" r="37" stroke="#1c4b55" stroke-width="5"/>${[[-70, -50], [-30, -5], [20, 32], [54, 66], [130, 145]].map(([a, b]) => `<path d="${arc(c, 37, a, b)}" stroke="#f2faf8" stroke-width="5"/>`).join('')}<path d="${spoke(c, 28, 60, 61)}" stroke="#10333b" stroke-width="5"/><path d="${spoke(c, 28, 60, 61)}" stroke="#f2faf8" stroke-width="2.4" stroke-linecap="round"/></g>
+          <rect x="70" y="73" width="36" height="10" rx="4" fill="#f2faf8"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="${158 + i * 15}" y="18" width="12" height="14" rx="4" fill="${i === 2 ? '#f2925a' : '#184550'}"/>`).join('')}${[42, 70, 98].map((y, i) => `<rect x="158" y="${y}" width="72" height="22" rx="8" fill="#184550"/><circle cx="168" cy="${y + 11}" r="4" fill="none" stroke="#a9c8c9" stroke-width="1.6"/><rect x="178" y="${y + 8}" width="${[34, 26, 38][i]}" height="6" rx="3" fill="#f2faf8" opacity=".85"/>`).join('')}`);
+      },
+    },
   ];
 
   // Puts the theme on the page. The style sheets do the rest; the pages are drawn again by the caller.

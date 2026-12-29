@@ -449,7 +449,7 @@
     const arranged = WW.layout('day'); // the theme's own arrangement of the page, if it has one
     if (arranged) {
       root.append(...arranged(day, {
-        actions, weekStrip, chips: zoneChips, timeline: zoneTimeline, figures: zoneFigures, tasks: zoneTasks, setOpen: setZoneOpen,
+        actions, weekStrip, chips: zoneChips, timeline: zoneTimeline, figures: zoneFigures, tasks: zoneTasks, setOpen: setZoneOpen, row: taskRow, redraw: renderDay,
         isOpen: (d, z, usual) => { const chosen = WW.state.zoneOpen[zoneKey(d, z)]; return chosen === undefined ? usual : chosen; },
       }));
     } else {

@@ -12,6 +12,7 @@ below are made by other people and keep their own licenses. All of them allow us
 | [IBM Plex Sans Arabic](https://github.com/IBM/plex) | The font of Arabic text (files and license in `src/renderer/fonts-arabic/`) | SIL Open Font License 1.1 |
 | [Alexandria](https://github.com/Gue3bara/Alexandria) (from the npm package `@fontsource-variable/alexandria`) | The font of the Sky theme, English and Arabic (files and license in `src/renderer/fonts-sky/`) | SIL Open Font License 1.1 |
 | [IBM Plex Sans](https://github.com/IBM/plex) (from the npm package `@fontsource-variable/ibm-plex-sans`) | The font of the Desk theme, English (files and license in `src/renderer/fonts-desk/`) | SIL Open Font License 1.1 |
+| [Readex Pro](https://github.com/ThomasJockin/readexpro) (from the npm package `@fontsource-variable/readex-pro`) | The font of the Dial theme, English and Arabic (files and license in `src/renderer/fonts-dial/`) | SIL Open Font License 1.1 |
 | [GeoNames](https://www.geonames.org/) | Names, regions, coordinates and population of about 30,000 cities (`src/core/world-cities.json`, see `src/core/WORLD_CITIES_SOURCE.md`) | Creative Commons Attribution 4.0 - attribution is given here and in the app's website |
 | [IANA time zone database](https://www.iana.org/time-zones) | Which time zone each city is in (the file `zone.tab` was used to build the city list) | Public domain |
 | [electron-builder](https://www.electron.build/) | Builds the Windows installer (a development tool, not part of the app) | MIT |

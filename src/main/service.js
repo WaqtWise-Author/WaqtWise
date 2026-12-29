@@ -98,6 +98,13 @@ class PlannerService {
     return timeZone ? formatTime12InZone(date, timeZone) : core.formatTime12(date);
   }
 
+  // The same moment as minutes since midnight on that clock (the Dial theme puts the zones around a 24-hour clock).
+  zoneClockMinute(date) {
+    const { timeZone } = resolveCity(this.settings);
+    const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: timeZone || undefined, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date).split(':').map(Number);
+    return h * 60 + m;
+  }
+
   weekStart() {
     return [6, 0, 1].includes(this.settings.weekStart) ? this.settings.weekStart : 0;
   }

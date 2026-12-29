@@ -2183,7 +2183,7 @@ async function setTime(page, hour, minute, ampm) {
     await p.click('#menu-btn');
     await p.click('.drawer-item:has-text("Settings")');
     await settingsPage(p, 'themes');
-    assert.deepEqual(await p.$$eval('.theme-card', (els) => els.map((e) => [e.dataset.look, e.getAttribute('aria-pressed'), Boolean(e.querySelector('svg'))])), [['breeze', 'true', true], ['sky', 'false', true], ['desk', 'false', true]]);
+    assert.deepEqual(await p.$$eval('.theme-card', (els) => els.map((e) => [e.dataset.look, e.getAttribute('aria-pressed'), Boolean(e.querySelector('svg'))])), [['breeze', 'true', true], ['sky', 'false', true], ['desk', 'false', true], ['dial', 'false', true]]);
     await shot(p, 'settings-themes');
     await p.click('.theme-card[data-look="sky"]');
     await p.waitForSelector('.theme-card[data-look="sky"][aria-pressed="true"]');
@@ -2269,6 +2269,7 @@ async function setTime(page, hour, minute, ampm) {
   const THEMES = {
     sky: { wide: 1201, day: '.sky-columns', stats: '.sky-suns', form: '.sky-dialog :is(.sky-sun, .sky-moon)', note: '.sky-form-note' },
     desk: { wide: 1101, day: '.desk-body', stats: '.desk-table', form: '.desk-dialog .band-mark', note: '.desk-form-note' },
+    dial: { wide: 1101, day: '.dial-body', stats: '.dial-rings', form: '.dial-dialog .dial-hand', note: '.dial-form-note' },
   };
   for (const [look, its] of Object.entries(THEMES)) {
     await step(`Theme ${look}: every page, English and Arabic, light and dark, wide and narrow: nothing runs off the screen or over its neighbour`, async () => {
@@ -2376,8 +2377,77 @@ async function setTime(page, hour, minute, ampm) {
     await a.browser.close();
   });
 
+  await step('Dial: Daily View: the clock, the zones as buttons, what comes next and what was missed', async () => {
+    const { at } = require('./ui-harness');
+    const service = createService({ now: at('2026-10-04', '15:40') });
+    exampleSeed(service);
+    service.saveSettings({ look: 'dial' });
+    const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900 });
+    const p = a.page;
+    await p.waitForSelector('.dial-place .dial-hand');
+    assert.equal(await p.textContent('.dial-place .dial-center'), 'Until Maghrib2h 20m1 of 8 done');
+    assert.deepEqual(await p.$$eval('.dial-place .dial-label', (els) => els.map((e) => e.textContent)), ['Fajr5:05 AM', 'Dhuhr11:48 AM', 'Asr3:14 PM', 'Maghrib6:00 PM', 'Isha7:20 PM']);
+    // the zones stand where a 24-hour clock has them, noon at the top: Dhuhr (11:48 AM) starts just left of the middle
+    const top = await p.evaluate(() => { const box = document.querySelector('.dial-place svg').getBoundingClientRect(); const z = document.querySelector('.dial-place .dial-zone.z2').getBoundingClientRect(); return (z.left - box.left) / box.width; });
+    assert.ok(top > 0.45 && top < 0.5, String(top));
+    assert.equal(await p.locator('.dial-place .dial-task').count(), 10, '8 tasks, two of them go on into the next zone');
+    assert.equal(await p.locator('.dial-place .dial-task.live').count(), 1);
+    assert.equal(await p.locator('.dial-place .dial-conflict').count() > 0, true);
+    assert.deepEqual(await p.$$eval('.dial-tab', (els) => els.map((e) => [e.textContent, e.getAttribute('aria-pressed')])), [['Fajr1/5', 'false'], ['Dhuhr0/0', 'false'], ['Asr0/1', 'true'], ['Maghrib0/0', 'false'], ['Isha0/2', 'false']]);
+    assert.deepEqual(await p.$$eval('.dial-list > .zone .task-title', (els) => els.map((e) => e.textContent)), ['Read Quran']);
+    assert.equal(await p.locator('.dial-more[aria-label="Coming Next"] .task').count(), 1);
+    assert.equal(await p.locator('.dial-more[aria-label="Missed Earlier"] .task').count(), 4);
+    await shot(p, 'dial-daily');
+    // a zone is chosen by its button (the keyboard stays there) or on the clock itself, and stays chosen when the page is drawn again
+    await p.click('.dial-tab.z5');
+    await p.waitForFunction(() => document.querySelector('.dial-list > .zone.z5') && document.activeElement.matches('.dial-tab.z5'));
+    assert.equal(await p.locator('.dial-place .dial-zone.z5.on').count(), 1);
+    await p.evaluate(() => WW.afterChange());
+    await p.waitForTimeout(200);
+    assert.equal(await p.locator('.dial-list > .zone.z5').count(), 1);
+    await p.locator('.dial-place .dial-zone.z1').dispatchEvent('click');
+    await p.waitForSelector('.dial-list > .zone.z1');
+    assert.equal(await p.locator('.dial-more[aria-label="Missed Earlier"]').count(), 0, 'nothing is listed twice');
+    // a task is ticked there, and a new one goes to the zone in sight
+    await p.locator('.dial-list .task:has-text("Study SQL") .check').click();
+    await p.waitForFunction(() => /2 of 8 done/.test(document.querySelector('.dial-center').textContent));
+    await p.click('.dial-tab.z4');
+    await p.click('.dial-add');
+    await p.waitForFunction(() => /Falls in Maghrib → Isha/.test((document.querySelector('.dial-form-note') || {}).textContent));
+    assert.match(await p.textContent('.dial-side .dial-center'), /^Starts6:00 PMfor 30m$/);
+    await p.keyboard.press('Escape');
+    // another day starts at its first zone with tasks, with no hand
+    await p.evaluate(() => WW.showDay('2026-10-05'));
+    await p.waitForFunction(() => /October 5/.test(document.querySelector('h1').textContent));
+    assert.equal(await p.locator('.dial-place .dial-hand').count(), 0);
+    assert.equal(await p.getAttribute('.dial-tab.z1', 'aria-pressed'), 'true');
+    assert.deepEqual(realErrors(a.errors), []);
+    await a.browser.close();
+  });
+
+  await step('Dial: Statistics: a ring for each zone and one for each day; a range that does not suit it keeps the usual card', async () => {
+    const { at } = require('./ui-harness');
+    const service = createService({ now: at('2026-10-10', '20:00') }); // the last day of the week
+    exampleSeed(service);
+    service.saveSettings({ look: 'dial' });
+    const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900 });
+    const p = a.page;
+    await p.evaluate(() => WW.showStats({ range: 'week' }));
+    await p.waitForSelector('.dial-rings');
+    assert.equal(await p.locator('.dial-legend-row').count(), 5);
+    assert.equal(await p.locator('.dial-day').count(), 7);
+    const sums = await p.$$eval('.dial-legend-of', (els) => els.map((e) => e.textContent.split(' of ').map(Number)));
+    const all = await p.textContent('.dial-rings-pic .dial-center span');
+    assert.equal(all, `${sums.reduce((n, x) => n + x[0], 0)} of ${sums.reduce((n, x) => n + x[1], 0)}`);
+    await p.click('[data-range="day"]');
+    await p.waitForFunction(() => !document.querySelector('.dial-days') && document.querySelector('.dial-rings'));
+    assert.deepEqual(realErrors(a.errors), []);
+    await a.browser.close();
+  });
+
   await step('Desk: Statistics: tasks by zone and day as a table; a range that does not suit it keeps the usual card', async () => {
-    const service = createService();
+    const { at } = require('./ui-harness');
+    const service = createService({ now: at('2026-10-10', '20:00') }); // the last day of the week
     exampleSeed(service);
     service.saveSettings({ look: 'desk' });
     const a = await openApp({ playwright, service, executablePath, width: 1280, height: 900 });

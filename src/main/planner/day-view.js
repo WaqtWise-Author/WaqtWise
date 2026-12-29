@@ -233,6 +233,7 @@ class DayViewMethods {
         confSegs,
         conflictCount: zoneConflicts.length,
         startLabel: this.zoneTimeLabel(z.start),
+        startMinute: this.zoneClockMinute(z.start),
         endLabel: this.zoneTimeLabel(z.end),
         totalLabel: z.totalLabel,
         scheduledLabel: z.scheduledLabel,
