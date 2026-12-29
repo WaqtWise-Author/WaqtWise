@@ -111,7 +111,7 @@
           h('h1', { class: 'day-title', text: title }),
           h('div', { class: 'day-sub' }, cur ? h('span', { class: 'sky-date', text: data.dateTitle }) : null, data.hijri ? h('span', { class: 'hijri', text: data.hijri }) : null, h('span', { text: data.planningLine })),
           h('div', { class: 'sky-facts' }, facts)),
-        h('div', { class: 'sky-days' }, parts.weekStrip, parts.actions)));
+        parts.nav));
     const others = data.zones.filter((z) => z !== cur);
     const list = (zones) => h('div', { class: 'sky-list' }, zones.map((z) => otherZone(z, data, parts)));
     const columns = cur

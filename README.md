@@ -37,11 +37,14 @@ Add a task and it lands in the right zone by itself, so you always see how much 
 - **Routines** for things that repeat several times a day (every 2 hours 30 minutes between 8 AM and 8 PM, on the days you choose), with a notification, a full-screen alert, or both.
 - **Statistics**: completion, streaks, done on time, lateness, heat map, by zone and category.
 - **Any country and city** (about 30,000 cities, 209 countries), 12 calculation methods, manual minute adjustments, Hijri date.
-- **English and Arabic** (full right-to-left), five themes (Breeze, Sky, Desk, Dial and Columns), each in light and dark.
+- **English and Arabic** (full right-to-left), five themes (Breeze, Sky, Desk, Dial and Columns), each in light and dark; light and dark can follow the sun or Windows.
+- **One-file backup**: your tasks, settings, statistics, sounds and pictures in one zip, and automatic daily copies.
 - **Private by design**: works offline, no account, no tracking; everything stays on your computer. The internet is used only for updates, and only when you ask.
 
 | | |
 | --- | --- |
+| ![The Sky theme](docs/images/daily-sky.webp) | ![The Desk theme](docs/images/daily-desk.webp) |
+| ![The Dial theme](docs/images/daily-dial.webp) | ![The Columns theme](docs/images/daily-columns.webp) |
 | ![Task form](docs/images/task-form.webp) | ![Full-screen alert](docs/images/fullscreen-alert.webp) |
 | ![Statistics](docs/images/statistics-top.webp) | ![Arabic, right-to-left](docs/images/daily-arabic-top.webp) |
 

@@ -33,7 +33,8 @@ before the next prayer.
 
 - Works **without internet**. Prayer times are calculated on your computer. Only updates use the internet, when you ask for them.
 - Everything stays **on your computer**. No account, no sign-in, no tracking. See [PRIVACY](../PRIVACY.md).
-- English and Arabic (full right-to-left), five themes (Breeze, Sky, Desk, Dial and Columns), each in light and dark.
+- English and Arabic (full right-to-left), five themes (Breeze, Sky, Desk, Dial and Columns), each in light and dark. Light and dark can change
+  by themselves at sunrise and sunset.
 - Free and open source under the GNU GPL v3 or later. See [NOTICE](../NOTICE.md).
 
 ![The Daily View](images/daily-light-top.webp)
@@ -80,11 +81,15 @@ if it is 1 a.m., you are still in the previous day's last zone, and the app show
 
 The main screen shows one day: the zones from top to bottom, with tasks inside them.
 
-- **Top bar:** the date (also in the Hijri calendar), arrows and a strip of days to move between days (the chosen day stays in the middle; the arrows move one day, and holding one keeps going), **Today**,
-  the day's completion ring, the missed-reminders bell, the light/dark button and **+ New task**.
+- **Top of the page:** the date (also in the Hijri calendar), and a strip of seven days to move between days (the chosen day stays in the middle).
+  Over it, the date field opens a calendar in the look of your theme (click the month's name to choose another month or year; you can
+  also type the date), and the two arrows around **Today** move one day; holding one keeps going.
+- **Top bar:** the light/dark button, the missed-reminders bell and **+ New Task**.
+- **Right Now** (Breeze): the zone you are in, the time until the next prayer, how much of the day is done, and the task in progress.
+  The other themes show the same in their own way (see [Themes](#themes)).
 - **Each zone:** its start and end time, a time bar that shows the tasks and the free space, the planned time,
   the free time left, and the zone's completion ring.
-- **Each task row:** a tick circle on the right (click to mark done), the title, and small details (time,
+- **Each task row:** a tick box (click to mark done), the title, and small details (time,
   duration, priority, category, repeat, and so on). **Click a task** to see its details; **Edit Task** opens the
   form.
 - **Free time:** on today, when no task is running, the *In Progress* card says how long you are free before the next task or zone.
@@ -98,9 +103,11 @@ The main screen shows one day: the zones from top to bottom, with tasks inside t
 
 ![A full day](images/daily-light.webp)
 
+![The calendar of the date field, here in the Sky theme](images/calendar.webp)
+
 ## 6. Tasks
 
-Click **+ New task**. Fill in:
+Click **+ New Task**. Fill in:
 
 ![The task form](images/task-form.webp)
 
@@ -126,7 +133,7 @@ Click **+ New task**. Fill in:
 **Changing a repeating task.** The app asks whether the change applies to this occurrence only, this and the
 following ones, or all of them. Deleting works the same way. You can also skip one date without touching the rest.
 
-**Marking done.** Click the circle on the task row. A task on a day that has not come yet (tomorrow or later) cannot be ticked: its circle is greyed out. Tasks later today can be ticked. The app remembers when you ticked it; it is used for the
+**Marking done.** Click the box on the task row. A task on a day that has not come yet (tomorrow or later) cannot be ticked: its box is greyed out. Tasks later today can be ticked. The app remembers when you ticked it; it is used for the
 "done on time" statistics. Completed occurrences get no reminders.
 
 **Tasks that follow other tasks.** If you delete a task that others follow, the app warns you; the followers keep
@@ -257,8 +264,7 @@ Open **Prayer Times & Zones** from the menu to view January through December. Us
 ## 10. Settings, Section by Section
 
 Open the menu → **Settings**. The list at the side opens one page at a time, in four groups: the app, planning, reminders, and updates
-and data. On a narrow window the list is above the page. (Themes and this division are new in 1.9.0; in 1.8.0,
-**Application** has what is now in General, Days & Tasks and Updates.)
+and data. On a narrow window the list is above the page.
 
 | Section | What you can change |
 | --- | --- |
@@ -281,7 +287,7 @@ and data. On a narrow window the list is above the page. (Themes and this divisi
 A theme changes the look of every page and window at once. Your tasks, calculations and settings stay the same, and you
 can change the theme whenever you like. Each one works in light and dark, in English and Arabic.
 
-**Light or Dark** (under the themes; new after 1.10.0):
+**Light or Dark** (under the themes):
 
 - **Automatic**: light from sunrise to sunset in your city, and dark at night. Today's two times are written under the
   choice. It changes within a minute, also when the computer was asleep at that time. The minutes you add to Maghrib in
@@ -289,6 +295,10 @@ can change the theme whenever you like. Each one works in light and dark, in Eng
 - **Follow Windows**: as the app mode of Windows is set. This is how WaqtWise starts.
 - **Manual**: always **Light** or always **Dark**. The sun and moon button at the top of the window chooses by hand too; when
   that ends one of the other two, a message offers to go back.
+
+![Themes, and Light or Dark](images/settings-themes.webp)
+
+The five themes:
 
 - **Breeze** is the look WaqtWise always had, and the one it starts with.
 - **Sky** shows the sky of the moment at the top of every page: morning, noon, afternoon, sunset or night, by the zone
@@ -401,6 +411,8 @@ More: [PRIVACY](../PRIVACY.md) and the technical [data format](DATA_FORMAT.md).
 
 ## 15. Keyboard and Accessibility
 
+- In a date field, **Space** or **Alt + Down** opens the calendar: the arrow keys choose a day, Page Up and Page Down the month, Enter takes
+  it and Esc closes it. You can also type the date.
 - Tab stays inside dialogs; Enter and Space work on every list item; Enter on the tick button only ticks.
 - Focus stays on the same task when the day is redrawn.
 - Text is never smaller than 12 px, contrast follows common guidelines, and the whole app mirrors for Arabic.

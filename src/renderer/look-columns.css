@@ -48,8 +48,8 @@
   & .top-nav-item.on { background: var(--text); color: var(--bg); }
   @media (min-width: 1201px) { & #menu-btn { display: none; } }
   @media (max-width: 1200px) { & .top-nav:not([hidden]) { display: none; } }
-  & :is(.topbar, .week-strip, .stats-arrows) .icon-btn { border: 0; border-radius: 8px; background: var(--surface-2); }
-  & :is(.topbar, .week-strip, .stats-arrows) .icon-btn:hover { background: var(--border); }
+  & :is(.topbar, .day-step, .stats-arrows) .icon-btn { border: 0; border-radius: 8px; background: var(--surface-2); }
+  & :is(.topbar, .day-step, .stats-arrows) .icon-btn:hover { background: var(--border); }
   & #add-btn { background: #b02a60; color: #ffffff; font-weight: 700; }
 
   & .day-head { align-items: center; margin-bottom: 18px; }
@@ -59,7 +59,8 @@
   & .day-sub .hijri { margin: 0; }
 
   /* ---- Daily View ---- */
-  & .cols-days { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  & .day-nav { gap: 8px; }
+  & .day-nav .day-actions :is(.btn, input[type='date']) { border-radius: 8px; }
   & .week-chips { gap: 4px; }
   & .day-chip { width: 58px; height: 62px; border: 0; border-radius: 8px; background: none; color: var(--text); flex-direction: column-reverse; }
   & .day-chip:hover { background: var(--surface-2); }
@@ -131,7 +132,6 @@
     & .cols[data-now] { grid-template-columns: minmax(0, 1fr); min-height: 0; }
     & .cols-col-head { min-height: 0; }
     & .cols-col.current { order: -1; }
-    & .cols-days { align-items: flex-start; }
   }
 
   /* ---- The other pages ---- */
@@ -209,6 +209,13 @@
   & .dialog-header { border: 0; }
   & .dialog-header h2 { font-weight: 800; font-size: 26px; }
   & .popover, & .toast { border-radius: 10px; }
+  & .date-pop { border: 2px solid var(--text); border-radius: 10px; padding: 0; overflow: hidden; }
+  & .date-pop-head { margin: 0; padding: 8px; background: var(--text); color: var(--bg); }
+  & .date-pop-head button:not(.btn, :disabled, .on):hover { background: color-mix(in srgb, var(--bg) 22%, transparent); }
+  & .date-pop-head :focus-visible { outline-color: var(--bg); }
+  & :is(.date-pop-days, .date-pop-months) { padding: 10px 10px 0; }
+  & .date-pop button { border-radius: 6px; }
+  & .date-pop-foot { margin: 8px 0 10px; }
   & .drawer-item.on { background: var(--text); color: var(--bg); }
   & .cols-dialog .dialog-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; padding: 22px; background: var(--zf, var(--text)); color: var(--zon, var(--bg)); }
   & .cols-dialog .dialog-header h2 { font-size: 36px; line-height: 1.05; }

@@ -12,10 +12,14 @@ Still open:
 
 ## From the Code Review of 15 Oct 2026 (Not Done Yet)
 
-- **Batch 3, speed (done: the repeat count is worked out once per rule, overlap check in one pass, remembered date conversions, `state.json` for the minute-by-minute bookkeeping, no redraw while the window is hidden, splash 1.8 s, one start-up request instead of two). Left**: a cache of whole days shared by the day view and the reminder engine, and a worker for very large plans (thousands of tasks).
-- **Batch 4, look and accessibility**:  colors with low contrast (zones 1, 3, 4, the bell badge, the error toast), padding with `inline` properties for Arabic, focus in dialogs, real buttons for "Upcoming" and "Continues".
+- **Batch 3, speed (done: the repeat count is worked out once per rule, overlap check in one pass, remembered date conversions, `state.json` for the minute-by-minute bookkeeping, no redraw while the window is hidden, one start-up request instead of two). Left**: a cache of whole days shared by the day view and the reminder engine, and a worker for very large plans (thousands of tasks).
+- **Batch 4, look and accessibility**: done (contrast, mirrored padding for Arabic, focus in dialogs, items that work with the keyboard; see `UI_REVIEW.md`).
 - **Electron Fuses**: done through `build.electronFuses` in `package.json` (electron-builder applies them while packing, no new package needed). Still to do: `enableEmbeddedAsarIntegrityValidation`, only after the installer has been tried on Windows.
 - Full-screen alert: done (the title has a maximum height and scrolls; its size setting is unchanged).
+
+## Small Ideas
+
+- The time fields of the task form and Routines still open the browser's own list of hours; only the date fields have the app's calendar.
 
 ## Public Release (Next Steps for the Owner)
 

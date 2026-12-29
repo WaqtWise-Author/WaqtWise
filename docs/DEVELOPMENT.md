@@ -22,7 +22,7 @@ The guide pages of the website are produced by `python3 tools/build-site.py`.
   tasks, reminders, settings, saved-data format
 - `src/main/` - the Windows app itself (Electron): window, saved data, planner service, Windows
   notifications, installer-related files
-- `src/renderer/` - the screens (Daily View, task form, Settings)
+- `src/renderer/` - the screens (Daily View, task form, Settings, Statistics, ...), the themes (`look-*.css`, `look-*.js`) and the calendar of the date fields (`date-picker.js`)
 - `tests/` - automated tests (spec scenarios 1-18, 20, 27-29 and many more)
 - `tools/` - screenshot / click-through tools used while building (not part of the installed app)
 - `build/` - icon and installer script
@@ -41,6 +41,12 @@ The guide pages of the website are produced by `python3 tools/build-site.py`.
 
 English and Arabic (Settings -> Language). Arabic is a full right-to-left screen; numbers are always 0123456789. The texts live in `src/core/i18n-ar.js` (the English text is the key). `node tools/i18n-scan.js` lists every text, and `tests/i18n.test.js` fails if a text has no Arabic or an Arabic text is no longer used.
 
+## Themes, Light and Dark
+
+`settings.look` is the theme (`src/core/looks.js`); Breeze is the original look and has no file of its own. Every page works in all five themes, in both languages, in light and dark: check a change in each. `settings.theme` is light, dark, `system` (Windows) or `sun` (`src/core/daylight.js`: sunrise to sunset in the chosen city). How a theme is built, and how to add one: *Themes* in `WaqtWise-Context.md`.
+
+Every `<input type="date">` opens the app's own calendar (`src/renderer/date-picker.js`) in the look of the theme; a new date field needs nothing more.
+
 ## Routines
 
 The side menu has **Routines**: things that repeat several times a day inside a window (`src/core/routines.js`: the model, the times of a day, ticks; `src/core/routine-engine.js`: the background engine that rings them; `src/main/planner/routines.js`: the service methods; `src/renderer/routines.js`: the screen and the form). Routines have their own schedule and stay outside the five task zones.
@@ -50,15 +56,15 @@ to the Statistics response. Each routine rings as a notification, a full-screen 
 
 ## Free To-Do List and Task Details
 
-The side menu has a **Free To-Do List** (a plain checklist in two columns: add with Enter, tick, change in place, drag to reorder). Clicking a task anywhere (Daily View, bell, missed reminders, Statistics, a notification) shows its details; **Edit Task** opens the edit window. The window always opens maximized. Every screen uses one shared look (sizes, corners, switches, Settings rows and section index); see `docs/UI_REVIEW.md` before adding a screen. **Settings -> Late tasks** sets after how many hours and minutes a ticked task counts as late; Statistics then has *Done on Time*, *Most Late Tasks*, *Lateness by Zone and Category* and *Lateness Over Time* (tasks ticked before this version have no tick time and are not counted). **Settings -> Daily View** chooses which details each task row shows (time, end time, duration, priority, category, status, conflicts, repeat, what the start follows, reminders, full-screen alert, notes), with a live preview. Free tasks are saved in `data.json` and travel with export, import and backups (see `docs/DATA_FORMAT.md`).
+The side menu has a **Free To-Do List** (a plain checklist in two columns: add with Enter, tick, change in place, drag to reorder). Clicking a task anywhere (Daily View, bell, missed reminders, Statistics, a notification) shows its details; **Edit Task** opens the edit window. The window always opens maximized. Every screen uses one shared look (sizes, corners, switches, Settings rows and section index); see `docs/UI_REVIEW.md` before adding a screen. **Settings -> Days & Tasks -> Late tasks** sets after how many hours and minutes a ticked task counts as late; Statistics then has *Done on Time*, *Most Late Tasks*, *Lateness by Zone and Category* and *Lateness Over Time* (tasks ticked before this version have no tick time and are not counted). **Settings -> Days & Tasks** also chooses which details each task row shows (time, end time, duration, priority, category, status, conflicts, repeat, what the start follows, reminders, full-screen alert, notes), with a live preview. Free tasks are saved in `data.json` and travel with a full backup (see `docs/DATA_FORMAT.md`).
 
 ## Saving Problems and Statistics
 
-If the data cannot be saved (disk full, file locked), a red banner stays at the top until a save works again; it has **Try Again** and **Export a Copy**. The export file also carries the saved statistics of finished days (`statsHistory`), so they survive moving to another computer. See `docs/DATA_FORMAT.md`.
+If the data cannot be saved (disk full, file locked), a red banner stays at the top until a save works again; it has **Try Again** and **Export a Copy**. A full backup (one zip, `src/main/backup-file.js`) also carries the saved statistics of finished days (`statsHistory`), so they survive moving to another computer. See `docs/DATA_FORMAT.md`.
 
 ## Alert Buttons and Details
 
-Settings -> Full-screen reminder lets you choose which details and which buttons (Snooze, Open task, Mark as Done) the alert shows; "Got It" always stays.
+Settings -> Full-Screen Reminder lets you choose which details and which buttons (Snooze, Open task, Mark as Done) the alert shows; "Got It" always stays.
 
 ## One Note at Random
 
@@ -90,7 +96,7 @@ See `docs/TODO.md` (more countries and cities).
 ## Assumptions Made So Far
 
 - Asr uses the standard (Shafi) calculation.
-- Recurrence weeks run Sunday to Saturday when counting "every N weeks".
+- "Every N weeks" counts weeks from the first day of the week chosen in Settings.
 - For "After N occurrences", excluded dates still count toward N; added one-offs do not.
 - "Last working day" uses the working days from Settings (default Sunday-Thursday).
 - A reminder up to 2 minutes late is still shown normally; older ones go to the missed summary.

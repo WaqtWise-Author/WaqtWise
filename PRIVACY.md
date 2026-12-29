@@ -10,9 +10,9 @@
   is an update check). Nothing about you, your tasks or your settings is sent, and no number that identifies your computer.
 - **Nothing else.** No analytics, no crash reporting, no advertising and no account.
 - **Where your data is.** Your tasks, settings and statistics are stored in files in the app's data folder on your
-  computer: `%APPDATA%\WaqtWise` (`data.json` and `state.json`, plus a `backups` folder). Nothing else leaves it.
+  computer: `%APPDATA%\WaqtWise` (`data.json` and `state.json`, with folders for the automatic copies, the sounds and pictures you add, and a small log that never holds your tasks or notes). Nothing in it leaves your computer.
 - **Location.** The app does not ask Windows for your location. You choose your country and city yourself (or type
-  coordinates); they are stored only in the data file, and are used only to calculate prayer times. Browser
+  coordinates); they are stored only in the data file, and are used only to calculate prayer times, sunrise and sunset. Browser
   permissions such as location, camera and microphone are refused by the app.
 - **Backups you save** are normal files that you create and keep, with your tasks, settings, sounds and pictures inside. Anyone who has the file can read it, so
   store it where you trust.

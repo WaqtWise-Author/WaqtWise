@@ -3,14 +3,21 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
-## Next version (not released yet)
+## 1.11.0
 
 New
 - **Light and dark with the sun** (Settings → Themes → Light or Dark): **Automatic** is light from sunrise to sunset in your city and dark at night, **Follow Windows** does as Windows is set, and **Manual** stays on Light or Dark. It works in every theme. Nothing changes until you choose it.
 - The sun and moon button at the top of the window is a choice by hand: when it ends *Automatic* or *Follow Windows* a message says so, with a button to go back.
+- **A calendar of the app's own** in every date field (Daily View, the task window, Statistics): it has the colors, letters and shapes of the theme, light or dark, starts the week on your day, and reads right to left in Arabic. Click its title to choose a month or another year. Typing a date works as before.
+
+Changed
+- Daily View: the date and the two arrows around **Today** stand in one row over the seven days, exactly as wide as they are, in every theme.
 
 Fixed
 - Sky at night: the arrows, *Today*, the date, the periods of Statistics and the close button of the task window were as dark as the sky behind them. They are white there now.
+
+Documents
+- The guides, the README and the website show the five themes and the new look of the Daily View, with new pictures.
 
 ## 1.10.0
 

@@ -45,8 +45,8 @@
   & .titlebar { background: var(--side); }
   & .topbar { padding: 14px var(--gut); }
   & main { padding-inline: var(--gut); }
-  & .topbar .icon-btn, & .week-strip .icon-btn, & .stats-arrows .icon-btn { border: 0; border-radius: 50%; background: var(--surface); }
-  & :is(.topbar, .week-strip, .stats-arrows) .icon-btn:hover { background: var(--surface-2); }
+  & .topbar .icon-btn, & .day-step .icon-btn, & .stats-arrows .icon-btn { border: 0; border-radius: 50%; background: var(--surface); }
+  & :is(.topbar, .day-step, .stats-arrows) .icon-btn:hover { background: var(--surface-2); }
   & #add-btn { font-weight: 600; }
   & .top-nav { background: var(--side); padding: 12px 8px; gap: 4px; }
   & .top-nav-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 11px 2px; border: 0; border-radius: 18px; background: none; color: var(--text-soft); font-size: 13px; line-height: 1.25; text-align: center; cursor: pointer; }
@@ -85,11 +85,13 @@
   & .dial-center b { color: var(--text); font-weight: 500; font-size: 8.4cqi; line-height: 1.25; letter-spacing: -0.02em; white-space: nowrap; }
 
   /* ---- Daily View ---- */
-  & .dial-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(380px, 1fr); gap: 20px 40px; align-items: start; }
+  & .dial-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(380px, 1fr); grid-template-rows: auto 1fr; gap: 14px 40px; align-items: start; }
+  & .dial-place { grid-row: 1 / span 2; }
   & .dial-place { position: sticky; top: calc(var(--topbar-h, 72px) + 32px); width: 100%; max-width: min(720px, calc(100vh - var(--topbar-h, 72px) - 48px)); margin: 0 auto; }
-  @media (max-width: 960px) { & .dial-body { grid-template-columns: minmax(0, 1fr); } & .dial-place { position: static; max-width: 520px; } }
-  & .week-strip { gap: 4px; }
-  & .week-chips { flex: 1; gap: 2px; }
+  @media (max-width: 960px) { & .dial-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } & .day-nav { order: -1; max-width: 520px; margin-inline: auto; } & .dial-place { grid-row: auto; position: static; max-width: 520px; } }
+  & .day-nav { --nav-h: 42px; width: 100%; }
+  & .day-nav .day-actions :is(.btn, input[type='date']) { border-radius: 99px; }
+  & .week-chips { gap: 2px; }
   & .day-chip { flex: 1 1 0; width: auto; min-width: 0; height: 62px; border: 0; border-radius: 18px; background: none; }
   & .day-chip:hover { background: var(--surface); }
   & .day-chip-wd, & .day-chip.today .day-chip-wd { font-weight: 400; letter-spacing: 0; color: inherit; text-transform: none; overflow: hidden; max-width: 100%; }
@@ -189,7 +191,7 @@
   & .btn { border-color: transparent; border-radius: 99px; font-weight: 500; }
   & .btn.primary { font-weight: 600; }
   & .btn.danger { background: var(--danger-bg); color: var(--danger); }
-  & :is(.dialog, .settings-section, .stats-card, .popover, .drawer, .routine-card) .btn:not(.primary, .danger) { background: var(--surface-2); }
+  & :is(.dialog, .settings-section, .stats-card, .popover, .date-pop, .drawer, .routine-card) .btn:not(.primary, .danger) { background: var(--surface-2); }
   & :is(input[type='text'], input[type='search'], input[type='number'], input[type='date'], input[type='time'], textarea) { background: var(--surface); border-color: transparent; }
   & select { background-color: var(--surface); border-color: transparent; }
   & :is(.dialog, .settings-section, .stats-card, .routine-card) :is(input[type='text'], input[type='search'], input[type='number'], input[type='date'], input[type='time'], textarea) { background: var(--chip); }
@@ -208,7 +210,12 @@
   & .dialog-header .icon-btn { border-radius: 50%; }
   & .toast { border-radius: 99px; padding: 12px 22px; }
   & .drawer-item { border-radius: 18px; font-weight: 400; }
-  & .popover { border: 0; }
+  & .popover, & .date-pop { border: 0; }
+  & .date-pop { border-radius: 28px; padding: 16px; width: 316px; }
+  & .date-pop button { border-radius: 99px; }
+  & .date-pop-days { gap: 3px; }
+  & .date-pop-days button { height: 38px; }
+  & .date-pop :is(.date-pop-title, .on, .today, .btn) { font-weight: 500; }
   & .heat-day { border-radius: 14px; }
   & .dial-side { background: light-dark(#eaf1ef, #0c292f); border-radius: 24px 24px 0 0; padding: 18px 22px; }
   & .dial-side .dial { max-width: 330px; margin: 0 auto; }

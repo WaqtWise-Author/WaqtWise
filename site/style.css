@@ -72,6 +72,7 @@ section.block:nth-of-type(even) .card { background: var(--bg); }
 .shots { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .shots figure { margin: 0; }
 .shots img { border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow); width: 100%; }
+.shots figure:not(.logo-card) img { aspect-ratio: 3 / 2; object-fit: cover; object-position: top; }
 .shots figcaption { color: var(--soft); font-size: 14px; margin-top: 8px; text-align: center; }
 ol.steps { padding-inline-start: 22px; }
 ol.steps li { margin-bottom: 10px; }

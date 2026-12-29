@@ -2364,7 +2364,7 @@ async function setTime(page, hour, minute, ampm) {
           assert.equal(await p.isVisible('#menu-btn'), width < its.wide, `${name}: or the menu button`);
           assert.equal(await p.locator('.top-nav-item[aria-current="page"]').count(), 1, `${name} ${view}: the page is marked`);
           const over = await p.evaluate(() => { // the pieces of the head of the page do not cover each other
-            const boxes = [...document.querySelectorAll('.topbar-left > .icon-btn, .top-nav, .topbar-right, #view h1, .day-sub, .sky-facts, .week-strip, .day-actions, .stats-arrows, .free-count')].filter((e) => e.offsetParent || getComputedStyle(e).position === 'fixed').filter((e) => e.offsetWidth).map((e) => [e.className || e.tagName, e.getBoundingClientRect(), e]);
+            const boxes = [...document.querySelectorAll('.topbar-left > .icon-btn, .top-nav, .topbar-right, #view h1, .day-sub, .sky-facts, .week-chips, .day-actions, .stats-arrows, .free-count')].filter((e) => e.offsetParent || getComputedStyle(e).position === 'fixed').filter((e) => e.offsetWidth).map((e) => [e.className || e.tagName, e.getBoundingClientRect(), e]);
             return boxes.flatMap(([n, x, e], i) => boxes.slice(i + 1).filter(([, y, f]) => !e.contains(f) && !f.contains(e) && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1).map(([m]) => `${n} / ${m}`));
           });
           assert.deepEqual(over, [], `${name} ${view}`);
@@ -2551,7 +2551,7 @@ async function setTime(page, hour, minute, ampm) {
           await p.evaluate(() => { WW.refreshSky(); return WW.showDay('2026-10-04'); });
           await p.waitForFunction((z) => document.documentElement.dataset.sky === String(z), zone);
           await p.waitForTimeout(250); // the colors change softly
-          await check('.sky-days .step-btn, .sky-days .day-actions .btn, .sky-days input[type="date"]', 4, where);
+          await check('.day-nav .step-btn, .day-nav .day-actions .btn:not(.step-btn), .day-nav input[type="date"]', 4, where);
           await p.evaluate(() => WW.showStats());
           await p.waitForSelector('.stats-seg');
           await p.waitForTimeout(250);
@@ -2566,6 +2566,150 @@ async function setTime(page, hour, minute, ampm) {
         await a.browser.close();
       }
     }));
+  });
+  await step('The calendar of the date fields, in every theme: drawn by the app, chosen with the mouse and the keyboard, whole inside the window', async () => {
+    const { at } = require('./ui-harness');
+    const seed = require('./ui-seed');
+    // One language at a time: the texts of the services in this process share one language.
+    for (const [language, looks] of [['en', ['breeze', 'desk', 'columns']], ['ar', ['breeze', 'sky', 'dial']]]) await Promise.all(looks.map(async (look) => {
+      const own = createService({ now: at('2026-10-04', '10:00') });
+      seed(own);
+      own.saveSettings({ look, language, weekStart: 6 });
+      const a = await openApp({ playwright, service: own, executablePath, width: 1000, height: 900 });
+      const p = a.page;
+      const where = `${look}, ${language}`;
+      const day = '.day-actions input[type="date"]';
+      const value = () => p.inputValue(day);
+      const whole = () => p.evaluate(() => { const r = document.querySelector('.date-pop').getBoundingClientRect(); return r.left >= 0 && r.top >= 32 && r.right <= innerWidth && r.bottom <= innerHeight; });
+      const shut = () => p.waitForSelector('.date-pop', { state: 'detached' });
+      const at_ = () => p.evaluate(() => document.activeElement.dataset.day);
+      try {
+        await p.click(day);
+        await p.waitForSelector('.date-pop[aria-label]');
+        assert.equal(await whole(), true, where);
+        assert.equal(await p.locator('.date-pop [data-day]').first().getAttribute('data-day'), '2026-09-26', 'six weeks from the first day of the week in Settings');
+        assert.equal(await p.locator('.date-pop [data-day]').count(), 42);
+        assert.equal(await p.getAttribute('.date-pop .on', 'data-day'), '2026-10-04');
+        assert.equal(await p.getAttribute('.date-pop .today', 'data-day'), '2026-10-04');
+        // the look of the theme: its surface and its font
+        assert.equal(await p.evaluate(() => { const probe = document.body.appendChild(document.createElement('i')); probe.style.background = 'var(--surface)'; const want = [getComputedStyle(probe).backgroundColor, getComputedStyle(document.body).fontFamily].join(); probe.remove(); const c = getComputedStyle(document.querySelector('.date-pop')); return want === [c.backgroundColor, c.fontFamily].join(); }), true, where);
+        // the page under it is not redrawn, and a second click closes it
+        await p.evaluate(() => { document.querySelector('.day-actions').dataset.kept = '1'; window.__handlers['data-changed'](); });
+        await p.waitForTimeout(150);
+        assert.equal(await p.locator('.day-actions[data-kept]').count(), 1);
+        await p.click(day);
+        await shut();
+        // next month, a day, and the page goes there
+        await p.click(day);
+        await p.click('.date-pop [data-step="1"]');
+        await p.click('.date-pop [data-day="2026-11-12"]');
+        await shut();
+        await p.waitForFunction(() => document.querySelector('.day-actions input[type="date"]').value === '2026-11-12');
+        // another month and year in a few clicks, then Today
+        await p.click(day);
+        await p.click('.date-pop-title');
+        await p.click('.date-pop [data-step="1"]');
+        assert.equal(await whole(), true, where);
+        await p.click('.date-pop [data-month="1"]');
+        assert.equal(await p.locator('.date-pop [data-day="2027-02-28"]:not(.out)').count(), 1);
+        await p.click('.date-pop-foot .btn');
+        await shut();
+        await p.waitForFunction(() => document.querySelector('.day-actions input[type="date"]').value === '2026-10-04');
+        // a click elsewhere closes it and changes nothing
+        await p.click(day);
+        await p.waitForSelector('.date-pop');
+        await p.click('.day-title');
+        await shut();
+        assert.equal(await value(), '2026-10-04');
+        // the task window: the keyboard alone; Escape closes the calendar, not the window
+        await p.click('#add-btn');
+        await p.waitForSelector('#f-date');
+        await p.focus('#f-date');
+        await p.keyboard.press('Alt+ArrowDown');
+        await p.waitForSelector('.dialog .date-pop');
+        assert.equal(await whole(), true, where);
+        assert.equal(await at_(), '2026-10-04');
+        await p.keyboard.press(language === 'ar' ? 'ArrowLeft' : 'ArrowRight');
+        assert.equal(await at_(), '2026-10-05', 'the arrow goes where it points');
+        await p.keyboard.press('ArrowDown');
+        await p.keyboard.press('PageDown');
+        assert.equal(await at_(), '2026-11-12');
+        for (let i = 0; i < 6; i += 1) { await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => Boolean(document.activeElement.closest('.date-pop'))), true, 'Tab stays in it'); }
+        await p.keyboard.press('Escape');
+        await shut();
+        assert.equal(await p.locator('#f-date').count(), 1, 'the window is still open');
+        assert.equal(await p.evaluate(() => document.activeElement.id), 'f-date');
+        await p.keyboard.press('Space');
+        await p.keyboard.press('End');
+        await p.keyboard.press('Enter');
+        await shut();
+        assert.equal(await p.inputValue('#f-date'), '2026-10-09');
+        // typing still works, without the calendar in the way
+        await p.click('#f-date');
+        await p.waitForSelector('.date-pop');
+        await p.keyboard.press('1');
+        await shut();
+        // a low window: whole there too
+        await p.setViewportSize({ width: 420, height: 480 });
+        await p.click('#f-date');
+        await p.waitForSelector('.date-pop');
+        assert.equal(await whole(), true, `${where}: a small window`);
+        assert.deepEqual(realErrors(a.errors), [], where);
+      } finally {
+        await a.browser.close();
+      }
+    }));
+  });
+  await step('Moving between the days, in every theme: the date and the arrows around Today stand on the two edges of the seven days', async () => {
+    const { at } = require('./ui-harness');
+    const seed = require('./ui-seed');
+    for (const [language, looks] of [['en', ['breeze', 'sky', 'desk', 'dial', 'columns']], ['ar', ['breeze', 'sky', 'desk', 'dial', 'columns']]]) await Promise.all(looks.map(async (look) => {
+      const own = createService({ now: at('2026-10-04', '10:00') });
+      seed(own);
+      own.saveSettings({ look, language });
+      const a = await openApp({ playwright, service: own, executablePath, width: 1300, height: 900 });
+      const p = a.page;
+      try {
+        for (const width of [1300, 1000, 420]) {
+          await p.setViewportSize({ width, height: 900 });
+          await p.waitForTimeout(60);
+          const seen = await p.evaluate(() => {
+            const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, wide: r.width }; };
+            const step = [...document.querySelectorAll('.day-step > *')].map((el) => el.getBoundingClientRect());
+            return { date: box('.day-nav input[type="date"]'), step: box('.day-step'), days: box('.week-chips'), row: step.map((r) => r.left), level: Math.max(...step.map((r) => Math.abs(r.top - step[0].top))), wide: document.documentElement.scrollWidth <= innerWidth };
+          });
+          const where = `${look}, ${language}, ${width}`;
+          const [start, end] = language === 'ar' ? ['right', 'left'] : ['left', 'right'];
+          assert.equal(seen.wide, true, where);
+          assert.ok(Math.abs(seen.date.top + seen.date.bottom - seen.step.top - seen.step.bottom) <= 2 && seen.level <= 1, `${where}: one line`);
+          assert.deepEqual([...seen.row].sort((x, y) => (language === 'ar' ? y - x : x - y)), seen.row, `${where}: Previous, Today, Next`);
+          if (seen.days.wide) { // Desk has a month at the side instead in a wide window
+            assert.ok(Math.abs(seen.date[start] - seen.days[start]) <= 4 && Math.abs(seen.step[end] - seen.days[end]) <= 4, `${where}: the same edges ${JSON.stringify(seen)}`);
+            assert.ok(seen.days.top >= seen.date.bottom, `${where}: the days are under them`);
+          } else assert.equal(look, 'desk');
+        }
+        assert.deepEqual(realErrors(a.errors), []);
+      } finally {
+        await a.browser.close();
+      }
+    }));
+  });
+  await step('The calendar in Statistics offers no day after today', async () => {
+    const own = createService();
+    own.saveSettings({ look: 'sky' });
+    const a = await openApp({ playwright, service: own, executablePath, width: 1200, height: 800 });
+    try {
+      await a.page.evaluate(() => WW.showStats());
+      await a.page.click('.stats-seg [data-range="custom"]');
+      await a.page.click('#stats-from');
+      await a.page.waitForSelector('.date-pop');
+      assert.equal(await a.page.isDisabled('.date-pop [data-day="2026-10-05"]'), true);
+      await a.page.click('.date-pop [data-day="2026-10-02"]');
+      await a.page.waitForFunction(() => document.querySelector('#stats-from').value === '2026-10-02');
+      assert.deepEqual(realErrors(a.errors), []);
+    } finally {
+      await a.browser.close();
+    }
   });
   await step('Light and dark with the sun, in every theme and both languages: turns at sunset, and the button at the top is a choice by hand', async () => {
     const { at } = require('./ui-harness');

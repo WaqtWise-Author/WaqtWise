@@ -43,7 +43,7 @@
   & .topbar { padding: 12px var(--gut); gap: 8px; }
   & .topbar-right { gap: 8px; }
   & main { padding-inline: var(--gut); }
-  & :is(.topbar, .week-strip, .stats-arrows) .icon-btn { width: 36px; height: 36px; border-radius: var(--r-ctl); }
+  & :is(.topbar, .day-step, .stats-arrows) .icon-btn { width: 36px; height: 36px; border-radius: var(--r-ctl); }
   & #add-btn { padding: 0 14px; font-weight: 600; }
   & .top-nav { background: var(--side); border-inline-end: 1px solid var(--border); padding: 10px 10px 14px; gap: 2px; }
   & .top-nav-item { display: flex; align-items: center; gap: 11px; min-height: 38px; padding: 4px 11px; border: 0; border-radius: 7px; background: none; color: var(--text-soft); font-size: var(--fs-sm); font-weight: 500; text-align: start; cursor: pointer; }
@@ -68,11 +68,11 @@
   & .day-sub { margin-top: 2px; display: flex; flex-wrap: wrap; gap: 0 14px; }
   & .day-sub .hijri { margin: 0; }
   & .desk-head .day-info { flex: 1 1 300px; }
-  & .desk-days { display: flex; align-items: center; gap: 8px; }
-  & .desk-days .day-actions { gap: 8px; flex-wrap: nowrap; }
+  & .day-nav .day-actions { flex-wrap: nowrap; }
   & .day-actions :is(.btn, input[type='date']) { height: 36px; padding: 0 12px; font-size: var(--fs-sm); font-weight: 500; }
-  & .week-strip .week-chips { display: none; } /* the month at the side does this; without it (a narrow window) the week is back */
-  @media (max-width: 1100px) { & .week-strip .week-chips { display: flex; } & .desk-days { flex-wrap: wrap; } }
+  & .day-nav .day-actions :is(.btn, input[type='date']) { border-radius: var(--r-ctl); }
+  & .week-chips { display: none; } /* the month at the side does this; without it (a narrow window) the week is back */
+  @media (max-width: 1100px) { & .week-chips { display: flex; } }
   & .day-chip { width: 56px; height: 58px; border-radius: 7px; }
   & .day-chip-wd { letter-spacing: 0; }
   & .day-chip.today { border-width: 1.5px; }
@@ -195,6 +195,10 @@
   & .stats-seg button { border-radius: 6px; }
   & .heat-day { border-radius: 6px; }
   & .popover, & .toast { border-radius: 9px; }
+  & .date-pop { width: 268px; padding: 10px; border-radius: 9px; }
+  & .date-pop-days button { height: 30px; }
+  & .date-pop-months button { height: 46px; }
+  & .date-pop :is(.date-pop-title, .on, .today, .btn) { font-weight: 600; }
   & .drawer-item { border-radius: 7px; font-weight: 500; }
   & .dialog-header h2 { font-weight: 600; font-size: 20px; }
   & .dialog-footer { background: var(--side); border-radius: 0 0 10px 10px; }

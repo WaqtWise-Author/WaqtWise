@@ -1,6 +1,12 @@
 # WaqtWise — Project Context
 
-## Light and dark with the sun (after 1.10.0)
+## Date fields and moving between the days (1.11.0)
+
+- `src/renderer/date-picker.js` opens the app's own calendar (`.date-pop`, a `popover="manual"` in the top layer) for every `<input type="date">`, by one listener on the document; new date fields need nothing. The field stays the browser's own, and a chosen day arrives as `input` and `change`. `WW.calendarOpen()` keeps the page from being redrawn under it.
+- `parts.nav` (`.day-nav` in `app.js`): the date, `‹ Today ›` and the seven days as one block, the owner's choice from drawings. It replaced `parts.weekStrip` and `parts.actions`.
+- Sky: `--pill*` are the colors of the buttons that stand on the sky; at night (`data-sky='5'`) they are white.
+
+## Light and dark with the sun (1.11.0)
 
 Asked for by the owner on 29 December 2026: automatic (sunrise and sunset), as Windows, or by hand.
 
@@ -89,7 +95,7 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 | `src/core/settings.js`, `data.js`, `limits.js`, `i18n*.js`, `stats.js`, `prayer-trends.js` | Data codecs, defaults, localization, bounds and derived historical views. |
 | `src/main/planner` | (`custom-sounds.js`, 1.7.0: sound list and which sound an alert rings with.) Service methods for day view, form previews/edits, free tasks, routines, categories/settings, history, missed alerts, backgrounds, data transfer and undo. |
 | `src/main` | Entry point, filesystem, IPC, recovery, tray, backgrounds, `sound-files.js` (the person's sound files, 1.7.0), toast and full-screen window controllers. |
-| `src/renderer` | (`splash-boot.js`, 1.7.1: the splash's theme and language before the first frame.) Daily planner, form, settings, statistics, free tasks, routines, alert and city-picker views plus assets. |
+| `src/renderer` | (`date-picker.js`, 1.11.0: the calendar of the date fields.) (`splash-boot.js`, 1.7.1: the splash's theme and language before the first frame.) Daily planner, form, settings, statistics, free tasks, routines, alert and city-picker views plus assets. |
 | `tests`, `tools`, `.github/workflows` | Unit and service tests, frontend harness, generators, version tooling and CI/release/site automation. |
 | `site`, `docs`, `build` | Static bilingual site and source guides, version/release notes, Windows installer configuration and icon. |
 
@@ -119,7 +125,7 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 
 - `ReminderEngine` in `src/core/reminder-engine.js` uses an injected clock, occurrence provider, state and delivery callbacks. `src/core/reminders.js` turns task occurrences into reminder items. The engine schedules the next due event, deduplicates using saved bookkeeping, handles lateness and snooze, and surfaces missed items via `src/main/planner/missed-alerts.js`. Main process OS wake/unlock events drive rechecks. `src/core/random-notes.js` tracks rotation when only one of multiple notes should display.
 - `src/core/routines.js` derives discrete interval slots from time windows and weekdays. Windows can cross midnight. `ringTime` and `notifyTime` apply prayer quiet periods and notification lead rules. `taskSpans`/`taskRunningAt` support suppressing routine alerts during selected tasks. `routine-engine.js` manages runnable events and durable routine state. `routine-stats.js` computes planned and completed routine slots. `src/main/planner/day-view.js` attaches those results to the Statistics response.
-- `src/core/free-tasks.js` normalizes the independent backlog. `src/main/planner/free-tasks.js` views, edits and reorders it, and prepares an item to schedule as a timed task.
+- `src/core/free-tasks.js` normalizes the independent backlog. `src/main/planner/free-tasks.js` views, edits and reorders it.
 
 ### Statistics and localization
 

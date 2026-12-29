@@ -160,7 +160,7 @@
         h('div', { class: 'day-info' },
           h('h1', { class: 'day-title', text: data.dateTitle }),
           h('div', { class: 'day-sub' }, data.hijri ? h('span', { class: 'hijri', text: data.hijri }) : null, h('span', { text: data.planningLine }), facts.map((x) => h('span', { class: 'desk-fact', text: x })))),
-        h('div', { class: 'desk-days' }, parts.weekStrip, parts.actions)),
+        parts.nav),
       h('div', { class: 'desk-band', role: 'img', 'aria-label': data.zones.map((z) => `${WW.arrowHead(z.name)} ${z.startLabel}`).join(T(', ')) }, band(dayOf(data))),
       h('div', { class: 'desk-body' }, h('div', { class: 'desk-list' }, data.zones.map((z) => zone(z, data, parts))), pane.host)];
   }

@@ -74,7 +74,7 @@
           h('h1', { class: 'day-title', text: data.dateTitle }),
           h('div', { class: 'day-sub' }, data.hijri ? h('span', { class: 'hijri', text: data.hijri }) : null, h('span', { text: data.planningLine }), h('span', { text: T('{done} of {total} done', { done: data.doneCount, total: data.taskCount }) })),
           data.freeHint ? h('div', { class: 'day-sub', text: data.freeHint }) : null),
-        h('div', { class: 'cols-days' }, parts.weekStrip, parts.actions)),
+        parts.nav),
       h('div', { class: `zones cols${data.zones.some((z) => z.isCurrent) ? ' live' : ''}`, 'data-now': String((data.zones.find((z) => z.isCurrent) || { index: 0 }).index) }, data.zones.map((z) => column(z, data, parts)))];
   }
 

@@ -9,7 +9,7 @@
   WW.state = { settings: null, categories: [], cities: [], countries: [], methods: [], dayKey: null, view: 'daily', day: null, zoneOpen: {} };
 
   const view = () => document.getElementById('view');
-  const anyDialogOpen = () => document.querySelector('.overlay') !== null;
+  const anyDialogOpen = () => document.querySelector('.overlay') !== null || WW.calendarOpen(); // the page is not redrawn under it
 
   // The page follows the saved choice; "system" leaves it to the Windows setting (see styles.css), and "sun" is light while the
   // sun is up in the city and dark after it has set. The main process says when that turns ('theme-changed').
@@ -466,17 +466,19 @@
     h('span', { class: 'day-chip-n', text: String(d.day) }),
     h('span', { class: 'day-chip-track', 'aria-hidden': 'true' }, h('span', { class: 'day-chip-fill', style: { width: `${d.pct}%` } })));
 
-    const actions = h('div', { class: 'day-actions' },
-      h('button', { class: 'btn', text: T('Today'), onclick: () => WW.showDay(WW.state.todayKey || day.currentPlanningDayKey) }),
-      picker);
-    const weekStrip = h('div', { class: 'week-strip', role: 'group', 'aria-label': T('Days of This Week') },
-      stepButton(-1, T('Previous Day')),
-      h('div', { class: 'week-chips' }, week.days.map(chip)),
-      stepButton(1, T('Next Day')));
+    // One block for moving between the days, as wide as the seven days: the date at one end and "‹ Today ›" at the other, over the days.
+    const nav = h('div', { class: 'day-nav' },
+      h('div', { class: 'day-actions' },
+        picker,
+        h('div', { class: 'day-step' },
+          stepButton(-1, T('Previous Day')),
+          h('button', { class: 'btn', text: T('Today'), onclick: () => WW.showDay(WW.state.todayKey || day.currentPlanningDayKey) }),
+          stepButton(1, T('Next Day')))),
+      h('div', { class: 'week-chips', role: 'group', 'aria-label': T('Days of This Week') }, week.days.map(chip)));
     const arranged = WW.layout('day'); // the theme's own arrangement of the page, if it has one
     if (arranged) {
       root.append(...arranged(day, {
-        actions, weekStrip, chips: zoneChips, timeline: zoneTimeline, figures: zoneFigures, tasks: zoneTasks, setOpen: setZoneOpen, row: taskRow, redraw: renderDay,
+        nav, chips: zoneChips, timeline: zoneTimeline, figures: zoneFigures, tasks: zoneTasks, setOpen: setZoneOpen, row: taskRow, redraw: renderDay,
         isOpen: (d, z, usual) => { const chosen = WW.state.zoneOpen[zoneKey(d, z)]; return chosen === undefined ? usual : chosen; },
       }));
     } else {
@@ -486,9 +488,8 @@
             h('h1', { class: 'day-title', text: day.dateTitle }),
             h('div', { class: 'day-sub' },
               day.hijri ? h('span', { class: 'hijri', text: day.hijri }) : null,
-              h('span', { text: day.planningLine })),
-            actions),
-          weekStrip),
+              h('span', { text: day.planningLine }))),
+          nav),
         heroCard(day),
         h('div', { class: 'zones' }, day.zones.map((z) => zoneSection(z, day))));
     }

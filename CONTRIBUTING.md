@@ -6,7 +6,7 @@ your own PC and improvements to the guides are all welcome.
 ## Ways to Help
 
 - **Report a problem** or **suggest a feature**: open an [issue](../../issues/new/choose). Say your Windows
-  version, the WaqtWise version (it is in the installer file name) and the steps to repeat it. Screenshots help.
+  version, the WaqtWise version (Settings → Updates) and the steps to repeat it. Screenshots help.
   Please do not post private data.
 - **Prayer times look wrong?** Tell us your country, city, the method you chose, and a timetable you trust.
 - **Arabic wording:** every text has an Arabic translation in `src/core/i18n-ar.js` (the English text is the key).
@@ -19,7 +19,7 @@ your own PC and improvements to the guides are all welcome.
 2. Keep the change small and focused.
 3. Run `npm test`; for screen changes also `node tools/ui-check.js`.
 4. Every new visible text needs an Arabic translation (`node tools/i18n-scan.js` lists them; `tests/i18n.test.js` fails otherwise).
-5. Follow the look in [docs/UI_REVIEW.md](docs/UI_REVIEW.md) and add a line to [docs/CHANGELOG.md](docs/CHANGELOG.md).
+5. Look at a screen change in all five themes, in light and dark, in English and Arabic. Follow the look in [docs/UI_REVIEW.md](docs/UI_REVIEW.md) and add a line to [docs/CHANGELOG.md](docs/CHANGELOG.md).
 6. Do not add network access, tracking, or new dependencies without discussing it first.
 
 ## License of Contributions

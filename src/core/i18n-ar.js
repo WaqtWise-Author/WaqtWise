@@ -8,6 +8,10 @@
   else root.WWI18nAr = factory(root.WWI18n);
 })(typeof self !== 'undefined' ? self : this, function (i18n) {
   const dictionary = {
+  "Previous Year": "السنة السابقة",
+  "Next Year": "السنة التالية",
+  "Choose a Month": "اختر الشهر",
+  "Back to the Days": "العودة إلى الأيام",
   "Automatic": "تلقائي",
   "Follow Windows": "حسب ويندوز",
   "Manual": "يدوي",

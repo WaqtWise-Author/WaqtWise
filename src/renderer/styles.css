@@ -217,6 +217,33 @@ body { padding-top: 32px; }
   box-shadow: var(--shadow); padding: 8px; z-index: 30;
 }
 .popover[hidden] { display: none; }
+
+/* The sign of the calendar in a date field: the click goes to the field (date-picker.js), and the browser's own hint does not show. */
+input[type='date']::-webkit-calendar-picker-indicator { pointer-events: none; }
+
+/* The calendar of the date fields (date-picker.js). It is in the top layer, so the browser's own look for [popover] is undone first. */
+.date-pop {
+  position: fixed; inset: auto; margin: 0; width: 304px; box-sizing: border-box; padding: 12px; overflow: visible;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow);
+  font-size: var(--fs-sm); font-variant-numeric: tabular-nums; animation: date-pop-in 0.12s ease-out;
+}
+@keyframes date-pop-in { from { opacity: 0; } }
+.date-pop :where(button:not(.btn)) { border: 0; background: none; color: inherit; padding: 0; cursor: pointer; border-radius: var(--r-sm); }
+.date-pop button:not(.btn, :disabled, .on):hover { background: var(--surface-2); }
+.date-pop button:disabled { opacity: 0.35; cursor: default; }
+.date-pop :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.date-pop-head { display: flex; align-items: center; gap: 2px; margin-bottom: 8px; }
+.date-pop .date-pop-title { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; margin-inline-end: auto; font-size: var(--fs-md); font-weight: 700; }
+.date-pop .date-pop-step { width: 36px; height: 36px; display: grid; place-items: center; }
+.date-pop-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.date-pop-wd { color: var(--text-soft); font-size: var(--fs-xs); font-weight: 600; line-height: 26px; }
+.date-pop-days button { height: 36px; }
+.date-pop-days button.out { color: var(--text-soft); opacity: 0.65; }
+.date-pop-days button.today { box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 700; }
+.date-pop button.on:not(.btn) { background: var(--accent); color: var(--accent-text); font-weight: 700; opacity: 1; }
+.date-pop-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.date-pop-months button { height: 56px; font-weight: 600; }
+.date-pop-foot { display: flex; justify-content: center; margin-top: 8px; }
 .popover h3 { margin: 6px 8px; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-soft); }
 .upcoming-item { padding: 8px 10px; border-radius: 10px; cursor: pointer; }
 .upcoming-item:hover { background: var(--surface-2); }
@@ -256,16 +283,19 @@ main { width: 100%; margin: 0; padding: 6px clamp(16px, 3vw, 56px) 64px; }
 .day-sub { color: var(--text-soft); font-size: var(--fs-sm); margin-top: 4px; }
 .day-sub .hijri { margin-inline-end: 8px; }
 .day-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.day-info .day-actions { margin-top: 14px; }
-.day-info .day-actions .btn, .day-info .day-actions input[type='date'] { height: 36px !important; border-radius: 11px; }
-.day-info .day-actions .btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; line-height: 1; }
+/* Moving between the days: the date at one end, the arrows around Today at the other, and the seven days under them, all of one width. */
+.day-nav { --nav-h: 36px; display: flex; flex-direction: column; gap: 10px; max-width: 100%; }
+.day-nav .day-actions { justify-content: space-between; gap: 8px; }
+.day-step { display: flex; align-items: center; gap: 8px; }
+.day-nav .day-actions :is(.btn, input[type='date']) { height: var(--nav-h); min-height: 0; border-radius: 11px; font-size: var(--fs-sm); }
+.day-nav .day-actions .btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; line-height: 1; }
+.day-nav .day-step .icon-btn { width: var(--nav-h); height: var(--nav-h); }
 .stats-nav { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .stats-nav .day-sub { margin-top: 0; }
 .stats-arrows { display: flex; gap: 6px; }
 .day-actions input[type='date'] {
   width: auto !important; height: var(--ctl-h-lg); padding: 0 14px; border-radius: var(--r-ctl-lg); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: var(--fs-sm);
 }
-.week-strip { display: flex; align-items: center; gap: 8px; }
 .week-chips { display: flex; gap: 8px; overflow: hidden; padding: 3px; margin: -3px; }
 .day-chip { position: relative; flex: 0 0 auto; }
 .day-chip-fade { position: absolute; inset: -1px; border-radius: inherit; background: var(--accent); pointer-events: none; z-index: 0; }
@@ -570,7 +600,7 @@ input[type='color'] { width: 44px; height: var(--ctl-h); padding: 3px; border: 1
   .day-chip { width: 44px; height: 66px; border-radius: 12px; }
   .day-chip-n { font-size: var(--fs-md); }
   .day-chip-track { width: 26px; }
-  .week-strip { gap: 4px; }
+  .day-chip.today .day-chip-wd { letter-spacing: 0; }
 }
 
 /* spacing for sections that are not wrapped in .field */

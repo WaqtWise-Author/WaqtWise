@@ -96,8 +96,8 @@ async function openMenu(page, label) {
     seedEnglish(service);
     const app = await openApp({ playwright, service, executablePath, width: 1280, height: 1000 });
     await app.page.waitForSelector('.zone');
-    await shot(app.page, 'daily-light', { fullPage: true });
     await app.page.evaluate(() => window.scrollTo(0, 0));
+    await shot(app.page, 'daily-light', { fullPage: true });
     await shot(app.page, 'daily-light-top');
 
     // task details
@@ -155,7 +155,7 @@ async function openMenu(page, label) {
     await shot(app.page, 'daily-dark-top');
     await app.browser.close();
   }
-  for (const language of ['en', 'ar']) { // the Sky theme
+  for (const language of ['en', 'ar']) { // the other four themes
     const service = createService({ now: at(DAY, '16:10') });
     if (language === 'ar') seedArabic(service); else seedEnglish(service);
     for (const [look, part] of [['sky', '.sky-hero'], ['desk', '.desk-pane:not([hidden]) h2'], ['dial', '.dial-hand'], ['columns', '.cols-now']]) {
@@ -163,6 +163,21 @@ async function openMenu(page, label) {
       const app = await openApp({ playwright, service, executablePath, width: 1280, height: 860 });
       await app.page.waitForSelector(part);
       await shot(app.page, language === 'ar' ? `daily-${look}-arabic` : `daily-${look}`);
+      if (look === 'sky') { // the calendar of the date field, and the page of the themes
+        await app.page.click('.day-nav input[type="date"]');
+        await app.page.waitForSelector('.date-pop');
+        await app.page.waitForTimeout(500); // it fades in
+        await shot(app.page, language === 'ar' ? 'calendar-arabic' : 'calendar');
+        await app.page.keyboard.press('Escape');
+        await app.page.setViewportSize({ width: 1280, height: 1220 });
+        await app.page.evaluate(() => window.WW.showSettings('themes'));
+        await app.page.waitForSelector('#settings-grid-mode');
+        await app.page.click('#settings-grid-mode button >> nth=0');
+        await app.page.evaluate(() => window.scrollTo(0, 0));
+        await app.page.waitForTimeout(400);
+        await shot(app.page, language === 'ar' ? 'settings-themes-arabic' : 'settings-themes');
+        service.saveSettings({ theme: 'system' });
+      }
       await app.browser.close();
     }
   }
@@ -171,6 +186,7 @@ async function openMenu(page, label) {
     seedArabic(service);
     const app = await openApp({ playwright, service, executablePath, width: 1280, height: 1000 });
     await app.page.waitForSelector('.zone');
+    await app.page.evaluate(() => window.scrollTo(0, 0));
     await shot(app.page, 'daily-arabic', { fullPage: true });
     await shot(app.page, 'daily-arabic-top');
     await app.browser.close();

@@ -2,12 +2,15 @@
 
 This is what the screen-by-screen review found, what was changed, and the rules to follow when adding screens.
 
+This was written for the original look, now the **Breeze** theme. The sizes and rules below still hold for all five themes; what each theme changes is in
+its own `look-*.css` file (see *Themes* in `WaqtWise-Context.md`).
+
 ## What Was Found (and Fixed)
 
 | # | Problem | Why it mattered | Fix |
 |---|---------|-----------------|-----|
 | 1 | Settings, dialogs and forms used an older "compact" style (corners 8-14 px, 38 px fields, 12-18 px padding) while Daily View, Statistics and the Free list use the newer one (corners 22 px, 44 px controls, roomy padding). | Two apps in one window; Settings looked unfinished. | Shared size scale (see below); cards, dialogs and settings sections now use the same corner and padding. |
-| 2 | Settings was one 3,900 px page with no way to jump around. | Hard to find a setting. | An index row of section buttons stays at the top while scrolling. |
+| 2 | Settings was one 3,900 px page with no way to jump around. | Hard to find a setting. | An index row of section buttons; since 1.9.0 a list of pages at the side, one page at a time. |
 | 3 | Settings rows: labels centred against tall controls, drop-downs stretched across the whole window, no separation between settings. | Hard to scan, especially in Arabic where the label and its control ended up on opposite sides of a wide gap. | One row component (`settings-row`): label on top-left, control next to it, thin dividers, controls capped at a readable width. |
 | 4 | Yes/no choices looked different: some were sliding switches, others plain checkboxes (Settings and the task form). | The same kind of choice looked like different controls. | One shared switch (`WW.onOffSwitch`) for every single yes/no setting and in the task form (Reminder, Full-screen alert, Show one note at random). Checkboxes stay only for "pick several" sets (Details shown, Buttons shown). |
 | 5 | The Full-screen reminder section was one long list. | No grouping. | Three sub-headings: Behavior, Look, What it shows. |
@@ -35,4 +38,5 @@ Rules: use these variables, not new pixel values; a yes/no choice is `WW.onOffSw
 - Review of 15 Oct 2026, done: zone colors 1, 3 and dark 4, the bell badge, the error toast and the tick now have a contrast of 4.5 or more (tested); digits are equal-width only for times and numbers; Arabic has a line height of 1.65; padding and margins that must mirror use logical properties; priority also differs by size and has a text label for screen readers; dialogs keep Tab inside and move focus in; upcoming, missed, late and "continues" items work with Enter and Space; the keyboard focus stays on the same task when the day is redrawn; a long title shows in full as a tooltip.
 - Arabic font: IBM Plex Sans Arabic (SIL Open Font License) is kept in `src/renderer/fonts-arabic/` (Regular, SemiBold, Bold, cut to the Arabic letters, about 60 KB each, with its license). Only Arabic letters use it; English letters and digits keep Plus Jakarta Sans, so a mixed line looks even. The old Segoe UI override for Arabic is removed. The full-screen alert uses it for Arabic text too, whatever font is chosen.
 - Type scale (done): seven sizes, set once at the top of `styles.css` as `--fs-xs` 12, `--fs-sm` 14, `--fs-md` 16 (reading text), `--fs-lg` 18, `--fs-xl` 22, `--fs-2xl` 28, `--fs-3xl` 36. Before there were 13 sizes. Four weights: 400 reading text, 600 labels, buttons and item titles, 700 headings and values, 800 only for the big numbers and the brand name (it was five weights, and 500 is gone with its font files). Only the start-up and welcome screens scale with the window height, and the full-screen reminder scales with the screen. A test (`tests/a11y.test.js`) keeps all this. When adding a screen, use the tokens, never a new `px` size.
+- Dates: use `<input type="date">`; the calendar in the look of the theme comes by itself (`date-picker.js`).
 - Start-up splash: 3 seconds, nothing skips it (a click or a key press does nothing, and keys cannot reach the page behind it).

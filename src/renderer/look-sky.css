@@ -55,6 +55,9 @@
   & .topbar .icon-btn:hover { background: rgba(255, 255, 255, 0.28); }
   & :is(.topbar, .sky-hero, .day-head, .back-link) :focus-visible, & .back-link:focus-visible { outline-color: #fff; }
   & .popover { color: var(--text); }
+  & .date-pop { border: 0; border-radius: 26px; padding: 14px; }
+  & .date-pop button { border-radius: 99px; }
+  & .date-pop-months button { border-radius: 16px; }
   & .topbar .popover :focus-visible { outline-color: var(--accent); }
   & #bell-btn.bell-empty { opacity: 0.8; }
   & #add-btn { background: #ffcf6e; border-color: #ffcf6e; color: #2b1700; font-weight: 600; white-space: nowrap; }
@@ -109,9 +112,9 @@
   & .sky-facts { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; font-size: var(--fs-sm); max-width: 60ch; }
   & .sky-facts b { font-weight: 600; }
   & .plain { unicode-bidi: plaintext; }
-  & .sky-days { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  & .day-nav { --nav-h: 38px; }
   & :is(.sky-hero, .day-head) .icon-btn { border-radius: 50%; }
-  & .sky-days .day-actions :is(.btn, input[type='date']) { height: 38px; min-height: 0; padding: 0 16px; font-size: var(--fs-sm); }
+  & .day-nav .day-actions :is(.btn, input[type='date']) { padding: 0 16px; border-radius: 99px; }
   & .sky-hero :is(.btn, input[type='date'], .icon-btn), & .day-head :is(.btn, input[type='date'], .icon-btn) { border: 0; background: var(--pill); color: var(--pill-ink); }
   & :is(.sky-hero, .day-head) :is(.btn, .icon-btn):hover:not(:disabled) { background: var(--pill-over); }
   & :is(.sky-hero, .day-head) input[type='date'] { color-scheme: var(--pill-scheme); }
