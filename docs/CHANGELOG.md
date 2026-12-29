@@ -3,7 +3,7 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
-## Next version (not released yet)
+## 1.9.1
 
 Improved
 - Settings → Full-Screen Reminder → Ready-Made Looks: in Sky, Desk, Dial and Columns the first button is **The Theme’s Look**, which gives the reminder back to the theme.
