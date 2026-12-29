@@ -115,7 +115,7 @@ class DayViewMethods {
       inProgress: !o.done && o.start.getTime() <= nowDate.getTime() && nowDate.getTime() < o.end.getTime(),
       leftLabel: !o.done && o.start.getTime() <= nowDate.getTime() && nowDate.getTime() < o.end.getTime() ? formatDuration(Math.max(1, Math.ceil((o.end.getTime() - nowDate.getTime()) / 60000))) : '',
       extendsPastZoneEnd: Boolean(o.extendsPastZoneEnd),
-      overdue: !o.done && o.end.getTime() <= nowDate.getTime(),
+      overdue: !o.done && o.end.getTime() <= nowDate.getTime() && planningKey >= (this.history().since || ''), // nothing is "not done" in an erased past
       followsTitle: this.followsTitle(o.startDefinition),
       startWarning: o.startWarning || null,
       // Extra details a row can show (Settings -> Daily View decides which)
@@ -331,7 +331,7 @@ class DayViewMethods {
       lateAfterMinutes: this.settings.lateAfterMinutes,
     });
     // The routines card (kept apart from the task numbers): the same range, worked out from the routines' own ticks.
-    stats.routineStats = computeRoutineStats(this.data.routines || [], { fromKey: stats.rangeStartKey, toKey: stats.rangeEndKey }, this.now());
+    stats.routineStats = computeRoutineStats(this.data.routines || [], { fromKey: stats.rangeStartKey, toKey: stats.rangeEndKey }, this.now(), this.history().since);
     const shown = this.settings.statsCharts || [];
     // Preserve the aggregate API for existing callers. The task screen opts out.
     if (query?.includePrayerTrends !== false && (shown.includes('prayertimes') || shown.includes('zonelength'))) {

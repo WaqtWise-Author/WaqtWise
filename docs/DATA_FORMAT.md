@@ -89,6 +89,8 @@ In the task form, with the full-screen alert on, **Show One Note at Random** is 
 
 `{ through: 'YYYY-MM-DD', days: { 'YYYY-MM-DD': [[taskId, dateKey, title, categoryId, minutes, done, startMs, zone, completedMs], ...] } }` keeps the numbers of finished days, so the past stays fixed when tasks are edited or deleted. It is part of the export file. On import, a file that has it **replaces** the saved statistics on this computer (they belong to the imported tasks); an older file without it leaves them as they are. `completedMs` (the moment the task was ticked, or `null`) is the 9th item; rows saved by older versions have 8 items and the app then reads the tick time from the task. Damaged days are skipped.
 
+`since` (`'YYYY-MM-DD'`, only there after **Erase the Completion History**) is the first day that counts: days before it are never worked out again from the tasks, for tasks and for routines. Restoring an automatic copy with another `since` than this computer has brings the statistics of the copy; otherwise the statistics of this computer stay.
+
 ## Routine
 
 A routine repeats several times a day inside a time window (for example
@@ -150,10 +152,11 @@ the time zone being an IANA name such as `Asia/Riyadh`). An invalid city is drop
 `data.json` stores the planner data, including `statsHistory`, and local state.
 Current exports also include `statsHistory`. See [Saved statistics](#saved-statistics-statshistory)
 for its structure and how import handles older exports. Restoring one of the
-local backups retains the current accumulated statistics and the current reminder
+local backups retains the current accumulated statistics (unless the history was erased in between, see `since`) and the current reminder
 and routine engine state. Automatic copies of `data.json` are kept in the
-`backups` folder next to it (`data-YYYY-MM-DD.json`, `before-import-*.json`,
-`before-restore-*.json`). Import and restore stop if the required safety copy cannot be saved.
+`backups` folder next to it (`data-YYYY-MM-DD.json`: only the newest; `before-import-*.json`,
+`before-restore-*.json`, `before-reset-*.json` and `before-damage-*.json`: the last 5 of each). `before-damage` is the last daily copy,
+renamed when the data file was lost or damaged and the app started empty. Import, restore and erasing the history stop if the required safety copy cannot be saved.
 Safety copies capture the current in-memory data. A genuinely empty planner can import without a safety copy.
 Sound and picture files are retained while current settings or a recoverable local backup references them.
 The `logs` folder next to it holds the diagnostic log (`waqtwise.log`, rotated to `waqtwise.log.1` and `.2`; 256 KB each at most).

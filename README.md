@@ -38,7 +38,7 @@ Add a task and it lands in the right zone by itself, so you always see how much 
 - **Statistics**: completion, streaks, done on time, lateness, heat map, by zone and category.
 - **Any country and city** (about 30,000 cities, 209 countries), 12 calculation methods, manual minute adjustments, Hijri date.
 - **English and Arabic** (full right-to-left), five themes (Breeze, Sky, Desk, Dial and Columns), each in light and dark; light and dark can follow the sun or Windows.
-- **One-file backup**: your tasks, settings, statistics, sounds and pictures in one zip, and automatic daily copies.
+- **One-file backup**: your tasks, settings, statistics, sounds and pictures in one zip, and an automatic copy every day.
 - **Private by design**: works offline, no account, no tracking; everything stays on your computer. The internet is used only for updates, and only when you ask.
 
 | | |

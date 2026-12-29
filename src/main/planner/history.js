@@ -3,9 +3,10 @@
 // Saved statistics of finished days ("snapshots"), so the past stays fixed when tasks are edited or deleted.
 // These methods are added to PlannerService (see ../service.js); `this` is the service.
 
+const { t } = require('../../core/i18n');
 const core = require('../../core');
 
-const { currentPlanningDayKey, addDaysToKey, earliestDay, snapshotDays, MAX_HISTORY_DAYS } = core;
+const { currentPlanningDayKey, addDaysToKey, earliestDay, snapshotDays, getOccurrences, findDependents, formatKeyShort, MAX_HISTORY_DAYS } = core;
 
 class HistoryMethods {
   history() {
@@ -53,13 +54,53 @@ class HistoryMethods {
         if (!history.days[key].length) delete history.days[key];
       }
       for (const [key, list] of Object.entries(fresh)) {
-        if (key > history.through) continue;
+        if (key > history.through || key < (history.since || '')) continue;
         const mine = list.filter((a) => a[0] === taskId && a[1] === dateKey);
         if (mine.length) history.days[key] = (history.days[key] || []).concat(mine);
       }
     } catch (error) {
       // leave the saved days as they are
     }
+  }
+
+  // ---- starting again ---------------------------------------------------------------------------------------------------
+  // Erasing the history: what was done and not done on the days before today, and every number that came from it. `statsHistory.since`
+  // is the first day that counts from then on; without it the repeating tasks of the past would all come back as not done.
+
+  // One-off tasks of days that are over. A task that another one still follows stays.
+  oldTasks() {
+    const now = this.now();
+    const today = currentPlanningDayKey(this.provider(), now);
+    const options = { ...this.recurrenceOptions(), tasks: this.data.tasks };
+    const old = new Map(this.data.tasks
+      .filter((task) => !task.recurrence && task.date && task.date < today && !(task.additions || []).some((key) => key >= today)
+        && getOccurrences(this.provider(), task, task.date, today, options).every((o) => o.end <= now))
+      .map((task) => [task.id, task]));
+    for (let before = -1; before !== old.size;) {
+      before = old.size;
+      for (const id of [...old.keys()]) if (findDependents(this.data.tasks, id).some((other) => !old.has(other.id))) old.delete(id);
+    }
+    return old;
+  }
+
+  getResetInfo() {
+    return { today: formatKeyShort(currentPlanningDayKey(this.provider(), this.now()), true), oldTasks: this.oldTasks().size };
+  }
+
+  // oldTasks: true takes the tasks of oldTasks() away too.
+  resetHistory({ oldTasks }) {
+    this.freezePast();
+    if (!this.store.backupNow('before-reset', this.data)) throw new Error(t('The safety backup could not be saved, so nothing was erased.'));
+    const today = currentPlanningDayKey(this.provider(), this.now());
+    const fromToday = (byDay) => Object.fromEntries(Object.entries(byDay || {}).filter(([key]) => key >= today));
+    const gone = oldTasks === true ? this.oldTasks() : new Map();
+    this.data.tasks = this.data.tasks.filter((task) => !gone.has(task.id))
+      .map((task) => ({ ...task, completions: fromToday(task.completions), completedAt: fromToday(task.completedAt) }));
+    this.data.routines = (this.data.routines || []).map((routine) => ({ ...routine, completions: fromToday(routine.completions) }));
+    this.data.missedReminders = [];
+    this.data.statsHistory = { through: addDaysToKey(today, -1), days: {}, since: today };
+    this.changed();
+    return { ok: true, oldTasks: gone.size };
   }
 }
 

@@ -13,8 +13,8 @@ function pct(done, planned) {
   return planned > 0 ? Math.round((done / planned) * 100) : null;
 }
 
-// range: { fromKey, toKey }. Returns { items, total: { planned, done, pct } }.
-function computeRoutineStats(routines, range, now = new Date()) {
+// range: { fromKey, toKey }. since: the first day that counts, after the history was erased. Returns { items, total: { planned, done, pct } }.
+function computeRoutineStats(routines, range, now = new Date(), since = '') {
   const nowMs = now.getTime();
   const todayKey = dateKey(now);
   const items = [];
@@ -22,7 +22,8 @@ function computeRoutineStats(routines, range, now = new Date()) {
   let allDone = 0;
 
   for (const routine of routines) {
-    const created = dateKey(new Date(routine.createdAt || now));
+    const made = dateKey(new Date(routine.createdAt || now));
+    const created = made < since ? since : made;
     const fromKey = range.fromKey > created ? range.fromKey : created;
     const toKey = range.toKey < todayKey ? range.toKey : todayKey;
     let planned = 0;

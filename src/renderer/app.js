@@ -830,17 +830,19 @@
     }
   });
 
-  // The copies WaqtWise makes by itself, as rows for Settings. `redraw` runs after one was restored.
-  WW.backupRows = async function backupRows() {
+  const COPY_KINDS = () => ({ daily: T('Daily Copy'), 'before-reset': T('Before the History Was Erased'), 'before-damage': T('Before the Data Was Lost') });
+
+  // The copies WaqtWise makes by itself, as rows for Settings. `redraw` runs after one was deleted.
+  WW.backupRows = async function backupRows(redraw) {
     const list = await WW.call('listBackups');
-    if (!list.length) return [h('p', { class: 'hint', text: T('No copies yet. The first one is made today.') })];
+    if (!list.length) return [h('p', { class: 'hint', text: T('No copies now. WaqtWise makes one every day.') })];
     return list.map((b) => {
       const { when } = b;
       const tasks = TP(b.tasks, '{n} task', '{n} tasks');
       return h('div', { class: 'backup-row' },
         h('div', { class: 'backup-info' },
           h('strong', { text: when }),
-          h('span', { class: 'hint', text: `${b.kind === 'daily' ? T('Daily Copy') : T('Before a Restore')} · ${tasks}` })),
+          h('span', { class: 'hint', text: `${COPY_KINDS()[b.kind] || T('Before a Restore')} · ${tasks}` })),
         h('button', { class: 'btn', type: 'button', text: T('Restore'), 'aria-label': T('Restore the copy from {when}', { when }), onclick: async () => {
           if (!await askRestore([T('The copy from {when}, with {tasks}.', { when, tasks })])) return;
           try {
@@ -848,9 +850,52 @@
           } catch (error) {
             WW.toast(error.message, 'error');
           }
+        } }),
+        h('button', { class: 'btn danger', type: 'button', text: T('Delete'), 'aria-label': T('Delete the copy from {when}', { when }), onclick: async () => {
+          const go = await WW.ask({
+            title: T('Delete this copy?'),
+            message: [T('The copy from {when}, with {tasks}.', { when, tasks }), T('It cannot be brought back. Your tasks in WaqtWise stay as they are.')].join('\n\n'),
+            choices: [{ label: T('Cancel'), value: false }, { label: T('Delete'), value: true, kind: 'danger' }],
+          });
+          if (!go) return;
+          try {
+            await WW.call('deleteBackup', { id: b.id });
+            WW.toast(T('Copy Deleted'));
+          } catch (error) {
+            WW.toast(error.message, 'error');
+          }
+          redraw();
         } }));
     });
   };
+
+  // Erasing the history of done and not done, after a window that says what goes and what stays.
+  WW.askResetHistory = WW.oneAtATime(async () => {
+    const info = await WW.call('getResetInfo');
+    const dlg = WW.openDialog({ title: T('Erase the Completion History') });
+    const list = (title, items) => [h('p', { class: 'reset-title' }, h('strong', { text: title })), h('ul', { class: 'reset-list' }, items.map((text) => h('li', { text })))];
+    const old = info.oldTasks ? h('input', { type: 'checkbox', id: 'reset-old' }) : null;
+    dlg.body.append(
+      h('p', { class: 'dialog-message', text: T('Statistics start again from today, {date}.', { date: info.today }) }),
+      ...list(T('This is erased:'), [T('What was done and not done on every day before today'), T('Statistics, streaks and lateness, of tasks and routines'), T('The list of missed reminders')]),
+      ...list(T('This stays as it is:'), [T('Repeating tasks, coming tasks, routines and free tasks'), T('What you ticked today'), T('Settings, sounds and pictures')]));
+    if (old) dlg.body.append(h('label', { class: 'check-line' }, old, ' ', TP(info.oldTasks, 'Also delete the old task that does not repeat and whose day is over ({n})', 'Also delete the old tasks that do not repeat and whose day is over ({n})')));
+    dlg.body.append(h('p', { class: 'hint', text: T('A copy is saved first, under Automatic Copies. Restore it if you change your mind.') }));
+    const go = h('button', { class: 'btn danger', type: 'button', id: 'reset-go', text: T('Erase History') });
+    dlg.footer.append(h('button', { class: 'btn', type: 'button', text: T('Cancel'), onclick: () => dlg.close() }), go);
+    go.addEventListener('click', async () => {
+      go.disabled = true;
+      try {
+        await WW.call('resetHistory', { oldTasks: Boolean(old && old.checked) });
+        dlg.close();
+        await reloadEverything();
+        WW.toast(T('History Erased. Statistics start from today.'));
+      } catch (error) {
+        go.disabled = false;
+        WW.toast(error.message, 'error');
+      }
+    });
+  });
 
   WW.refreshCity = async function refreshCity() {
     WW.state.city = await WW.call('getCityInfo');

@@ -319,7 +319,7 @@ async function setTime(page, hour, minute, ampm) {
     await page.fill('input[aria-label="Repeat Every"]', '2');
     await page.click('.daytoggle button:text-is("Mon")');
     await page.click('.daytoggle button:text-is("Wed")');
-    await page.waitForFunction(() => /Every 2 weeks on/.test(document.querySelector('.summary').textContent));
+    await page.waitForFunction(() => /Every 2 weeks on .*Wed/.test(document.querySelector('.summary').textContent));
     const summary = await page.textContent('.summary');
     assert.match(summary, /Every 2 weeks on Sun, Mon, Wed, starting Oct 4/);
     assert.equal((await page.$$('.preview-list li')).length, 6, 'heading + 5 dates');
@@ -1065,6 +1065,64 @@ async function setTime(page, hour, minute, ampm) {
     await page.keyboard.press('Escape');
     await page.waitForSelector('.dialog', { state: 'detached' });
     assert.equal(service.getTasks().length, before);
+  });
+  await step('Backup: Delete takes one copy away, after a question, and leaves the data alone', async () => {
+    service.store.backupNow('before-reset');
+    await settingsPage(page, 'data');
+    const rows = () => page.locator('#backup-copies .backup-row').count();
+    const [copies, tasks] = [await rows(), service.getTasks().length];
+    assert.match(await page.textContent('#backup-copies .backup-row'), /Before the History Was Erased/);
+    await page.click('#backup-copies .backup-row .btn.danger');
+    assert.match(await page.textContent('.dialog'), /Delete this copy\?.*cannot be brought back/s);
+    await page.click('.dialog .btn:text-is("Cancel")');
+    await page.waitForSelector('.dialog', { state: 'detached' });
+    assert.equal(await rows(), copies);
+    await page.click('#backup-copies .backup-row .btn.danger');
+    await page.click('.dialog .btn.danger');
+    await page.waitForSelector('.toast:has-text("Copy Deleted")');
+    await page.waitForFunction((n) => document.querySelectorAll('#backup-copies .backup-row').length === n, copies - 1);
+    assert.equal(service.getTasks().length, tasks);
+  });
+  await step('Backup: "Erase the Completion History" fits its window in every theme and language, and starts the statistics again', async () => {
+    const data = JSON.stringify(service.exportData());
+    const settings = { ...service.getSettings() };
+    for (const language of ['ar', 'en']) {
+      for (const look of ['breeze', 'sky', 'desk', 'dial', 'columns']) {
+        service.saveSettings({ language, look });
+        await page.evaluate(() => WW.reloadEverything());
+        await settingsPage(page, 'data');
+        await page.waitForSelector('#backup-copies .backup-row');
+        await page.click('#history-reset');
+        await page.waitForSelector('#reset-go');
+        const box = await page.evaluate(() => {
+          const dialog = document.querySelector('.dialog');
+          const inside = [...dialog.querySelectorAll('li, button, label, p')].every((el) => {
+            const a = el.getBoundingClientRect(); const b = dialog.getBoundingClientRect();
+            return a.left >= b.left - 1 && a.right <= b.right + 1;
+          });
+          const rows = [...document.querySelectorAll('#settings-data .backup-row')];
+          return { inside, items: dialog.querySelectorAll('li').length, wide: rows.some((el) => el.scrollWidth > el.clientWidth + 1) };
+        });
+        assert.deepEqual(box, { inside: true, items: 6, wide: false }, `${look} ${language}`);
+        await shot(page, `reset-${look}-${language}`);
+        await page.click('.dialog .btn:not(.danger):not(.dialog-close)');
+        await page.waitForSelector('.dialog', { state: 'detached' });
+      }
+    }
+    service.saveSettings({ language: settings.language, look: settings.look });
+    await page.evaluate(() => WW.reloadEverything());
+    await settingsPage(page, 'data');
+    const old = service.getResetInfo().oldTasks;
+    const tasks = service.getTasks().length;
+    await page.click('#history-reset');
+    if (old) await page.check('#reset-old');
+    await page.click('#reset-go');
+    await page.waitForSelector('.toast:has-text("History Erased")');
+    assert.equal(service.getTasks().length, tasks - old);
+    assert.equal(service.getStats({ range: 'year' }).prevQuery, null);
+    assert.match(await page.textContent('#backup-copies .backup-row'), /Before the History Was Erased/);
+    service.importData(data);
+    await page.evaluate(() => WW.reloadEverything());
   });
   await step('Backup: a file shows what is in it, Cancel changes nothing, and Restore replaces everything', async () => {
     const mine = JSON.stringify(service.exportData());

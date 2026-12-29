@@ -269,7 +269,7 @@ for (const mixin of MIXINS) {
 const PUBLIC_METHODS = [
   'bootstrap', 'getDay', 'getStats', 'getPrayerTrends', 'getUpcoming', 'getMissed', 'dismissMissed', 'clearMissed', 'newTaskDefaults', 'getTaskForEdit', 'previewForm', 'saveTask',
   'getReferenceChoices', 'getDeleteImpact', 'getAlertPreset', 'deleteTask', 'setDone', 'duplicateTask', 'getSettings', 'saveSettings', 'addCategory', 'updateCategory',
-  'deleteCategory', 'listBackups', 'restoreBackup', 'getCityInfo', 'getCountries', 'searchCities', 'chooseWorldCity',
+  'deleteCategory', 'listBackups', 'restoreBackup', 'deleteBackup', 'getResetInfo', 'resetHistory', 'getCityInfo', 'getCountries', 'searchCities', 'chooseWorldCity',
   'getFreeTasks', 'saveFreeTask', 'deleteFreeTask', 'setFreeDone', 'clearFreeDone', 'moveFreeTask', 'getRoutines', 'newRoutineDefaults', 'getRoutineForEdit', 'saveRoutine', 'deleteRoutine', 'setRoutineEnabled', 'setRoutineSlotDone', 'undoDelete',
   'getTaskDetails', 'getSaveStatus', 'retrySave', 'getSoundUsage', 'getNowZone', 'getDaylight',
 ];

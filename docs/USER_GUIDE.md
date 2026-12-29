@@ -278,7 +278,7 @@ and data. On a narrow window the list is above the page.
 | **Sounds** | The sound for finishing a task and for the full-screen alert (or off), and **My Sounds**: your own sound files. |
 | **Categories** | Add, rename, colour or delete categories. Deleting one also clears it from tasks. |
 | **Updates** | The version, **Check for Updates** and the daily check (see section 13), and **Open Log Folder**. |
-| **Backup** | Save a full backup, restore one from a file, and the automatic copies. |
+| **Backup** | Save a full backup, restore one from a file, the automatic copies, and erasing the completion history. |
 
 ![Prayer time settings](images/settings-prayer-times.webp)
 ![Daily View settings](images/settings-daily-view.webp)
@@ -354,9 +354,14 @@ Changing it can move such tasks to other weeks.
 - **Restore from a file** (**Choose File…**): choose a backup from anywhere on your computer. WaqtWise checks it and
   shows what is in it; after you press **Restore**, it replaces everything in the app. A damaged file changes nothing.
   Backups of version 1.9.1 and older (`.json`) open too, but they have no sounds and pictures in them.
-- **Automatic copies:** WaqtWise also makes copies by itself: one per day (the last 7 days), and one before every
-  restore (the last 5 of each kind). They are on the same page, each with **Restore**, so a restore can be undone. They
-  are not the files you saved, and they are lost with the computer: save a full backup too.
+- **Automatic copies:** WaqtWise also makes copies by itself: one a day, which takes the place of the one before it,
+  and one before you restore a backup or erase the history (the last 5 of each kind). They are on the same page, each with
+  **Restore** and **Delete**, so a restore can be undone. They are not the files you saved, and they are lost with the
+  computer: save a full backup too.
+- **Start again** (Settings → Backup → **Erase History…**): erases what was done and not done on the days before today, the
+  statistics, streaks and lateness that came from it (tasks and routines), and the missed reminders. The statistics start
+  from today. Your tasks, routines, free tasks and settings stay, and so does what you ticked today. If you have old tasks
+  that do not repeat, you can choose to delete them too. A copy is saved first: **Restore** it to bring everything back.
 - If saving ever fails (disk full, file locked) a red banner stays at the top with **Try Again** and
   **Export a Copy**.
 - **If the window ever stays empty:** WaqtWise repairs the window's page by itself (after sleep, a long idle time or a

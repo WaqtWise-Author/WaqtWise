@@ -879,15 +879,19 @@
       h('div', { class: 'backup-info' }, h('strong', { text: title }), h('span', { class: 'hint', text: about })),
       h('button', { class: `btn ${kind}`, type: 'button', id, text: button, onclick }));
     const copies = h('div', { class: 'backup-list', id: 'backup-copies' });
-    WW.backupRows().then((rows) => copies.append(...rows), (error) => copies.append(h('p', { class: 'hint', text: error.message })));
+    const drawCopies = () => WW.backupRows(drawCopies).then((rows) => clear(copies).append(...rows), (error) => clear(copies).append(h('p', { class: 'hint', text: error.message })));
+    drawCopies();
     return section(T('Backup'),
       h('p', { class: 'dialog-message', text: T('Your data is stored only on this computer. Save a backup now and then, and keep it somewhere else too.') }),
       h('div', { class: 'backup-list' },
         action('backup-save', T('Save a Full Backup'), T('One zip file with everything: tasks, routines, statistics, settings, and the sounds and pictures you added.'), T('Save Backup…'), () => WW.exportData(), 'primary'),
         action('backup-open', T('Restore from a File'), T('Choose a backup you saved yourself, from anywhere on your computer.'), T('Choose File…'), () => WW.importData(), 'primary')),
       subheading(T('Automatic Copies')),
-      h('p', { class: 'hint', text: T('WaqtWise makes these by itself: one a day for the last 7 days, and one before every restore. They are not the files you saved.') }),
-      copies);
+      h('p', { class: 'hint', text: T('WaqtWise makes these by itself: one a day, which takes the place of the one before it, and one before you restore a backup or erase the history. They are not the files you saved.') }),
+      copies,
+      subheading(T('Start Again')),
+      h('div', { class: 'backup-list' },
+        action('history-reset', T('Erase the Completion History'), T('Erases what was done and not done on the days before today, and statistics start from today. Your tasks, routines and settings stay.'), T('Erase History…'), () => WW.askResetHistory(), 'danger')));
   }
 
   WW.renderSettings = function renderSettings() {

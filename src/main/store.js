@@ -3,8 +3,8 @@
 // Saves the app's data to one JSON file in the user's profile folder.
 // Writes are crash-safe: the new data goes to a temporary file first, is flushed to disk, and only
 // then replaces the real file. The previous version is kept as a ".bak" copy.
-// Besides that, a "backups" folder next to the data file keeps one copy per day (the last 7 days), plus a copy
-// made just before every import or restore (the last 5 of each), which the user can restore from Settings.
+// Besides that, a "backups" folder next to the data file keeps the copy of the day (it takes the place of the one before it), plus a
+// copy made just before every import, restore or erasing of the history (the last 5 of each). Settings restores and deletes them.
 
 const { t } = require('../core/i18n');
 const fs = require('fs');
@@ -96,7 +96,10 @@ class FileStore {
   // A damaged data file is set aside (not deleted) and the backup copy is used instead.
   load() {
     this.loadNotes = [];
-    if (!fs.existsSync(this.filePath) && !fs.existsSync(this.backupPath)) return emptyData();
+    if (!fs.existsSync(this.filePath) && !fs.existsSync(this.backupPath)) {
+      this.keepDailyCopy(); // the data file is gone, but there may be copies of it
+      return emptyData();
+    }
 
     for (const [file, label] of [[this.filePath, 'main'], [this.backupPath, 'backup']]) {
       if (!fs.existsSync(file)) continue;
@@ -118,6 +121,7 @@ class FileStore {
         if (label === 'main') this.setAsideDamagedFile();
       }
     }
+    this.keepDailyCopy();
     this.loadNotes.push(t('Your data file could not be read, so the app started empty.'));
     return emptyData();
   }
@@ -169,26 +173,59 @@ class FileStore {
       }
     }
     this.replaceDataFile();
-    this.dailyBackup();
+    this.dailyBackup(text);
     try { this.saveState(data.reminderState); } catch (error) { /* the copy inside data.json is enough */ }
   }
 
   // ---- backups ------------------------------------------------------------------------------------
 
-  // One copy per calendar day, made at the first save of that day; only the last 7 days are kept.
-  dailyBackup() {
+  // One copy per calendar day, made at the first save of that day. The one before it goes only after the new one is safely on the disk.
+  dailyBackup(text) {
+    const day = localDate(this.now());
+    if (this.dailyDone === day) return;
+    const file = path.join(this.backupDir, `data-${day}.json`);
+    const temp = `${file}.tmp`;
     try {
-      const name = `data-${localDate(this.now())}.json`;
-      if (fs.existsSync(path.join(this.backupDir, name))) return;
-      fs.mkdirSync(this.backupDir, { recursive: true });
-      fs.copyFileSync(this.filePath, path.join(this.backupDir, name));
+      if (!fs.existsSync(file)) {
+        fs.mkdirSync(this.backupDir, { recursive: true });
+        writeFlushed(temp, text);
+        fs.renameSync(temp, file);
+      }
       this.prune('daily', DAILY_KEEP);
+      this.dailyDone = day;
     } catch (error) {
-      // a failed backup must never stop saving
+      try { fs.unlinkSync(temp); } catch (ignore) { /* a failed backup must never stop saving */ }
     }
   }
 
-  // A copy of the data as it is now, made before something replaces it (kind: 'before-import' | 'before-restore').
+  // The app starts empty after a damaged or lost file: the copy of the day is put aside, or the next one, with nothing in it, would replace it.
+  keepDailyCopy() {
+    try {
+      const [newest] = this.listFiles().filter((b) => b.kind === 'daily');
+      if (!newest) return;
+      const kept = path.join(this.backupDir, `before-damage-${newest.date.replace(/-/g, '')}-000000.json`);
+      if (!fs.existsSync(kept)) fs.renameSync(path.join(this.backupDir, newest.id), kept);
+      this.prune('before-damage', SAFETY_KEEP);
+    } catch (error) {
+      // the copy stays where it is
+    }
+  }
+
+  // Deletes one of the copies, when the person asks for it. The copy of today is not made again while the app stays open.
+  deleteBackup(id) {
+    const { kind, date } = describeBackupName(id);
+    const file = path.join(this.backupDir, String(id));
+    if (!kind || !fs.existsSync(file)) throw new Error(t('This backup does not exist.'));
+    try {
+      fs.unlinkSync(file);
+    } catch (error) {
+      throw new Error(t('This copy cannot be deleted right now ({reason}). Try again in a moment.', { reason: error.code }));
+    }
+    if (kind === 'daily' && date === localDate(this.now())) this.dailyDone = date;
+    if (this.onBackupsPruned) queueMicrotask(this.onBackupsPruned);
+  }
+
+  // A copy of the data as it is now, made before something replaces it (kind: 'before-import' | 'before-restore' | 'before-reset').
   backupNow(kind, data = this.load()) {
     if (kind === 'before-import' && !needsImportBackup(data)) return true;
     let temp;
@@ -283,7 +320,7 @@ class FileStore {
   }
 }
 
-const DAILY_KEEP = 7;
+const DAILY_KEEP = 1;
 const SAFETY_KEEP = 5;
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -294,8 +331,8 @@ const localStamp = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.get
 function describeBackupName(id) {
   let m = /^data-(\d{4}-\d{2}-\d{2})\.json$/.exec(String(id));
   if (m) return { kind: 'daily', date: m[1], time: '', sortKey: m[1] };
-  m = /^(before-import|before-restore)-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})(?:-(\d{6}))?\.json$/.exec(String(id));
-  if (m) return { kind: m[1], date: `${m[2]}-${m[3]}-${m[4]}`, time: `${m[5]}:${m[6]}`, sortKey: `${m[2]}-${m[3]}-${m[4]}T${m[5]}${m[6]}${m[7]}-${m[8] || '000000'}` };
+  m = /^(before-import|before-restore|before-reset|before-damage)-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})(?:-(\d{6}))?\.json$/.exec(String(id));
+  if (m) return { kind: m[1], date: `${m[2]}-${m[3]}-${m[4]}`, time: m[1] === 'before-damage' ? '' : `${m[5]}:${m[6]}`, sortKey: `${m[2]}-${m[3]}-${m[4]}T${m[5]}${m[6]}${m[7]}-${m[8] || '000000'}` };
   return {};
 }
 
@@ -316,7 +353,7 @@ class MemoryStore {
   backupNow(kind, data = this.data) {
     const when = new Date();
     this.backups.unshift({
-      id: `${kind}-${this.backups.length}`, kind, date: localDate(when), time: `${pad(when.getHours())}:${pad(when.getMinutes())}`,
+      id: `${kind}-${this.nextBackup = (this.nextBackup || 0) + 1}`, kind, date: localDate(when), time: `${pad(when.getHours())}:${pad(when.getMinutes())}`,
       data: JSON.parse(JSON.stringify(data)),
     });
     return true;
@@ -324,6 +361,11 @@ class MemoryStore {
 
   listBackups() {
     return this.backups.map((b) => ({ id: b.id, kind: b.kind, date: b.date, time: b.time, tasks: b.data.tasks.length }));
+  }
+
+  deleteBackup(id) {
+    if (!this.backups.some((b) => b.id === id)) throw new Error(t('This backup does not exist.'));
+    this.backups = this.backups.filter((b) => b.id !== id);
   }
 
   readBackup(id) {

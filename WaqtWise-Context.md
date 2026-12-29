@@ -1,5 +1,13 @@
 # WaqtWise — Project Context
 
+## One daily copy, and starting again (after 1.11.0)
+
+Asked for by the owner on 29 December 2026: no pile of old copies, a Delete beside Restore, and a way to begin the statistics again.
+
+- `DAILY_KEEP` is 1. `dailyBackup` writes the new copy completely before the old one goes. Because there is only one, `keepDailyCopy` renames it to `before-damage-*` when the app has to start empty.
+- `resetHistory` in `planner/history.js`: copy first (`before-reset`), then the ticks before the current Planning Day go and `statsHistory` becomes `{ through: yesterday, days: {}, since: today }`. Anything new that counts past days must respect `since` (`computeStats` takes it from `frozen`, `computeRoutineStats` as its last argument, the Daily View for "Not Done").
+- `restoreBackup` keeps this computer's statistics only when both sides have the same `since`.
+
 ## Date fields and moving between the days (1.11.0)
 
 - `src/renderer/date-picker.js` opens the app's own calendar (`.date-pop`, a `popover="manual"` in the top layer) for every `<input type="date">`, by one listener on the document; new date fields need nothing. The field stays the browser's own, and a chosen day arrives as `input` and `change`. `WW.calendarOpen()` keeps the page from being redrawn under it.
@@ -139,7 +147,7 @@ The main renderer (`src/renderer/index.html`, `app.js` and view scripts) holds t
 | `data.json` | Data format version 1. Contains settings, category definitions, scheduled tasks, free tasks, routine definitions/completions, `routineState`, note rotation, `reminderState`, missed reminders and `statsHistory` (`src/core/data.js`). |
 | Scheduled task | Stable ID, editable definition (title, start rule, duration, notes, priority, category, reminders), recurrence and date-specific changes/completion. Relationships use IDs. Dates use calendar keys or resolved instants as appropriate. |
 | `state.json` | Small frequently written reminder bookkeeping. A normalized readable state overlays the copy in `data.json`. |
-| `data.json.bak` and `backups/` | Previous main file and dated recovery copies. `FileStore` retains seven daily backups and five each of before-import and before-restore copies. Uses a flushed temporary file and rename, retries Windows-style sharing errors, then falls back to copying. Corrupt main data can be quarantined and recovered. |
+| `data.json.bak` and `backups/` | Previous main file and dated recovery copies. `FileStore` retains one daily backup and five each of before-import, before-restore, before-reset and before-damage copies. Uses a flushed temporary file and rename, retries Windows-style sharing errors, then falls back to copying. Corrupt main data can be quarantined and recovered. |
 | Export format | `app: 'waqtwise'`, `formatVersion: 1`, timestamp and selected user data including stats history. Engine bookkeeping, note rotation and missed alerts stay local. Import retains the current reminder/routine engine state. Derived occurrences, zones and end times are recomputed. |
 | `backgrounds/`, `sounds/` and `logs/` | App-managed alert images, the person's own alert sound copies (`sounds/<id>.snd`, 1.7.0) and local diagnostics. Filesystem responsibilities stay in main process code. No database server or account backend appears. |
 
@@ -170,7 +178,7 @@ Verification for 1.7.0 is in section 12, for 1.7.1 in section 13 and for 1.7.2 i
 ## 10. Additional technical findings
 
 - The distinction between calendar date and Fajr-to-Fajr planning day is a domain invariant. Time-related changes should be checked across overnight zones, city/computer time differences and DST. Tests include `dst.test.js`, `city-week.test.js` and `zone-fold.test.js`.
-- The current `src/core/data.js` schema includes `statsHistory` even though the opening saved-data comment omits that field. `data.json` uses `version` and exports use `formatVersion`. Both are currently 1. An import with `statsHistory` replaces saved historical statistics, while an older export without it retains local history. A local backup restore retains current accumulated statistics.
+- The current `src/core/data.js` schema includes `statsHistory` even though the opening saved-data comment omits that field. `data.json` uses `version` and exports use `formatVersion`. Both are currently 1. An import with `statsHistory` replaces saved historical statistics, while an older export without it retains local history. A local backup restore retains current accumulated statistics, unless the copy has another `statsHistory.since`.
 - The live app uses images in its own local background directory. Signing plans and completed signing status are separate. The release workflow itself describes its installer as unsigned.
 
 ### Bundled documentation revisions
@@ -605,6 +613,7 @@ tests/random-notes.test.js
 tests/recurrence.test.js
 tests/reminder-engine.test.js
 tests/reminders.test.js
+tests/reset-history.test.js
 tests/review-batch1.test.js
 tests/routines.test.js
 tests/save-status.test.js

@@ -229,15 +229,18 @@ function computeStats({ provider, tasks, categories, options, now, query, weekSt
   const thresholdMs = lateAfterMinutes * 60000;
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const todayKey = currentPlanningDayKey(provider, now);
-  const earliestKey = earliestDay(tasks, todayKey);
+  // After the history was erased, nothing before that day counts.
+  const since = frozen && frozen.since ? (frozen.since < todayKey ? frozen.since : todayKey) : '';
+  const firstTask = earliestDay(tasks, todayKey);
+  const earliestKey = firstTask < since ? since : firstTask;
   const r = resolveRange(query, todayKey, weekStart);
-  const days = collectDays(provider, tasks, options || {}, earliestKey < r.prevStart ? earliestKey : r.prevStart, todayKey, nowMs);
+  const days = collectDays(provider, tasks, options || {}, earliestKey < r.prevStart || r.prevStart < since ? earliestKey : r.prevStart, todayKey, nowMs);
 
   // Days that are over are read from their saved snapshot instead of being worked out again.
   if (frozen && frozen.days) {
     const through = frozen.through || '';
     for (const key of Object.keys(frozen.days)) {
-      if (key > through || key >= todayKey) continue;
+      if (key > through || key >= todayKey || key < since) continue;
       days.set(key, frozen.days[key].map((a) => {
         const e = unpackEntry(a, key);
         // Snapshots saved before the tick time was kept: take it from the task if it still exists.

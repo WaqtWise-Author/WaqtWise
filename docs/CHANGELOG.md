@@ -7,6 +7,12 @@ Before a release: raise the number, add a section here, then build ("Build Windo
 
 New
 - **A clock for every time field** (the start time and the backup start time of a task, From and To of a routine), in the look of the theme: choose the hour on its face, then the minute; drag for any minute, or use − and +. You can also type the time: 9:30, 930, 9:30 pm or 21:30. The task window has one field in place of three lists, and in Arabic the routine window says ص and م.
+- **Delete** beside every automatic copy (Settings → Backup).
+- **Erase the Completion History** (Settings → Backup → Start Again): erases what was done and not done on the days before today, with the statistics, streaks and lateness of tasks and routines and the missed reminders. The statistics start again from today. Your tasks, routines, settings and what you ticked today stay; you can also choose to delete the old tasks that do not repeat. A copy is saved first, and restoring it brings everything back, the statistics too.
+
+Changed
+- WaqtWise keeps one daily copy in place of seven: the new one takes the place of the one before it, after it is safely saved. **After the update the older daily copies are deleted**; the copies made before a restore stay.
+- If the data file is ever lost or damaged and the app starts empty, the last daily copy is put aside under its own name, so a new one never replaces it.
 
 Fixed
 - Dial: the chosen days in the routine window and in Settings could not be read.

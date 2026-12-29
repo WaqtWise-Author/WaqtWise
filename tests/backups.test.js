@@ -26,7 +26,7 @@ function make(dir, clock) {
 
 const backupFiles = (dir) => (fs.existsSync(path.join(dir, 'backups')) ? fs.readdirSync(path.join(dir, 'backups')).sort() : []);
 
-test('Backups: one copy per day, made at the first save of the day, and only the last 7 are kept', () => {
+test('Backups: one copy per day, made at the first save of the day, in place of the one before it', () => {
   const dir = tmp();
   const clock = { now: at('2026-10-01', '09:00') };
   const { service } = make(dir, clock);
@@ -38,10 +38,69 @@ test('Backups: one copy per day, made at the first save of the day, and only the
     clock.now = at(`2026-10-${String(day).padStart(2, '0')}`, '09:00');
     service.saveTask({ mode: 'create', form: form(`T${day}`) });
   }
-  const files = backupFiles(dir);
-  assert.equal(files.length, 7);
-  assert.equal(files[0], 'data-2026-10-04.json');
-  assert.equal(files.at(-1), 'data-2026-10-10.json');
+  assert.deepEqual(backupFiles(dir), ['data-2026-10-10.json']);
+  assert.equal(service.listBackups()[0].tasks, 10, 'the copy holds what was there when the day began');
+});
+
+test('Backups: the copy of yesterday stays when the copy of today cannot be written, and an update from 7 copies leaves one', () => {
+  const dir = tmp();
+  const clock = { now: at('2026-10-01', '09:00') };
+  const { service, store } = make(dir, clock);
+  service.saveTask({ mode: 'create', form: form('A') });
+  for (const day of ['28', '29', '30']) fs.copyFileSync(path.join(store.backupDir, 'data-2026-10-01.json'), path.join(store.backupDir, `data-2026-09-${day}.json`));
+  clock.now = at('2026-10-02', '09:00');
+  const blocker = path.join(store.backupDir, 'data-2026-10-02.json.tmp');
+  fs.mkdirSync(blocker);
+  service.saveTask({ mode: 'create', form: form('B') });
+  assert.ok(backupFiles(dir).includes('data-2026-10-01.json'), 'nothing is deleted before the new copy is safe');
+  assert.equal(service.getTasks().length, 2, 'the save itself went through');
+  fs.rmdirSync(blocker);
+  service.saveTask({ mode: 'create', form: form('C') });
+  assert.deepEqual(backupFiles(dir), ['data-2026-10-02.json']);
+});
+
+test('Backups: a lost or damaged data file never costs the last daily copy', () => {
+  for (const lose of [(store) => fs.writeFileSync(store.filePath, '{broken'), (store) => fs.unlinkSync(store.filePath)]) {
+    const dir = tmp();
+    const clock = { now: at('2026-10-01', '09:00') };
+    const first = make(dir, clock);
+    first.service.saveTask({ mode: 'create', form: form('Keep me') });
+    clock.now = at('2026-10-02', '09:00');
+    first.service.bootstrap(); // the first save of the next day makes its copy
+    lose(first.store);
+    fs.rmSync(first.store.backupPath, { force: true });
+    clock.now = at('2026-10-03', '09:00');
+    const { service } = make(dir, clock);
+    assert.equal(service.getTasks().length, 0, 'the app starts empty');
+    service.saveTask({ mode: 'create', form: form('New') });
+    service.saveTask({ mode: 'create', form: form('New 2') });
+    const kept = service.listBackups().find((b) => b.kind === 'before-damage');
+    assert.equal(kept.tasks, 1);
+    service.restoreBackup({ id: kept.id });
+    assert.equal(service.getTasks()[0].title, 'Keep me');
+  }
+});
+
+test('Backups: a copy can be deleted, only by the name the app gave it, and it does not come straight back', () => {
+  const dir = tmp();
+  const clock = { now: at('2026-10-04', '09:00') };
+  const { service, store } = make(dir, clock);
+  let pruned = 0;
+  service.saveTask({ mode: 'create', form: form('X') });
+  store.backupNow('before-restore');
+  store.onBackupsPruned = () => { pruned++; };
+  for (const bad of ['../data.json', 'data.json', 'data-2026-10-04.json/../../data.json', '', null, 'data-2026-10-03.json']) {
+    assert.throws(() => service.deleteBackup({ id: bad }), /does not exist/);
+  }
+  assert.ok(fs.existsSync(store.filePath));
+  assert.equal(service.deleteBackup({ id: 'data-2026-10-04.json' }).ok, true);
+  assert.deepEqual(service.listBackups().map((b) => b.kind), ['before-restore']);
+  service.saveTask({ mode: 'create', form: form('Y') });
+  assert.equal(service.listBackups().length, 1, 'the copy of today is not made again');
+  clock.now = at('2026-10-05', '09:00');
+  service.saveTask({ mode: 'create', form: form('Z') });
+  assert.equal(service.listBackups().filter((b) => b.kind === 'daily').length, 1, 'tomorrow has its own');
+  return new Promise((done) => { setImmediate(() => { assert.equal(pruned, 1, 'sounds and pictures only that copy used are cleaned up'); done(); }); });
 });
 
 test('Backups: importing makes a copy first, and Restore brings the old data back (and can be undone)', () => {
@@ -148,5 +207,6 @@ test('Backup names: only the names made by the app are understood', () => {
   assert.equal(describeBackupName('data-2026-10-04.json').kind, 'daily');
   assert.equal(describeBackupName('before-import-20261004-093000.json').time, '09:30');
   assert.equal(describeBackupName('before-restore-20261004-093000.json').kind, 'before-restore');
+  assert.equal(describeBackupName('before-reset-20261004-093000.json').kind, 'before-reset');
   assert.equal(describeBackupName('../x.json').kind, undefined);
 });

@@ -39,7 +39,7 @@ class DataTransferMethods {
 
   // ---- backup copies kept by the app ----------------------------------------------------------------------------------
 
-  // The saved copies the user can go back to: [{ id, kind: 'daily'|'before-import'|'before-restore', date, time, when, tasks }].
+  // The saved copies the user can go back to: [{ id, kind: 'daily'|'before-import'|'before-restore'|'before-reset'|'before-damage', date, time, when, tasks }].
   // when: the date (and time) as text.
   listBackups() {
     const list = this.store.listBackups ? this.store.listBackups() : [];
@@ -52,7 +52,14 @@ class DataTransferMethods {
     const { data, warnings } = this.store.readBackup(id);
     this.requireSafetyBackup('before-restore');
     this.keepMedia(data.settings, (sound) => this.hasSound(sound), (picture) => this.hasPicture(picture));
-    return this.replaceData(data, warnings, () => this.history());
+    // The saved statistics of this computer know more days than the copy, so they stay. But a copy from the other side of an erased
+    // history brings its own: that is how the erased statistics come back.
+    return this.replaceData(data, warnings, () => (data.statsHistory.since === this.history().since ? this.history() : data.statsHistory));
+  }
+
+  deleteBackup({ id }) {
+    this.store.deleteBackup(id);
+    return { ok: true };
   }
 
   // ---- shared -----------------------------------------------------------------------------------------------------------

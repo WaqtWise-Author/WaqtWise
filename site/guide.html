@@ -382,7 +382,7 @@ and data. On a narrow window the list is above the page.</p>
 </tr>
 <tr>
 <td><strong>Backup</strong></td>
-<td>Save a full backup, restore one from a file, and the automatic copies.</td>
+<td>Save a full backup, restore one from a file, the automatic copies, and erasing the completion history.</td>
 </tr>
 </tbody>
 </table>
@@ -452,9 +452,14 @@ Changing it can move such tasks to other weeks.</p>
 <li><strong>Restore from a file</strong> (<strong>Choose File…</strong>): choose a backup from anywhere on your computer. WaqtWise checks it and
   shows what is in it; after you press <strong>Restore</strong>, it replaces everything in the app. A damaged file changes nothing.
   Backups of version 1.9.1 and older (<code>.json</code>) open too, but they have no sounds and pictures in them.</li>
-<li><strong>Automatic copies:</strong> WaqtWise also makes copies by itself: one per day (the last 7 days), and one before every
-  restore (the last 5 of each kind). They are on the same page, each with <strong>Restore</strong>, so a restore can be undone. They
-  are not the files you saved, and they are lost with the computer: save a full backup too.</li>
+<li><strong>Automatic copies:</strong> WaqtWise also makes copies by itself: one a day, which takes the place of the one before it,
+  and one before you restore a backup or erase the history (the last 5 of each kind). They are on the same page, each with
+  <strong>Restore</strong> and <strong>Delete</strong>, so a restore can be undone. They are not the files you saved, and they are lost with the
+  computer: save a full backup too.</li>
+<li><strong>Start again</strong> (Settings → Backup → <strong>Erase History…</strong>): erases what was done and not done on the days before today, the
+  statistics, streaks and lateness that came from it (tasks and routines), and the missed reminders. The statistics start
+  from today. Your tasks, routines, free tasks and settings stay, and so does what you ticked today. If you have old tasks
+  that do not repeat, you can choose to delete them too. A copy is saved first: <strong>Restore</strong> it to bring everything back.</li>
 <li>If saving ever fails (disk full, file locked) a red banner stays at the top with <strong>Try Again</strong> and
   <strong>Export a Copy</strong>.</li>
 <li><strong>If the window ever stays empty:</strong> WaqtWise repairs the window's page by itself (after sleep, a long idle time or a

@@ -793,6 +793,10 @@ input.onoff:checked ~ .onoff-state { color: var(--accent); }
 .backup-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 0; }
 .backup-row + .backup-row { border-top: 1px solid var(--border); }
 .backup-row .btn { flex: none; }
+.backup-row .backup-info { flex: 1 1 auto; }
+.backup-row .btn + .btn { margin-inline-start: -14px; }
+.reset-title { margin: 14px 0 4px; }
+.reset-list { margin: 0 0 12px; padding-inline-start: 22px; line-height: 1.6; }
 .backup-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .backup-info .hint { margin: 0; }
 

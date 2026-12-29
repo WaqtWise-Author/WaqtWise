@@ -189,7 +189,8 @@ function normalizeStatsHistory(raw) {
       && Number.isFinite(a[6]) && Number.isInteger(a[7]));
     if (clean.length) days[key] = clean;
   }
-  return { through: raw.through, days };
+  // since: the first day that counts, after the history was erased.
+  return isValidKey(raw.since) ? { through: raw.through, days, since: raw.since } : { through: raw.through, days };
 }
 
 function normalizeData(raw) {
