@@ -275,6 +275,9 @@ function createWindow({ visible }) {
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
 
+  // A color given to the window buttons while the window is hidden or just coming up may never be painted, so it is given again.
+  mainWindow.on('show', applyTitleBarTheme);
+
   // Closing or minimizing hides the window to the tray instead of ending the app.
   mainWindow.on('close', (event) => {
     if (quitting) return;

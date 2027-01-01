@@ -79,8 +79,32 @@ async function setTime(page, hour, minute, ampm) {
     assert.ok(await splashApp.page.$eval('.splash-logo', (img) => img.complete && img.naturalWidth > 100), 'the big icon loaded');
     await splashApp.page.waitForTimeout(500);
     await shot(splashApp.page, 'splash');
+    // The window buttons stand on the color of the title bar, so the splash has that color too.
+    for (const look of ['breeze', 'desk', 'dial', 'columns']) {
+      const same = await splashApp.page.evaluate((name) => {
+        document.documentElement.dataset.look = name;
+        const color = (sel) => getComputedStyle(document.querySelector(sel)).backgroundColor;
+        return [color('#splash'), color('.titlebar')];
+      }, look);
+      assert.equal(same[0], same[1], `${look}: the splash and the title bar`);
+    }
     await splashApp.page.waitForSelector('#splash', { state: 'detached', timeout: 6000 });
     await splashApp.browser.close();
+  });
+  await step('missed reminders at the start: the window buttons darken when the splash leaves, not while it covers the page', async () => {
+    const app = await openApp({ playwright, service: createService(), executablePath, width: 1100, height: 700, keepSplash: true });
+    const p = app.page;
+    await p.waitForSelector('.zone');
+    await p.evaluate(() => WW.showMissed([{ taskId: 'x', dateKey: '2026-10-04', title: 'Early task', whenLabel: 'Today, 8:00 AM', startLabel: '8:00 AM', zoneName: 'Fajr', alreadyStarted: true }]));
+    await p.waitForTimeout(200);
+    assert.equal(await p.evaluate(() => Boolean(document.querySelector('#splash:not(.hide)') && document.querySelector('.overlay'))), true, 'the list is open behind the splash');
+    assert.ok((await p.evaluate(() => window.__dimmed)).every((n) => n === 0), 'the buttons keep the color of the splash');
+    await p.waitForSelector('#splash.hide, body:not(:has(#splash))', { state: 'attached', timeout: 6000 });
+    assert.equal(await p.evaluate(() => window.__dimmed.at(-1)), 1, 'dark together with the page');
+    await p.waitForSelector('#splash', { state: 'detached' });
+    await p.click('.dialog-footer .btn.primary');
+    await p.waitForFunction(() => window.__dimmed.at(-1) === 0);
+    await app.browser.close();
   });
   await step('nothing skips the splash: a click or a key press does nothing, and it stays for 3 seconds', async () => {
     const app = await openApp({ playwright, service: createService(), executablePath, width: 1100, height: 700, keepSplash: true });

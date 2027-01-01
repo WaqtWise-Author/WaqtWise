@@ -425,6 +425,18 @@ test('Light and dark with the sun: the title bar and the page turn together at s
   app.cleanup();
 });
 
+test('The window buttons get their color again when the window comes up: one given while it was hidden may never be painted', async () => {
+  const app = await launch();
+  const win = app.win();
+  await app.svc('saveSettings', { theme: 'light' });
+  win.hide();
+  app.ipcOn['page-dimmed'](undefined, 1); // reminders were missed while the window was in the tray
+  win.overlay = { color: '#edf4f6' }; // what is still on the screen
+  win.emit('show');
+  assert.equal(win.overlay.color, underDialog('#edf4f6'));
+  app.cleanup();
+});
+
 test('Changing the theme while a dialog is open keeps the window buttons darkened', async () => {
   const app = await launch();
   const win = app.win();

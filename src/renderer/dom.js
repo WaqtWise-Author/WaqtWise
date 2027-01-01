@@ -272,11 +272,18 @@
 
   // The main process darkens the window buttons together with the page (Windows draws them above it). Watching the place
   // where every dialog is put means that no dialog has to remember to say so.
+  // While the splash covers the page no dialog can be seen (the missed reminders open behind it at the start), so none is counted:
+  // hideSplash in app.js tells again when the splash leaves.
   const dialogRoot = document.getElementById('dialog-root');
+  WW.tellDimmed = () => {};
   if (dialogRoot && window.api && window.api.pageDimmed) {
-    const tellDimmed = () => window.api.pageDimmed(dialogRoot.childElementCount);
-    new MutationObserver(tellDimmed).observe(dialogRoot, { childList: true });
-    tellDimmed();
+    let told = null;
+    WW.tellDimmed = () => {
+      const seen = document.querySelector('#splash:not(.hide)') ? 0 : dialogRoot.childElementCount;
+      if (seen !== told) window.api.pageDimmed(told = seen);
+    };
+    new MutationObserver(WW.tellDimmed).observe(dialogRoot, { childList: true });
+    WW.tellDimmed();
   }
 
   // A small question with buttons. choices: [{ label, value, kind }]. Resolves to the chosen value or null.

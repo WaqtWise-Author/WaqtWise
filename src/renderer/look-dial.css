@@ -234,6 +234,7 @@
   }
 
   /* ---- The splash and the first start ---- */
+  & .splash { background-color: var(--side); } /* as the title bar, or the window buttons stand in a box of their own */
   & .splash-title, & .welcome-brand .welcome-name, & .welcome-form h2 { font-weight: 500; }
   & .splash-strip > div { background: var(--ring); }
   & .welcome-brand { background: var(--side); }

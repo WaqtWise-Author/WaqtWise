@@ -1066,6 +1066,7 @@
       // The welcome screen (first start) keeps its own parts of the page inert until a city is chosen.
       if (!document.querySelector('.welcome')) splashBehind.forEach((el) => { el.inert = false; });
       splash.classList.add('hide');
+      WW.tellDimmed();
       setTimeout(() => splash.remove(), 500);
     };
     const schedule = () => setTimeout(leave, Math.max(0, SPLASH_MS - (Date.now() - splashClock)));
