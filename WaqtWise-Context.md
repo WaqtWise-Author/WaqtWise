@@ -1,6 +1,6 @@
 # WaqtWise — Project Context
 
-## Window buttons at the start (after 1.13.0)
+## Window buttons at the start (1.13.1)
 
 The missed reminders open behind the splash. `WW.tellDimmed` (`dom.js`) counts no dialogs while the splash covers the page, and `hideSplash` calls it again. The main process also gives the buttons their color on every `show`: on Windows a color set while the window is hidden or coming up may not be painted (the owner saw bright buttons over a dark page; not reproduced on Linux).
 

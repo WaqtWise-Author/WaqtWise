@@ -3,7 +3,7 @@
 The version number is in `package.json` (`version`). The installer file is named after it: `WaqtWise-Setup-<version>.exe`.
 Before a release: raise the number, add a section here, then build ("Build Windows installer" on GitHub).
 
-## Next version (not released yet)
+## 1.13.1
 
 Fixed
 - When WaqtWise opens with reminders missed while the computer was off, the minimize, restore and close buttons no longer stand out: they keep the color of the splash while it is there, and darken together with the page when the list appears. The same when the window comes back from the tray.
